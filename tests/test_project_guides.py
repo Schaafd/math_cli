@@ -61,7 +61,8 @@ def test_walkthroughs_work_in_the_real_engine(operations, monkeypatch, tmp_path)
     assert results[1][-2:] == [28, 30]
     assert results[2] == [24, 8, 3]
     assert results[4][1] == -2
-    assert results[5] == ["6*x + 2", 9.0, 30]
+    # SciPy's numerical integral can differ by one ULP across platforms.
+    assert results[5] == ["6*x + 2", pytest.approx(9.0, abs=1e-13), 30]
     assert results[6][1] == 1
     assert results[8][-1] == pytest.approx(129.6)
 
