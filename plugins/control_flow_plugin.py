@@ -4,6 +4,7 @@ Provides conditional operations, comparisons, and loop constructs for scripting.
 """
 
 from core.base_operations import MathOperation
+from core.numbers import require_number
 from typing import Any
 
 
@@ -72,7 +73,7 @@ class GreaterThanOperation(MathOperation):
         Returns:
             True if a > b, False otherwise
         """
-        return float(a) > float(b)
+        return require_number(a) > require_number(b)
 
 
 class GreaterEqualOperation(MathOperation):
@@ -94,7 +95,7 @@ class GreaterEqualOperation(MathOperation):
         Returns:
             True if a >= b, False otherwise
         """
-        return float(a) >= float(b)
+        return require_number(a) >= require_number(b)
 
 
 class LessThanOperation(MathOperation):
@@ -116,7 +117,7 @@ class LessThanOperation(MathOperation):
         Returns:
             True if a < b, False otherwise
         """
-        return float(a) < float(b)
+        return require_number(a) < require_number(b)
 
 
 class LessEqualOperation(MathOperation):
@@ -138,7 +139,7 @@ class LessEqualOperation(MathOperation):
         Returns:
             True if a <= b, False otherwise
         """
-        return float(a) <= float(b)
+        return require_number(a) <= require_number(b)
 
 
 # Logical Operations
@@ -173,7 +174,9 @@ class AndOperation(MathOperation):
         if isinstance(value, bool):
             return value
         if isinstance(value, str):
-            return value.lower() in ('true', 'yes', '1')
+            if value.lower() not in ("true", "false", "yes", "no", "1", "0"):
+                raise ValueError("Expected a boolean, yes/no or 1/0")
+            return value.lower() in ("true", "yes", "1")
         if isinstance(value, (int, float)):
             return value != 0
         return bool(value)
@@ -275,6 +278,8 @@ class IsNumberOperation(MathOperation):
         Returns:
             True if value is a number
         """
+        if isinstance(value, bool):
+            return False
         try:
             float(value)
             return True

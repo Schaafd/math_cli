@@ -1,8 +1,6 @@
 """Keyboard bindings and shortcuts for math_cli interactive mode."""
 
 from prompt_toolkit.key_binding import KeyBindings
-from prompt_toolkit.application import get_app
-from prompt_toolkit.filters import Condition
 
 
 def create_key_bindings(history_manager=None) -> KeyBindings:
@@ -48,29 +46,22 @@ def get_bottom_toolbar_text(previous_result=None, show_shortcuts=True):
     Returns:
         Formatted toolbar text
     """
-    from prompt_toolkit.formatted_text import HTML
 
+    import shutil
+    from prompt_toolkit.utils import get_cwidth
+    from cli.workspace_style import ellipsize
+    from utils.results import display_result
+
+    width = shutil.get_terminal_size().columns
     parts = []
-
-    # Show previous result if available
-    if previous_result is not None:
-        from utils.visual import format_number
-        parts.append(f"Previous: {format_number(previous_result)}")
-
-    # Show keyboard shortcuts
+    if previous_result is not None and width >= 24:
+        summary = display_result(previous_result).partition("\n")[0]
+        parts.append("ans " + ellipsize(summary, min(28, width // 3)))
     if show_shortcuts:
-        shortcuts = [
-            "Ctrl+C: Clear",
-            "Ctrl+D: Exit",
-            "Ctrl+L: Clear Screen",
-            "Tab: Complete",
-            "↑↓: History"
-        ]
-        if parts:
-            parts.append(" | ")
-        parts.append(" | ".join(shortcuts))
-
-    return HTML(" ".join(parts)) if parts else ""
+        for hint in ("Ctrl+D exit", "Tab complete", "↑↓ recall", "Ctrl+C clear", "Ctrl+L refresh"):
+            if get_cwidth("   ".join([*parts, hint])) <= width:
+                parts.append(hint)
+    return "   ".join(parts)
 
 
 class ValidationHelper:

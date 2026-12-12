@@ -9,7 +9,7 @@ This module extends the basic ASCII plotting with:
 """
 from __future__ import annotations
 
-from typing import List, Union, Optional, Tuple
+from typing import List, Union, Optional
 from utils.plotting import ASCIIPlotter
 from utils.lazy_import import LazyModule
 
@@ -50,7 +50,7 @@ class StatisticalPlotter:
             data = np.array(data)
 
         # Remove NaN values
-        data = data[~np.isnan(data)]
+        data = data[np.isfinite(data)]
 
         if len(data) == 0:
             return "Error: No valid data"
@@ -65,7 +65,7 @@ class StatisticalPlotter:
 
         # Find max count for scaling
         max_count = max(counts)
-        bar_width = self.width - 20
+        bar_width = max(1, self.width - 21 - len(str(max_count)))
 
         # Plot each bin
         for i, (count, edge) in enumerate(zip(counts, edges[:-1])):
@@ -104,7 +104,7 @@ class StatisticalPlotter:
             data = np.array(data)
 
         # Remove NaN values
-        data = data[~np.isnan(data)]
+        data = data[np.isfinite(data)]
 
         if len(data) == 0:
             return "Error: No valid data"
@@ -133,10 +133,12 @@ class StatisticalPlotter:
 
         # Scale to plot width
         data_range = data.max() - data.min()
-        plot_width = self.width - 20
+        plot_width = max(5, self.width - 12)
 
         def scale(val):
-            return int(((val - data.min()) / data_range) * plot_width)
+            if data_range == 0:
+                return plot_width // 2
+            return round(((val - data.min()) / data_range) * (plot_width - 1))
 
         # Create the box plot
         plot_line = [" "] * plot_width
@@ -211,12 +213,17 @@ class StatisticalPlotter:
             y = np.array(y)
 
         # Remove NaN pairs
-        mask = ~(np.isnan(x) | np.isnan(y))
+        if len(x) != len(y):
+            raise ValueError("Both columns must have the same length")
+        mask = np.isfinite(x) & np.isfinite(y)
         x = x[mask]
         y = y[mask]
 
         if len(x) == 0:
             return "Error: No valid data"
+
+        if len(x) < 2 or x.min() == x.max() or y.min() == y.max():
+            raise ValueError("Regression requires at least two distinct values in each column")
 
         # Calculate regression line
         coefficients = np.polyfit(x, y, 1)
@@ -225,8 +232,8 @@ class StatisticalPlotter:
 
         # Create scatter plot
         result = []
-        result.append(f"Scatter Plot with Linear Regression")
-        result.append(f"y = {slope:.3f}x + {intercept:.3f}  (R² = {r_squared:.3f})")
+        result.append("Scatter Plot with Linear Regression")
+        result.append(f"y = {slope:.3f}x {intercept:+.3f}  (R² = {r_squared:.3f})")
         result.append("─" * self.width)
 
         # Create plot area
@@ -234,8 +241,8 @@ class StatisticalPlotter:
         plot_width = self.width
 
         # Scale data to plot dimensions
-        x_min, x_max = x.min(), x.max()
-        y_min, y_max = y.min(), y.max()
+        x_min, x_max = float(x.min()), float(x.max())
+        y_min, y_max = float(y.min()), float(y.max())
 
         # Add padding
         x_range = x_max - x_min

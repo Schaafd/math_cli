@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "cases": [
+    {"name": "precedence", "steps": [
+      {"input":"7 + 9 * 2","value":25},
+      {"input":"ans / 5","value":5},
+      {"input":"$ ^ 2","value":25}
+    ]},
+    {"name": "factorials", "steps": [
+      {"input":"(2+1)! + 4!","value":30},
+      {"input":"factorial 0","value":1},
+      {"input":"factorial 3.5","error":true},
+      {"input":"ans + 9","value":10}
+    ]},
+    {"name": "chains", "steps": [
+      {"input":"add 7 2 | multiply 4 | subtract 6","value":30},
+      {"input":"ans + 1","value":31}
+    ]},
+    {"name": "assignments", "steps": [
+      {"input":"radius = 12","value":12},
+      {"input":"pi * radius ^ 2","value":452.3893421169302},
+      {"input":"set x 7 + 9"},
+      {"input":"multiply $x 2","value":32}
+    ]},
+    {"name": "functions", "steps": [
+      {"input":"def double x = multiply $x 2"},
+      {"input":"double 21","value":42}
+    ]},
+    {"name": "explicit logarithm bases", "steps": [
+      {"input":"log 1000 10","value":3},
+      {"input":"log 16 2","value":4}
+    ]},
+    {"name": "geometry", "steps": [
+      {"input":"pythagorean 3 4","value":5},
+      {"input":"area_circle 2","value":12.566370614359172},
+      {"input":"area_triangle_heron 3 4 5","value":6}
+    ]},
+    {"name": "statistics", "steps": [
+      {"input":"mean 2 4 6 8","value":5},
+      {"input":"median 7 3 1 9","value":5},
+      {"input":"variance 1 2 3","value":1},
+      {"input":"pop_variance 1 2 3","value":0.6666666666666666}
+    ]},
+    {"name": "trigonometry", "steps": [
+      {"input":"sin(pi / 2)","value":1},
+      {"input":"cos(0)","value":1},
+      {"input":"to_radians 180","value":3.141592653589793},
+      {"input":"to_degrees 0","value":0}
+    ]},
+    {"name": "time", "steps": [
+      {"input":"hours_to_seconds 2.5","value":9000},
+      {"input":"minutes_to_seconds 2","value":120},
+      {"input":"days_to_hours 4","value":96},
+      {"input":"weeks_to_days 2","value":14},
+      {"input":"years_to_days 4","value":1461},
+      {"input":"seconds_to_milliseconds 1.5","value":1500}
+    ]},
+    {"name": "binary storage", "steps": [
+      {"input":"kb_to_bytes 2","value":2048},
+      {"input":"bytes_to_kb 2048","value":2},
+      {"input":"mb_to_bytes 2","value":2097152},
+      {"input":"bytes_to_mb 2097152","value":2},
+      {"input":"gb_to_bytes 2","value":2147483648},
+      {"input":"bytes_to_gb 2147483648","value":2},
+      {"input":"tb_to_bytes 2","value":2199023255552},
+      {"input":"bytes_to_tb 2199023255552","value":2}
+    ]},
+    {"name": "pressure", "steps": [
+      {"input":"bar_to_pascal 2","value":200000},
+      {"input":"pascal_to_bar 50000","value":0.5}
+    ]},
+    {"name": "number theory", "steps": [
+      {"input":"divisors 12","value":[1,2,3,4,6,12]},
+      {"input":"perfect_number 28","value":true},
+      {"input":"perfect_number 1","value":false},
+      {"input":"totient 36","value":12},
+      {"input":"mobius 12","value":0},
+      {"input":"mobius 30","value":-1}
+    ]},
+    {"name": "counting", "steps": [
+      {"input":"catalan 5","value":42},
+      {"input":"bell_number 5","value":52},
+      {"input":"stirling 5 2","value":15},
+      {"input":"partition 8","value":22},
+      {"input":"combinations 6 3","value":20},
+      {"input":"permutations 6 3","value":120}
+    ]},
+    {"name": "zero cases", "steps": [
+      {"input":"catalan 0","value":1},
+      {"input":"stirling 0 0","value":1},
+      {"input":"partition 0","value":1},
+      {"input":"bell_number 0","value":1},
+      {"input":"fibonacci 0","value":0}
+    ]},
+    {"name": "complex arithmetic", "steps": [
+      {"input":"rectangular 3 4","value":[5,0.9272952180016122]},
+      {"input":"ctan 0 0","value":[0,0],"complex":true},
+      {"input":"cpower 1 1 2 0","value":[0,2],"complex":true},
+      {"input":"cis 0","value":[1,0],"complex":true}
+    ]},
+    {"name": "first differences", "steps": [
+      {"input":"gradient 0 1 4 9","value":[1,2,4,5]},
+      {"input":"laplacian 0 1 4 9","value":[2,2]}
+    ]},
+    {"name": "power rules", "steps": [
+      {"input":"derivative 3 2 5","value":30},
+      {"input":"derivative2 1 3 4","value":24},
+      {"input":"integrate 3 2 0 2","value":8},
+      {"input":"limit 2 3 2","value":16}
+    ]},
+    {"name": "series", "steps": [
+      {"input":"series 3 1 -0.5","value":[3,2.5,2,1.5,1]},
+      {"input":"series 0 4 2","value":[0,2,4]},
+      {"input":"solve_ode 2 1 0 2 4","value":[1,2,3,4,5]}
+    ]},
+    {"name": "Taylor series", "steps": [
+      {"input":"taylor sin 1 3","value":0.8416666666666667},
+      {"input":"taylor exp 1 4","value":2.6666666666666665},
+      {"input":"taylor cos 0 4","value":1}
+    ]},
+    {"name": "small datasets", "steps": [
+      {"input":"rolling_mean 3 1 2 3 4 5","value":[2,3,4]},
+      {"input":"merge_data 1 2 3 4","value":[1,2,3,4]},
+      {"input":"drop_column 1 1 2 3","value":[1,3]}
+    ]},
+    {"name": "matrix", "steps": [
+      {"input":"identity 2","value":[[1,0],[0,1]]},
+      {"input":"trace $","value":2},
+      {"input":"diagonal 2 3","value":[[2,0],[0,3]]},
+      {"input":"det $","value":6}
+    ]},
+    {"name": "invalid input", "steps": [
+      {"input":"divide 1 0","error":true},
+      {"input":"log 2 1","error":true},
+      {"input":"factorial -3","error":true},
+      {"input":"series 0 1 0","error":true}
+    ]}
+  ]
+}

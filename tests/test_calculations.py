@@ -1,0 +1,134 @@
+"""Numeric edge cases exercised through the installed operation registry."""
+
+import math
+
+import pytest
+
+
+@pytest.mark.parametrize(
+    "command, args",
+    [
+        ("gcd", [2.9, 4]),
+        ("lcm", [3, -1.2]),
+        ("factorial", [-0.1]),
+        ("is_prime", [13.2]),
+        ("prime_factors", [9.4]),
+        ("digit_sum", [12.4]),
+        ("is_odd", [2.5]),
+        ("is_even", [1.5]),
+        ("fibonacci", [5.1]),
+        ("permutations", [5, 1.5]),
+        ("combinations", [5.5, 3]),
+        ("binomial", [4, 1.2]),
+        ("mod_power", [3, 4.2, 5]),
+        ("mod_inverse", [3.5, 11]),
+        ("round", [5.2, 1.5]),
+        ("next_prime", [1.5]),
+        ("nth_prime", [1.3]),
+        ("prime_count", [5.2]),
+        ("is_perfect_square", [4.1]),
+        ("reverse_number", [2.3]),
+        ("euler_phi", [10.5]),
+    ],
+)
+def test_integer_operations_never_truncate(operations, command, args):
+    with pytest.raises(ValueError, match="integer"):
+        operations.execute_operation(command, *args)
+
+
+@pytest.mark.parametrize(
+    "command, args, expected",
+    [
+        ("factorial", [4.0], 24),
+        ("lcm", [0, 0], 0),
+        ("lcm", [8, 0, 0], 0),
+        ("lcm", [-7], 7),
+        ("gcd", [-7], 7),
+        ("is_coprime", [8, 15], True),
+        ("is_coprime", [6, 15], False),
+        ("is_perfect_square", [100000000000000020000000000000001], 1),
+        ("power", [3, 40], 12157665459056928801),
+        ("sum", [1e16, 1, -1e16], 1),
+        ("sum", [10**30, 1], 10**30 + 1),
+        ("mean", [1e16, 3, -1e16], 1),
+    ],
+)
+def test_exact_arithmetic(operations, command, args, expected):
+    assert operations.execute_operation(command, *args) == expected
+
+
+@pytest.mark.parametrize(
+    "command, args",
+    [
+        ("add", ["apple", "pie"]),
+        ("multiply", ["apple", 3]),
+        ("add", [True, 3]),
+        ("multiply", ["$missing", 2]),
+        ("max", ["abc", "def"]),
+        ("product", ["hi", 2]),
+        ("add", [float("inf"), 1]),
+        ("divide", [1, float("nan")]),
+        ("kwh_to_joules", [True]),
+    ],
+)
+def test_invalid_numeric_input(operations, command, args):
+    with pytest.raises(ValueError, match="number|variable"):
+        operations.execute_operation(command, *args)
+
+
+@pytest.mark.parametrize(
+    "command,args,expected",
+    [
+        ("pythagorean", [3e200, 4e200], 5e200),
+        ("distance", [0, 0, 3e200, 4e200], 5e200),
+        ("distance3d", [0, 0, 0, 3e200, 4e200, 0], 5e200),
+        ("complex_magnitude", [3e200, 4e200], 5e200),
+        ("geometric_mean", [1e200, 1e200], 1e200),
+        ("geometric_mean", [1e-200, 1e-200], 1e-200),
+        ("variance", [10**16, 10**16 + 2], 2),
+        ("std_dev", [10**16, 10**16 + 2], math.sqrt(2)),
+        ("pop_variance", [10**16, 10**16 + 2], 1),
+    ],
+)
+def test_avoid_intermediate_overflow_and_cancellation(operations, command, args, expected):
+    assert operations.execute_operation(command, *args) == pytest.approx(expected, rel=1e-12, abs=0)
+
+
+@pytest.mark.parametrize(
+    "command,args",
+    [
+        ("correlation", [3, 1, 1, 1, 4, 5, 6]),
+        ("ttest", [3, 3, 3, 3]),
+        ("skewness", [5, 5, 5]),
+        ("kurtosis", [1, 1, 1, 1]),
+    ],
+)
+def test_undefined_statistics_give_actionable_error(operations, command, args):
+    with pytest.raises(ValueError, match="constant|variation|deviation"):
+        operations.execute_operation(command, *args)
+
+
+@pytest.mark.parametrize(
+    "command, value, expected",
+    [
+        ("feet_to_meters", 1, 0.3048),
+        ("inches_to_meters", 1, 0.0254),
+        ("miles_to_kilometers", 1, 1.609344),
+        ("pounds_to_kilograms", 1, 0.45359237),
+        ("pounds_to_grams", 1, 453.59237),
+        ("ounces_to_grams", 1, 28.349523125),
+        ("gallons_to_liters", 1, 3.785411784),
+        ("quarts_to_liters", 4, 3.785411784),
+        ("fluid_ounces_to_milliliters", 1, 29.5735295625),
+        ("square_feet_to_square_meters", 1, 0.09290304),
+        ("acres_to_square_meters", 1, 4046.8564224),
+        ("mph_to_mps", 1, 0.44704),
+        ("mph_to_kph", 1, 1.609344),
+    ],
+)
+def test_conversion_uses_exact_definition_both_ways(operations, command, value, expected):
+    source, target = command.split("_to_")
+    assert operations.execute_operation(command, value) == pytest.approx(expected, rel=1e-13)
+    assert operations.execute_operation(f"{target}_to_{source}", expected) == pytest.approx(
+        value, rel=1e-13
+    )

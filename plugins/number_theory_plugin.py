@@ -1,8 +1,9 @@
 """Number theory and combinatorics plugin for Math CLI."""
 
-from core.base_operations import MathOperation
+from core.base_operations import NumericOperation
 import math
-from functools import reduce
+from core.numbers import validate_count
+from core.numbers import factorial, require_integer
 from utils.lazy_import import LazyModule
 
 
@@ -10,7 +11,17 @@ REQUIRED_DEPENDENCIES = ("sympy",)
 sympy = LazyModule("sympy")
 
 
-class IsPrimeOperation(MathOperation):
+def _bounded(n, maximum, label):
+    if n > maximum:
+        raise ValueError(f"{label} input too large. Maximum {maximum}.")
+    return n
+
+
+# Factorization and enumeration costs grow rapidly with the input.
+_MAX_FACTOR = 2**64 - 1
+
+
+class IsPrimeOperation(NumericOperation):
     """Test if a number is prime."""
 
     name = "is_prime"
@@ -28,13 +39,15 @@ class IsPrimeOperation(MathOperation):
         Returns:
             True if prime, False otherwise
         """
-        n = int(n)
+        n = require_integer(n, cls.name)
         if n < 2:
             return False
+        if n.bit_length() > 4096:
+            raise ValueError("Number too large for a primality test (4096 bits maximum)")
         return sympy.isprime(n)
 
 
-class PrimeFactorsOperation(MathOperation):
+class PrimeFactorsOperation(NumericOperation):
     """Find prime factorization of a number."""
 
     name = "prime_factors"
@@ -52,15 +65,14 @@ class PrimeFactorsOperation(MathOperation):
         Returns:
             Dictionary of {prime: power}
         """
-        n = int(n)
+        n = require_integer(n, cls.name)
         if n < 2:
             raise ValueError("Number must be >= 2")
 
-        factors = sympy.factorint(n)
-        return factors
+        return sympy.factorint(_bounded(n, _MAX_FACTOR, cls.name))
 
 
-class GCDOperation(MathOperation):
+class GCDOperation(NumericOperation):
     """Calculate greatest common divisor."""
 
     name = "gcd"
@@ -81,12 +93,10 @@ class GCDOperation(MathOperation):
         if len(numbers) == 0:
             raise ValueError("Need at least one number")
 
-        numbers = [int(n) for n in numbers]
-        result = reduce(math.gcd, numbers)
-        return result
+        return math.gcd(*(require_integer(n, cls.name) for n in numbers))
 
 
-class LCMOperation(MathOperation):
+class LCMOperation(NumericOperation):
     """Calculate least common multiple."""
 
     name = "lcm"
@@ -107,16 +117,10 @@ class LCMOperation(MathOperation):
         if len(numbers) == 0:
             raise ValueError("Need at least one number")
 
-        numbers = [int(n) for n in numbers]
-
-        def lcm_two(a, b):
-            return abs(a * b) // math.gcd(a, b)
-
-        result = reduce(lcm_two, numbers)
-        return result
+        return math.lcm(*(require_integer(n, cls.name) for n in numbers))
 
 
-class ModPowerOperation(MathOperation):
+class ModPowerOperation(NumericOperation):
     """Calculate modular exponentiation (a^b mod m)."""
 
     name = "mod_power"
@@ -136,9 +140,9 @@ class ModPowerOperation(MathOperation):
         Returns:
             base^exponent mod modulus
         """
-        base = int(base)
-        exponent = int(exponent)
-        modulus = int(modulus)
+        base = require_integer(base, cls.name)
+        exponent = require_integer(exponent, cls.name)
+        modulus = require_integer(modulus, cls.name)
 
         if modulus <= 0:
             raise ValueError("Modulus must be positive")
@@ -146,7 +150,7 @@ class ModPowerOperation(MathOperation):
         return pow(base, exponent, modulus)
 
 
-class ModInverseOperation(MathOperation):
+class ModInverseOperation(NumericOperation):
     """Calculate modular multiplicative inverse."""
 
     name = "mod_inverse"
@@ -168,8 +172,8 @@ class ModInverseOperation(MathOperation):
         Raises:
             ValueError: If inverse doesn't exist
         """
-        a = int(a)
-        m = int(m)
+        a = require_integer(a, cls.name)
+        m = require_integer(m, cls.name)
 
         try:
             return int(sympy.mod_inverse(a, m))
@@ -177,7 +181,7 @@ class ModInverseOperation(MathOperation):
             raise ValueError(f"Modular inverse of {a} mod {m} does not exist")
 
 
-class PermutationsOperation(MathOperation):
+class PermutationsOperation(NumericOperation):
     """Calculate permutations P(n, r) = n!/(n-r)!"""
 
     name = "permutations"
@@ -196,18 +200,11 @@ class PermutationsOperation(MathOperation):
         Returns:
             Number of permutations
         """
-        n = int(n)
-        r = int(r)
-
-        if n < 0 or r < 0:
-            raise ValueError("n and r must be non-negative")
-        if r > n:
-            raise ValueError("r cannot be greater than n")
-
+        n, r = validate_count(n, r, ordered=True)
         return math.perm(n, r)
 
 
-class CombinationsOperation(MathOperation):
+class CombinationsOperation(NumericOperation):
     """Calculate combinations C(n, r) = n!/(r!(n-r)!)"""
 
     name = "combinations"
@@ -226,18 +223,11 @@ class CombinationsOperation(MathOperation):
         Returns:
             Number of combinations
         """
-        n = int(n)
-        r = int(r)
-
-        if n < 0 or r < 0:
-            raise ValueError("n and r must be non-negative")
-        if r > n:
-            raise ValueError("r cannot be greater than n")
-
+        n, r = validate_count(n, r, ordered=False)
         return math.comb(n, r)
 
 
-class FactorialOperation(MathOperation):
+class FactorialOperation(NumericOperation):
     """Calculate factorial n!"""
 
     name = "factorial"
@@ -255,16 +245,10 @@ class FactorialOperation(MathOperation):
         Returns:
             n!
         """
-        n = int(n)
-        if n < 0:
-            raise ValueError("Factorial not defined for negative numbers")
-        if n > 170:
-            raise ValueError("Factorial too large (max 170)")
-
-        return math.factorial(n)
+        return factorial(n)
 
 
-class FibonacciOperation(MathOperation):
+class FibonacciOperation(NumericOperation):
     """Calculate nth Fibonacci number."""
 
     name = "fibonacci"
@@ -282,14 +266,16 @@ class FibonacciOperation(MathOperation):
         Returns:
             nth Fibonacci number
         """
-        n = int(n)
+        n = require_integer(n, cls.name)
         if n < 0:
             raise ValueError("Index must be non-negative")
 
+        if n > 25000:
+            raise ValueError("Fibonacci result is too large to display")
         return int(sympy.fibonacci(n))
 
 
-class BinomialCoefficientOperation(MathOperation):
+class BinomialCoefficientOperation(NumericOperation):
     """Calculate binomial coefficient (n choose k)."""
 
     name = "binomial"
@@ -308,13 +294,15 @@ class BinomialCoefficientOperation(MathOperation):
         Returns:
             Binomial coefficient C(n, k)
         """
-        n = int(n)
-        k = int(k)
+        n = require_integer(n, cls.name)
+        k = require_integer(k, cls.name)
 
+        if 0 <= k <= n:
+            validate_count(n, k, ordered=False)
         return math.comb(n, k)
 
 
-class IsCoprime:
+class IsCoprime(NumericOperation):
     """Test if two numbers are coprime (GCD = 1)."""
 
     name = "is_coprime"
@@ -333,13 +321,13 @@ class IsCoprime:
         Returns:
             True if coprime
         """
-        a = int(a)
-        b = int(b)
+        a = require_integer(a, cls.name)
+        b = require_integer(b, cls.name)
 
         return math.gcd(a, b) == 1
 
 
-class EulerTotientOperation(MathOperation):
+class EulerTotientOperation(NumericOperation):
     """Calculate Euler's totient function φ(n)."""
 
     name = "euler_phi"
@@ -357,14 +345,14 @@ class EulerTotientOperation(MathOperation):
         Returns:
             φ(n) - count of numbers ≤ n that are coprime to n
         """
-        n = int(n)
+        n = require_integer(n, cls.name)
         if n < 1:
             raise ValueError("n must be positive")
 
-        return int(sympy.totient(n))
+        return int(sympy.totient(_bounded(n, _MAX_FACTOR, cls.name)))
 
 
-class NextPrimeOperation(MathOperation):
+class NextPrimeOperation(NumericOperation):
     """Find the next prime number after n."""
 
     name = "next_prime"
@@ -382,11 +370,11 @@ class NextPrimeOperation(MathOperation):
         Returns:
             Next prime after n
         """
-        n = int(n)
-        return int(sympy.nextprime(n))
+        n = require_integer(n, cls.name)
+        return int(sympy.nextprime(_bounded(n, 2**256 - 1, cls.name)))
 
 
-class NthPrimeOperation(MathOperation):
+class NthPrimeOperation(NumericOperation):
     """Find the nth prime number."""
 
     name = "nth_prime"
@@ -404,14 +392,14 @@ class NthPrimeOperation(MathOperation):
         Returns:
             nth prime number
         """
-        n = int(n)
+        n = require_integer(n, cls.name)
         if n < 1:
             raise ValueError("Index must be positive")
 
-        return int(sympy.prime(n))
+        return int(sympy.prime(_bounded(n, 10_000_000, cls.name)))
 
 
-class PrimeCountOperation(MathOperation):
+class PrimeCountOperation(NumericOperation):
     """Count primes less than or equal to n."""
 
     name = "prime_count"
@@ -429,11 +417,117 @@ class PrimeCountOperation(MathOperation):
         Returns:
             Number of primes <= n
         """
-        n = int(n)
+        n = require_integer(n, cls.name)
         if n < 2:
             return 0
 
-        return int(sympy.primepi(n))
+        return int(sympy.primepi(_bounded(n, 10**10, cls.name)))
 
 
 # All operations are automatically discovered by the plugin manager
+
+
+def _positive(value):
+    n = require_integer(value)
+    if n < 1:
+        raise ValueError("Expected a positive integer")
+    return _bounded(n, _MAX_FACTOR, "Factorization")
+
+
+def _index(value, maximum):
+    n = require_integer(value)
+    if not 0 <= n <= maximum:
+        raise ValueError(f"Expected an index from 0 to {maximum}")
+    return n
+
+
+class DivisorsOperation(NumericOperation):
+    name = "divisors"
+    args = ["n"]
+    category = "number_theory"
+    help = "List the positive divisors of n in ascending order"
+
+    @classmethod
+    def execute(cls, n):
+        return [int(value) for value in sympy.divisors(_positive(n))]
+
+
+class PerfectNumberOperation(NumericOperation):
+    name = "perfect_number"
+    args = ["n"]
+    category = "number_theory"
+    help = "Test whether n equals the sum of its positive proper divisors"
+
+    @classmethod
+    def execute(cls, n):
+        n = require_integer(n)
+        return n > 1 and int(sympy.divisor_sigma(n)) == 2 * n
+
+
+class CatalanOperation(NumericOperation):
+    name = "catalan"
+    args = ["n"]
+    category = "number_theory"
+    help = "Return the nth Catalan number, starting at index 0"
+
+    @classmethod
+    def execute(cls, n):
+        n = _index(n, 7500)
+        return math.comb(2 * n, n) // (n + 1)
+
+
+class BellNumberOperation(NumericOperation):
+    name = "bell_number"
+    args = ["n"]
+    category = "number_theory"
+    help = "Count the partitions of an n-element set"
+
+    @classmethod
+    def execute(cls, n):
+        return int(sympy.bell(_index(n, 1000)))
+
+
+class StirlingOperation(NumericOperation):
+    name = "stirling"
+    args = ["n", "k"]
+    category = "number_theory"
+    help = "Count partitions into k nonempty subsets (Stirling number of the second kind)"
+
+    @classmethod
+    def execute(cls, n, k):
+        from sympy.functions.combinatorial.numbers import stirling
+
+        return int(stirling(_index(n, 1000), _index(k, 1000), kind=2))
+
+
+class PartitionOperation(NumericOperation):
+    name = "partition"
+    args = ["n"]
+    category = "number_theory"
+    help = "Count the integer partitions of n"
+
+    @classmethod
+    def execute(cls, n):
+        return int(sympy.partition(_index(n, 1_000_000)))
+
+
+class MobiusOperation(NumericOperation):
+    name = "mobius"
+    args = ["n"]
+    category = "number_theory"
+    help = "Return the Möbius function of a positive integer"
+
+    @classmethod
+    def execute(cls, n):
+        return int(sympy.mobius(_positive(n)))
+
+
+class TotientOperation(NumericOperation):
+    name = "totient"
+    args = ["n"]
+    category = "number_theory"
+    help = "Count integers from 1 through n that are coprime to n (Euler's totient)"
+
+    @classmethod
+    def execute(cls, n):
+        return int(sympy.totient(_positive(n)))

@@ -11,7 +11,7 @@ install_editable() {
   else
     local python_cmd
     python_cmd=""
-    for candidate in python3.14 python3.13 python3.12 python3.11 python3; do
+    for candidate in python3.15 python3.14 python3.13 python3.12 python3.11 python3; do
       if command -v "$candidate" >/dev/null 2>&1 \
           && "$candidate" -c 'import sys; raise SystemExit(sys.version_info < (3, 11))'; then
         python_cmd="$candidate"

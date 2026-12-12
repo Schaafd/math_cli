@@ -1,374 +1,447 @@
-"""Shared command execution rules for Math CLI interfaces."""
+"""Shared execution rules for one-shot, interactive and scripted calculations."""
 
 from __future__ import annotations
 
-import ast
-import math
 import re
 import shlex
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, Iterable, List, Optional
+from datetime import datetime
+from typing import Any
 
-from cli.command_parser import _argument_specs, coerce_argument_value
+from cli.command_parser import _argument_specs, coerce_argument_value, format_operation_usage
+from cli.expression import EXTRA_FUNCTIONS, Expression
+from core.arguments import QuotedText
+from core.user_functions import get_function_registry
 from core.variables import get_variable_store
 from utils.history import HistoryManager
 from utils.sessions import SessionManager, get_session_manager
 
-
-EXPRESSION_MARKERS = set("+-*/%^!(),")
 DEFAULT_QUICK_COMMANDS = ("add", "subtract", "multiply", "divide", "power")
+_ASSIGNMENT = re.compile(r"^([^\W\d]\w*)\s*=(?!=)(.*)$", re.DOTALL)
+_ALIASES = {"avg": "mean", "average": "mean"}
+_UNARY = {"sin", "cos", "tan", "sqrt", "abs", "factorial", "to_radians", "to_degrees"}
+_SEQUENCES = {"rolling_mean", "merge_data", "time_series_analysis", "drop_column"}
+_COMMAND_CATEGORIES = {
+    "scripting",
+    "data_analysis",
+    "data_transform",
+    "integration",
+    "internal",
+    "visualization",
+}
+_AGGREGATES = {
+    "sum",
+    "min",
+    "max",
+    "mean",
+    "median",
+    "mode",
+    "product",
+    "gcd",
+    "lcm",
+    "range",
+    "count",
+    "variance",
+    "stdev",
+    "std_dev",
+    "pop_variance",
+    "pop_std_dev",
+}
 
 
 @dataclass
 class CommandExecution:
-    """Result from executing a user-entered command."""
-
     command: str
     result: Any
     kind: str = "result"
+    warning: str = ""
+
+
+def split_unquoted(text: str, delimiter: str) -> list[str]:
+    """Split pipeline/script separators, preserving the quoting for shlex."""
+    start = 0
+    quote = None
+    escape = False
+    segments = []
+    for index, char in enumerate(text):
+        if escape:
+            escape = False
+        elif char == "\\" and quote != "'":
+            escape = True
+        elif quote:
+            if char == quote:
+                quote = None
+        elif char in "'\"":
+            quote = char
+        elif char == delimiter:
+            segments.append(text[start:index].strip())
+            start = index + 1
+    segments.append(text[start:].strip())
+    return segments
 
 
 class MathCommandEngine:
-    """Execute MathCLI input using the iOS app's command model.
-
-    The engine accepts command syntax, expression syntax, assignment shortcuts,
-    previous-result references, and pipe chains. Interfaces can reuse it without
-    duplicating parsing and session/history updates.
-    """
+    """Run a complete calculation and record only its final result."""
 
     def __init__(
         self,
         plugin_manager: Any,
-        operations_metadata: Dict[str, Dict[str, Any]],
+        operations_metadata: dict[str, dict[str, Any]],
         *,
-        history: Optional[HistoryManager] = None,
-        session_manager: Optional[SessionManager] = None,
+        history: HistoryManager | None = None,
+        session_manager: SessionManager | None = None,
         record_history: bool = True,
     ) -> None:
         self.plugin_manager = plugin_manager
         self.operations_metadata = operations_metadata
         self.record_history = record_history
-        self.history = (
-            history
-            if history is not None
-            else HistoryManager(persistent=record_history)
-        )
+        self.history = history if history is not None else HistoryManager(persistent=record_history)
         self.session_manager = session_manager
-        if self.record_history and self.session_manager is None:
-            self.session_manager = get_session_manager()
         self.last_result: Any = None
+        if record_history:
+            self.session_manager = session_manager or get_session_manager()
+            if (
+                not self.session_manager.current_session
+                and not self.session_manager.restore_last_session()
+            ):
+                self.session_manager.create_session(f"Session {datetime.now():%b %d, %H:%M}")
+            self.restore_answer()
 
-        if self.record_history:
-            self._ensure_session()
+    def restore_answer(self) -> None:
+        """Switch the answer together with the active session, without replaying commands."""
+        entries = self.session_manager.get_current_commands() if self.session_manager else []
+        from core.workspace import restore
+
+        workspace = (
+            (self.session_manager.current_session or {}).get("workspace", {})
+            if self.session_manager
+            else {}
+        )
+        restore(workspace, replace=True)
+        self.last_result = workspace.get("answer", entries[-1]["result"] if entries else None)
+        store = get_variable_store()
+        if self.last_result is not None:
+            store.set("ans", self.last_result)
+        elif store.has("ans"):
+            store.delete("ans")
 
     def execute(self, raw_input: str) -> CommandExecution:
-        """Execute one line of user input."""
-
         command = raw_input.strip()
         if not command:
             raise ValueError("No command entered")
+        text = re.sub(r"(?i)^chain(?:\s+|$)", "", command)
+        # A pipeline after the equals sign belongs to the function body.
+        segments = [text] if text.startswith("def ") else split_unquoted(text, "|")
+        if not all(segments):
+            raise ValueError("Expected a calculation on each side of '|'")
 
-        if command.lower().startswith("chain "):
-            command = command[6:].strip()
+        previous = self.last_result
+        session_id = self.session_manager.current_session_id if self.session_manager else None
+        try:
+            for index, segment in enumerate(segments):
+                result, kind = self._step(segment, previous, piped=index > 0)
+                previous = result
+                if kind == "variable":
+                    name = shlex.split(segment)[1]
+                    previous = get_variable_store().get(name)
+        except (NameError, TypeError) as exc:
+            raise ValueError(str(exc)) from exc
 
-        if "|" in command:
-            return self._execute_chain(command)
+        if self.session_manager and self.session_manager.current_session_id != session_id:
+            self.restore_answer()
+            return CommandExecution(command, result, "import")
 
-        if self._is_assignment(command):
-            name, expression = command.split("=", 1)
-            value = self._evaluate_expression(expression.strip())
-            self._set_variable(name.strip(), value)
-            return self._finish(raw_input, value, kind="assignment")
+        # Administrative confirmations should not replace a useful numeric answer.
+        operation = text.split(maxsplit=1)[0]
+        if len(segments) == 1:
+            if operation in {"export_session", "export_vars", "export_funcs", "vars", "funcs"}:
+                return CommandExecution(command, result, "info")
+            if operation in {
+                "def",
+                "undef",
+                "unset",
+                "import_funcs",
+                "import_vars",
+                "import_session",
+            }:
+                store = get_variable_store()
+                previous = store.get("ans") if store.has("ans") else None
+            elif operation == "clear_vars":
+                previous = None
 
-        parts = self._split_command(command)
+        self.last_result = previous
+        if previous is not None:
+            get_variable_store().set("ans", previous)
+        warnings = []
+        if self.record_history and self.session_manager is not None:
+            from core.workspace import snapshot
+
+            workspace = snapshot()
+            if previous is not result:
+                workspace["answer"] = previous
+            try:
+                self.history.add_entry(command, result)
+            except (OSError, TypeError, ValueError) as exc:
+                warnings.append(f"History not saved. {exc}")
+            try:
+                self.session_manager.add_command(command, result, workspace=workspace)
+            except (OSError, TypeError, ValueError) as exc:
+                warnings.append(f"Session not saved. {exc}")
+        return CommandExecution(
+            command, result, "chain" if len(segments) > 1 else kind, " ".join(warnings)
+        )
+
+    def _step(self, text: str, previous: Any, *, piped: bool) -> tuple[Any, str]:
+        assignment = _ASSIGNMENT.match(text)
+        if assignment:
+            name, expression = assignment.groups()
+            self._validate_name(name)
+            expression = expression.strip()
+            first = expression.split(maxsplit=1)[0] if expression else ""
+            if (
+                first in self.operations_metadata
+                and self._inline_operation(first)
+                and not self.should_treat_as_expression(expression, self.operations_metadata)
+            ):
+                value, _ = self._step(expression, previous, piped=False)
+            else:
+                value = self._evaluate(expression, previous)
+            get_variable_store().set(name, value)
+            return value, "assignment"
+
+        parts = shlex.split(text)
         if not parts:
             raise ValueError("No command entered")
+        operation, args = parts[0], parts[1:]
+        is_function = get_function_registry().exists(operation)
 
-        operation = parts[0]
-        args = parts[1:]
+        if operation == "persist" and len(args) == 1:
+            return self.plugin_manager.execute_operation(operation, *args), "variable"
 
-        if operation == "set" and len(args) >= 2:
-            value_text = " ".join(args[1:])
-            value = (
-                self._evaluate_expression(value_text)
-                if self.should_treat_as_expression(value_text, self.operations_metadata)
-                else coerce_argument_value(value_text)
+        if operation in ("set", "persist") and len(args) >= 2:
+            name, value = args[0], " ".join(args[1:])
+            self._validate_name(name.removeprefix("$"))
+            literal = text.split(maxsplit=2)[2]
+            if literal.startswith(("'", '"')) and len(args) == 2:
+                value = QuotedText(args[1])
+            elif (
+                value.startswith("$")
+                or value == "ans"
+                or get_variable_store().has(value)
+                or self.operations_metadata.get(value, {}).get("category") == "constants"
+                or self.should_treat_as_expression(value, self.operations_metadata)
+            ):
+                value = self._evaluate(value, previous)
+            return self.plugin_manager.execute_operation(operation, name, value), "variable"
+
+        if (
+            operation in _UNARY
+            and args
+            and args[0] != "+"
+            and not args[0].startswith("(")
+            and operation in self.operations_metadata
+        ):
+            # Unambiguous single-argument commands may take an expression, e.g. sin pi / 2.
+            if not piped or any(value in ("ans", "$", "$ans") for value in args):
+                return self._invoke(
+                    operation, [self._evaluate(" ".join(args), previous)]
+                ), "command"
+        if not is_function and self.should_treat_as_expression(text, self.operations_metadata):
+            return self._evaluate(text, previous), "expression"
+
+        if operation not in self.operations_metadata and not is_function:
+            missing = self.plugin_manager.unavailable_operation(operation)
+            if missing:
+                raise ValueError(missing[1])
+            raise ValueError(f"Unknown operation: {operation}")
+        if operation == "def":
+            header, separator, body = text.partition("=")
+            if separator:
+                args = [*shlex.split(header)[1:], "=", body.strip()]
+            return self.plugin_manager.execute_operation(operation, *args), "command"
+
+        if piped and not any(arg.lower() in ("ans", "$", "$ans") for arg in args):
+            args.insert(0, "$")
+        if operation in ("get", "unset", "undef", "eval"):
+            values = args
+        else:
+            category = self.operations_metadata.get(operation, {}).get("category")
+            arrays = (
+                self.operations_metadata.get(operation, {}).get("alternate_args")
+                or category in {"matrix", "statistics", "number_theory"}
+                or operation
+                in _SEQUENCES
+                | {"divergence", "gradient", "laplacian", "plot_line", "plot_bar", "plot_data"}
             )
-            result = self.plugin_manager.execute_operation("set", args[0], value)
-            return self._finish(raw_input, result, kind="command")
+            values = []
+            pending = []
+            depth = 0
+            for arg in args:
+                if arrays and (pending or arg.startswith("[")):
+                    pending.append(arg)
+                    depth += arg.count("[") - arg.count("]")
+                    if depth <= 0:
+                        values.append(self._evaluate(" ".join(pending), previous))
+                        pending.clear()
+                        depth = 0
+                elif arg.lower() in ("ans", "$", "$ans"):
+                    values.append(self._previous(previous))
+                else:
+                    values.append(coerce_argument_value(arg))
+            if pending:
+                raise ValueError("Expected ']' to close the array")
+        return self._invoke(operation, values), "command"
 
-        if self.should_treat_as_expression(command, self.operations_metadata):
-            value = self._evaluate_expression(command)
-            return self._finish(raw_input, value, kind="expression")
-
-        if operation in self.operations_metadata:
-            result = self._execute_operation(operation, args)
-            return self._finish(raw_input, result, kind="command")
-
-        raise ValueError(f"Unknown operation: {operation}")
+    def _inline_operation(self, name: str) -> bool:
+        category = self.operations_metadata.get(name, {}).get("category")
+        return name in _SEQUENCES or category not in _COMMAND_CATEGORIES
 
     @staticmethod
-    def should_treat_as_expression(
-        text: str,
-        operations_metadata: Dict[str, Dict[str, Any]],
-    ) -> bool:
-        """Return True when input looks like expression syntax."""
+    def _validate_name(name: str) -> None:
+        if not name.isidentifier() or name.lower() == "ans":
+            raise ValueError(f"Invalid or reserved variable name: {name}")
 
+    @staticmethod
+    def should_treat_as_expression(text: str, operations_metadata: dict) -> bool:
         stripped = text.strip()
         if not stripped:
             return False
-
-        parts = stripped.split()
-        first = parts[0]
-
+        first, *rest = stripped.split(maxsplit=1)
         if first in operations_metadata:
-            return len(parts) > 1 and any(
-                part in {"+", "-", "*", "/", "%", "^"} for part in parts[1:]
+            if not rest:
+                return False
+            if not operations_metadata[first].get("args"):
+                return rest[0][0] in "+-*/%^!("
+            return operations_metadata[first].get("category") != "calculus" and rest[0].startswith(
+                "("
             )
-
-        if any(marker in stripped for marker in EXPRESSION_MARKERS):
-            return True
-
-        if re.fullmatch(r"\$?[A-Za-z_]\w*|ans|\$|\d+(\.\d+)?", stripped):
-            return True
-
-        return False
-
-    def _execute_chain(self, command: str) -> CommandExecution:
-        segments = [segment.strip() for segment in command.split("|") if segment.strip()]
-        if not segments:
-            raise ValueError("No operations in chain")
-
-        previous = self.last_result
-        chain_result = None
-        original_record_history = self.record_history
-
-        for index, segment in enumerate(segments):
-            if index > 0 and not self._has_previous_result_reference(segment):
-                parts = self._split_command(segment)
-                if parts and parts[0] in self.operations_metadata:
-                    segment = " ".join([parts[0], str(chain_result), *parts[1:]])
-
-            saved_last = self.last_result
-            self.last_result = chain_result if index > 0 else previous
-            self.record_history = False
-            try:
-                chain_result = self.execute(segment).result
-            finally:
-                self.last_result = saved_last
-                self.record_history = original_record_history
-
-        self.last_result = chain_result
-        return self._finish(command, chain_result, kind="chain")
-
-    def _execute_operation(self, operation: str, args: List[str]) -> Any:
-        op_info = self.operations_metadata[operation]
-        arg_specs = _argument_specs(op_info)
-        is_variadic = op_info.get("variadic", False)
-        has_variadic_spec = any(spec.get("variadic") for spec in arg_specs)
-
-        if is_variadic and not has_variadic_spec:
-            if not args:
-                raise ValueError(f"{operation} requires at least one argument")
-            return self.plugin_manager.execute_operation(
-                operation,
-                *(self._coerce_command_argument(arg) for arg in args),
-            )
-
-        min_args = sum(
-            1
-            for spec in arg_specs
-            if spec.get("required", True) and not spec.get("variadic")
+        if first.isidentifier() and rest:
+            return rest[0][0] in "+-*/%^!(×÷−"
+        return (
+            stripped[0] in "0123456789.+-($[π√−"
+            or any(c in stripped for c in "+-*/%^!(),×÷−")
+            or stripped == "ans"
+            or get_variable_store().has(stripped)
         )
-        has_variadic_tail = any(spec.get("variadic") for spec in arg_specs)
-        max_args = None if has_variadic_tail else len(arg_specs)
 
-        if len(args) < min_args:
-            expected = " ".join(str(spec["display"]) for spec in arg_specs)
-            raise ValueError(f"{operation} expects: {expected}")
+    @staticmethod
+    def _previous(value: Any) -> Any:
+        if value is None:
+            raise ValueError("No previous result. Run a calculation first.")
+        return value
 
-        if max_args is not None and len(args) > max_args:
-            raise ValueError(f"{operation} expects at most {max_args} argument(s)")
-
-        values: List[Any] = []
-        arg_index = 0
-        for spec in arg_specs:
-            if spec.get("variadic"):
-                values.extend(self._coerce_command_argument(arg) for arg in args[arg_index:])
-                break
-
-            if arg_index >= len(args):
-                continue
-
-            values.append(self._coerce_command_argument(args[arg_index]))
-            arg_index += 1
-
-        return self.plugin_manager.execute_operation(operation, *values)
-
-    def _evaluate_expression(self, expression: str) -> Any:
-        normalized = self._normalize_expression(expression)
-        tree = ast.parse(normalized, mode="eval")
-        _ExpressionValidator().visit(tree)
-        env = self._expression_environment()
-        return eval(compile(tree, "<math_cli_expression>", "eval"), {"__builtins__": {}}, env)
-
-    def _expression_environment(self) -> Dict[str, Any]:
-        env: Dict[str, Any] = {
-            "pi": math.pi,
-            "e": math.e,
-            "tau": math.tau,
-            "ans": self.last_result,
-            "min": min,
-            "max": max,
-            "sum": sum,
-            "abs": abs,
-            "round": round,
-            "pow": pow,
-        }
-
-        for name in (
-            "sin",
-            "cos",
-            "tan",
-            "asin",
-            "acos",
-            "atan",
-            "atan2",
-            "sqrt",
-            "cbrt",
-            "log",
-            "log10",
-            "exp",
-            "floor",
-            "ceil",
-            "trunc",
+    def _invoke(self, name: str, values: list) -> Any:
+        info = self.operations_metadata.get(name)
+        if (
+            name in {"diagonal", "gradient", "laplacian"}
+            and len(values) == 1
+            and isinstance(values[0], (tuple, list))
         ):
-            if name == "cbrt":
-                env[name] = lambda value: math.copysign(abs(value) ** (1 / 3), value)
+            values = list(values[0])
+        if info is not None:
+            specs = _argument_specs(info)
+            minimum = sum(spec["required"] for spec in specs)
+            variadic = info.get("variadic", False)
+            matches = len(values) >= minimum and (variadic or len(values) <= len(specs))
+            if not matches:
+                for form in info.get("alternate_args", ()):
+                    if len(form) == len(values) or (
+                        form[-1].startswith("*") and len(values) >= len(form)
+                    ):
+                        matches = True
+                        break
+            if not matches:
+                raise ValueError(f"Usage: {format_operation_usage(name, info)}")
+        if name in {"export_session", "import_session"} and self.session_manager is not None:
+            operation = self.plugin_manager.operations.get(name)
+            if getattr(operation, "__module__", "") == "plugins.export_plugin":
+                return self.plugin_manager.execute_operation(
+                    name, *values, session=self.session_manager
+                )
+        return self.plugin_manager.execute_operation(name, *values)
+
+    def preview(self, source: str) -> Any:
+        """Return a quick scalar preview, without executing a command or recording it.
+
+        Never run user functions, plugin overrides, scripts, or I/O during editing.
+        Incomplete expressions are normal here and are only reported on Enter.
+        """
+        source = source.strip()
+        if not source or len(source) > 240 or "|" in source or source.startswith("/"):
+            return None
+        try:
+            assignment = _ASSIGNMENT.match(source)
+            if assignment:
+                self._validate_name(assignment[1])
+                source = assignment[2].strip()
+                if not source:
+                    return None
+            operation, *args = source.split()
+            if operation in _UNARY and args and args[0] != "+" and not args[0].startswith("("):
+                value = self._evaluate(" ".join(args), self.last_result, preview=True)
+                result = self._preview_call(operation, [value])
+            elif self.should_treat_as_expression(source, self.operations_metadata):
+                result = self._evaluate(source, self.last_result, preview=True)
             else:
-                env[name] = getattr(math, name)
+                values = []
+                for arg in args:
+                    if arg in ("$", "ans", "$ans"):
+                        values.append(self._previous(self.last_result))
+                    elif arg.startswith("$"):
+                        values.append(get_variable_store().get(arg))
+                    else:
+                        values.append(coerce_argument_value(arg))
+                result = self._preview_call(operation, values)
+            if type(result) in (int, float, complex) and len(str(result)) <= 36:
+                return result
+        except (ValueError, TypeError, ArithmeticError, NameError):
+            pass
+        return None
 
-        env.update(
-            {
-                "ln": math.log,
-                "to_radians": math.radians,
-                "to_degrees": math.degrees,
-                "mean": lambda *values: sum(values) / len(values),
-                "avg": lambda *values: sum(values) / len(values),
-                "average": lambda *values: sum(values) / len(values),
-                "power": pow,
-                "factorial": math.factorial,
-            }
-        )
+    def _preview_call(self, name: str, values: list) -> Any:
+        operation = self.plugin_manager.operations.get(name)
+        module = getattr(operation, "__module__", "")
+        if not (
+            module in {"plugins.core_math", "plugins.constants"}
+            or module in {"plugins.statistics", "plugins.statistics_plugin"}
+            and name in {"mean", "median", "sum", "min", "max"}
+            or module in {"plugins.combinatorics", "plugins.number_theory_plugin"}
+            and name == "factorial"
+        ):
+            raise ValueError("No preview for this operation")
+        if any(type(value) not in (int, float, complex) for value in values):
+            raise ValueError("Only numeric values are previewed")
+        from core.numbers import require_number
 
-        store = get_variable_store()
-        env.update(store.list_all())
+        return require_number(operation.execute(*values))
 
-        for operation in self.operations_metadata:
-            env.setdefault(operation, self._operation_callable(operation))
+    def _evaluate(self, source: str, previous: Any, *, preview: bool = False) -> Any:
+        invoke = self._preview_call if preview else self._invoke
 
-        return env
+        def resolve(token: str) -> Any:
+            if token in ("$", "ans", "$ans"):
+                return self._previous(previous)
+            store = get_variable_store()
+            if store.has(token):
+                return store.get(token)
+            if self.operations_metadata.get(token, {}).get("category") == "constants":
+                return invoke(token, [])
+            raise ValueError(f"Unknown variable: {token}")
 
-    def _operation_callable(self, operation: str) -> Callable[..., Any]:
-        def call(*args: Any) -> Any:
-            return self.plugin_manager.execute_operation(operation, *args)
+        def lookup(token: str) -> Any:
+            value = resolve(token)
+            if preview and type(value) not in (int, float, complex):
+                raise ValueError("Only numeric values are previewed")
+            return value
 
-        return call
+        def call(name: str, args: list) -> Any:
+            if name in EXTRA_FUNCTIONS:
+                return EXTRA_FUNCTIONS[name](*args)
+            name = _ALIASES.get(name, name)
+            if not self._inline_operation(name):
+                raise ValueError(f"Use '{name}' as a command outside an expression")
+            if name in _AGGREGATES and len(args) == 1 and isinstance(args[0], (list, tuple)):
+                args = list(args[0])
+            return invoke(name, args)
 
-    def _normalize_expression(self, expression: str) -> str:
-        normalized = expression.strip()
-        normalized = normalized.replace("^", "**")
-        normalized = re.sub(r"\$(?=\s|$)", "ans", normalized)
-        normalized = re.sub(r"\$([A-Za-z_]\w*)", r"\1", normalized)
-        normalized = self._replace_factorials(normalized)
-        return normalized
-
-    def _replace_factorials(self, expression: str) -> str:
-        pattern = re.compile(r"(\b[A-Za-z_]\w*|\b\d+(?:\.\d+)?|\([^()]+\))!")
-        previous = None
-        current = expression
-        while current != previous:
-            previous = current
-            current = pattern.sub(r"factorial(\1)", current)
-        return current
-
-    def _coerce_command_argument(self, arg: str) -> Any:
-        if arg == "$" or arg.lower() == "ans":
-            return self.last_result
-        return coerce_argument_value(arg)
-
-    def _set_variable(self, name: str, value: Any) -> None:
-        if not name.isidentifier():
-            raise ValueError(f"Invalid variable name: {name}")
-        get_variable_store().set(name, value)
-
-    def _finish(self, command: str, result: Any, *, kind: str) -> CommandExecution:
-        if kind in {"assignment", "chain", "command", "expression"}:
-            self.last_result = result
-            get_variable_store().set("ans", result)
-
-        if self.record_history:
-            self.history.add_entry(command, result)
-            if self.session_manager is None:  # pragma: no cover - defensive
-                raise RuntimeError("Persistent command engine has no session manager")
-            self.session_manager.add_command(command, result)
-
-        return CommandExecution(command=command, result=result, kind=kind)
-
-    def _ensure_session(self) -> None:
-        if self.session_manager is None:  # pragma: no cover - defensive
-            return
-        if self.session_manager.restore_last_session():
-            return
-
-        from datetime import datetime
-
-        self.session_manager.create_session(f"Session {datetime.now().strftime('%b %d, %H:%M')}")
-
-    def _split_command(self, command: str) -> List[str]:
-        return shlex.split(command)
-
-    def _is_assignment(self, command: str) -> bool:
-        if "==" in command or "=" not in command:
-            return False
-        name, expression = command.split("=", 1)
-        return bool(name.strip().isidentifier() and expression.strip())
-
-    def _has_previous_result_reference(self, text: str) -> bool:
-        return bool(re.search(r"(^|\s)(\$|ans)(\s|$)", text))
-
-
-class _ExpressionValidator(ast.NodeVisitor):
-    """Reject syntax that is not needed for calculator expressions."""
-
-    allowed_nodes = (
-        ast.Expression,
-        ast.BinOp,
-        ast.UnaryOp,
-        ast.Call,
-        ast.Name,
-        ast.Load,
-        ast.Constant,
-        ast.Add,
-        ast.Sub,
-        ast.Mult,
-        ast.Div,
-        ast.Mod,
-        ast.Pow,
-        ast.USub,
-        ast.UAdd,
-        ast.Tuple,
-        ast.List,
-    )
-
-    def generic_visit(self, node: ast.AST) -> None:
-        if not isinstance(node, self.allowed_nodes):
-            raise ValueError(f"Unsupported expression syntax: {type(node).__name__}")
-        super().generic_visit(node)
-
-    def visit_Call(self, node: ast.Call) -> None:
-        if not isinstance(node.func, ast.Name):
-            raise ValueError("Only direct function calls are supported")
-        if node.keywords:
-            raise ValueError("Keyword arguments are not supported in expressions")
-        self.generic_visit(node)
+        return Expression(source, lookup, call).evaluate()

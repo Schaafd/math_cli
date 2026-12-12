@@ -31,7 +31,7 @@ class MultilineDetector:
             return True, f"unclosed_{bracket_info['type']}"
 
         # Check for pipe in chain command (might want more)
-        if text.strip().startswith('chain') and text.rstrip().endswith('|'):
+        if text.rstrip().endswith('|'):
             return True, "chain_continuation"
 
         return False, ""
@@ -48,8 +48,19 @@ class MultilineDetector:
         stack = []
         unclosed = []
 
+        quote = None
+        escaped = False
         for char in text:
-            if char in self.opening:
+            if escaped:
+                escaped = False
+            elif char == "\\" and quote != "'":
+                escaped = True
+            elif quote:
+                if char == quote:
+                    quote = None
+            elif char in "'\"":
+                quote = char
+            elif char in self.opening:
                 stack.append(char)
             elif char in self.closing:
                 if stack:
@@ -85,15 +96,9 @@ class MultilineDetector:
         Returns:
             Continuation prompt string
         """
-        if reason == "explicit_continuation":
-            return f"... "
-        elif reason.startswith("unclosed_"):
-            bracket = reason.split('_')[1]
-            return f"... "
-        elif reason == "chain_continuation":
+        if reason in {"explicit_continuation", "chain_continuation"} or reason.startswith("unclosed_"):
             return "... "
-        else:
-            return f"{line_number:3d} "
+        return f"{line_number:3d} "
 
 
 class BracketMatcher:
@@ -233,36 +238,19 @@ def collect_multiline_input(prompt: str = "❯ ",
         Complete multi-line input as single string
     """
     detector = MultilineDetector()
-    lines = []
-
-    # First line
-    try:
-        line = input(prompt)
+    # EOF on the first read must reach the caller. Returning an empty line here
+    # makes the classic prompt loop forever on a closed pipe.
+    lines = [input(prompt)]
+    while detector.needs_continuation(" ".join(lines))[0]:
+        try:
+            line = input(continuation_prompt)
+        except EOFError:
+            break
+        if not line.strip() and not lines[-1].strip():
+            return ""
+        lines[-1] = lines[-1].rstrip().removesuffix("\\")
         lines.append(line)
-
-        # Check if we need continuation
-        while True:
-            needs_cont, reason = detector.needs_continuation(' '.join(lines))
-
-            if not needs_cont:
-                break
-
-            # Get continuation
-            cont_prompt = detector.get_continuation_prompt(reason, len(lines) + 1)
-            try:
-                next_line = input(cont_prompt)
-                # Remove trailing backslash if present
-                if lines[-1].rstrip().endswith('\\'):
-                    lines[-1] = lines[-1].rstrip()[:-1].rstrip()
-                lines.append(next_line)
-            except EOFError:
-                break
-
-    except EOFError:
-        return ""
-
-    # Join lines into single command
-    return ' '.join(lines)
+    return " ".join(lines)
 
 
 def validate_brackets(text: str) -> Tuple[bool, str]:

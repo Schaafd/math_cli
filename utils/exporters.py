@@ -3,10 +3,63 @@
 Provides various export formats for calculations, results, and sessions.
 """
 
-import json
+import re
+
+from utils.results import display_result
+from core.workspace import restore, snapshot, validate_workspace
+from utils.serialization import atomic_text_file, atomic_write_json, load_json
 from typing import Any, Dict, List, Optional
 from datetime import datetime
 from pathlib import Path
+
+
+def _session_sections(data: Dict):
+    """Use the same readable tape and names in both document formats."""
+    if data.get("name"):
+        yield "Session", [str(data["name"])]
+    if data.get("variables"):
+        yield (
+            "Variables",
+            [f"${name} = {display_result(value)}" for name, value in data["variables"].items()],
+        )
+    if data.get("functions"):
+        functions = []
+        for name, definition in data["functions"].items():
+            signature = " ".join([name, *definition.get("parameters", [])])
+            functions.append(f"def {signature} = {definition.get('body', '')}")
+        yield "User-Defined Functions", functions
+    if data.get("history"):
+        yield (
+            "Calculation History",
+            [
+                f"{entry['command']} = {display_result(entry['result'])}"
+                if isinstance(entry, dict)
+                else str(entry)
+                for entry in data["history"]
+            ],
+        )
+
+
+def _markdown_block(lines: List[str]) -> str:
+    text = "\n".join(lines)
+    # Keep a user's pasted backticks and literal markdown inside the block.
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    fence = "`" * max(3, longest + 1)
+    return f"{fence}text\n{text}\n{fence}"
+
+
+_TEX_ESCAPES = str.maketrans(
+    {
+        **{char: "\\" + char for char in "&%$#_{}"},
+        "\\": r"\textbackslash{}",
+        "~": r"\textasciitilde{}",
+        "^": r"\textasciicircum{}",
+    }
+)
+
+
+def _latex_text(value: str) -> str:
+    return r"\newline{}".join(line.translate(_TEX_ESCAPES) for line in value.splitlines())
 
 
 class Exporter:
@@ -25,7 +78,9 @@ class Exporter:
 class MarkdownExporter(Exporter):
     """Export calculations and results as Markdown."""
 
-    def export_calculation(self, operation: str, args: List[str], result: Any, filepath: str) -> None:
+    def export_calculation(
+        self, operation: str, args: List[str], result: Any, filepath: str
+    ) -> None:
         """Export a single calculation.
 
         Args:
@@ -36,12 +91,12 @@ class MarkdownExporter(Exporter):
         """
         content = self._format_calculation(operation, args, result)
 
-        with open(filepath, 'a') as f:
+        with open(filepath, "a", encoding="utf-8") as f:
             f.write(content + "\n\n")
 
     def _format_calculation(self, operation: str, args: List[str], result: Any) -> str:
         """Format a calculation as Markdown."""
-        args_str = ', '.join(str(arg) for arg in args)
+        args_str = ", ".join(str(arg) for arg in args)
         return f"**{operation}**({args_str}) = `{result}`"
 
     def export_session(self, session_data: Dict, filepath: str) -> None:
@@ -55,37 +110,19 @@ class MarkdownExporter(Exporter):
         content.append("# Math CLI Session")
         content.append(f"\n*Exported: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}*\n")
 
-        # Variables
-        if 'variables' in session_data and session_data['variables']:
-            content.append("## Variables\n")
-            for name, value in session_data['variables'].items():
-                content.append(f"- `${name}` = `{value}`")
-            content.append("")
+        for heading, lines in _session_sections(session_data):
+            content.extend([f"## {heading}", "", _markdown_block(lines), ""])
 
-        # Functions
-        if 'functions' in session_data and session_data['functions']:
-            content.append("## User-Defined Functions\n")
-            for name, func_info in session_data['functions'].items():
-                params = ', '.join(f'${p}' for p in func_info.get('parameters', []))
-                body = func_info.get('body', '')
-                content.append(f"- **{name}**({params}) = `{body}`")
-            content.append("")
-
-        # History
-        if 'history' in session_data and session_data['history']:
-            content.append("## Calculation History\n")
-            for i, entry in enumerate(session_data['history'], 1):
-                content.append(f"{i}. {entry}")
-            content.append("")
-
-        with open(filepath, 'w') as f:
-            f.write('\n'.join(content))
+        with atomic_text_file(Path(filepath)) as f:
+            f.write("\n".join(content))
 
 
 class LaTeXExporter(Exporter):
     """Export calculations as LaTeX."""
 
-    def export_calculation(self, operation: str, args: List[str], result: Any, filepath: str) -> None:
+    def export_calculation(
+        self, operation: str, args: List[str], result: Any, filepath: str
+    ) -> None:
         """Export a single calculation as LaTeX.
 
         Args:
@@ -96,32 +133,32 @@ class LaTeXExporter(Exporter):
         """
         content = self._format_calculation(operation, args, result)
 
-        with open(filepath, 'a') as f:
+        with open(filepath, "a", encoding="utf-8") as f:
             f.write(content + "\n\n")
 
     def _format_calculation(self, operation: str, args: List[str], result: Any) -> str:
         """Format a calculation as LaTeX."""
         # Map common operations to LaTeX
         latex_ops = {
-            'add': '+',
-            'subtract': '-',
-            'multiply': r'\times',
-            'divide': r'\div',
-            'power': '^',
-            'sqrt': r'\sqrt'
+            "add": "+",
+            "subtract": "-",
+            "multiply": r"\times",
+            "divide": r"\div",
+            "power": "^",
+            "sqrt": r"\sqrt",
         }
 
         if operation in latex_ops and len(args) == 2:
             op_symbol = latex_ops[operation]
-            if operation == 'power':
+            if operation == "power":
                 return f"$${args[0]}^{{{args[1]}}} = {result}$$"
             else:
                 return f"$${args[0]} {op_symbol} {args[1]} = {result}$$"
-        elif operation == 'sqrt' and len(args) == 1:
+        elif operation == "sqrt" and len(args) == 1:
             return f"$$\\sqrt{{{args[0]}}} = {result}$$"
         else:
             # Fallback to text format
-            args_str = ', '.join(str(arg) for arg in args)
+            args_str = ", ".join(str(arg) for arg in args)
             return f"$$\\text{{{operation}}}({args_str}) = {result}$$"
 
     def export_session(self, session_data: Dict, filepath: str) -> None:
@@ -139,26 +176,17 @@ class LaTeXExporter(Exporter):
         content.append(r"\begin{document}")
         content.append(r"\maketitle")
 
-        # Variables
-        if 'variables' in session_data and session_data['variables']:
-            content.append(r"\section{Variables}")
-            content.append(r"\begin{itemize}")
-            for name, value in session_data['variables'].items():
-                content.append(f"\\item $${name} = {value}$$")
-            content.append(r"\end{itemize}")
-
-        # History
-        if 'history' in session_data and session_data['history']:
-            content.append(r"\section{Calculations}")
+        for heading, lines in _session_sections(session_data):
+            content.append(r"\section{" + heading + "}")
             content.append(r"\begin{enumerate}")
-            for entry in session_data['history']:
-                content.append(f"\\item {entry}")
+            for line in lines:
+                content.append(r"\item \texttt{" + _latex_text(line) + "}")
             content.append(r"\end{enumerate}")
 
         content.append(r"\end{document}")
 
-        with open(filepath, 'w') as f:
-            f.write('\n'.join(content))
+        with atomic_text_file(Path(filepath)) as f:
+            f.write("\n".join(content))
 
 
 class JSONExporter(Exporter):
@@ -172,11 +200,7 @@ class JSONExporter(Exporter):
             filepath: Destination file path
             pretty: If True, use pretty printing
         """
-        with open(filepath, 'w') as f:
-            if pretty:
-                json.dump(data, f, indent=2, default=str)
-            else:
-                json.dump(data, f, default=str)
+        atomic_write_json(Path(filepath), data, indent=2 if pretty else None)
 
     def export_session(self, session_data: Dict, filepath: str) -> None:
         """Export session as JSON.
@@ -186,11 +210,7 @@ class JSONExporter(Exporter):
             filepath: Destination file path
         """
         # Add metadata
-        export_data = {
-            'exported_at': datetime.now().isoformat(),
-            'version': '1.0',
-            **session_data
-        }
+        export_data = {"exported_at": datetime.now().isoformat(), "version": "1.0", **session_data}
         self.export(export_data, filepath, pretty=True)
 
 
@@ -203,7 +223,7 @@ class SessionManager:
         self.latex_exporter = LaTeXExporter()
         self.json_exporter = JSONExporter()
 
-    def export_session(self, session_data: Dict, filepath: str, format: str = 'json') -> None:
+    def export_session(self, session_data: Dict, filepath: str, format: str = "json") -> None:
         """Export session to file.
 
         Args:
@@ -216,11 +236,11 @@ class SessionManager:
         """
         format = format.lower()
 
-        if format == 'json':
+        if format == "json":
             self.json_exporter.export_session(session_data, filepath)
-        elif format in ('markdown', 'md'):
+        elif format in ("markdown", "md"):
             self.markdown_exporter.export_session(session_data, filepath)
-        elif format in ('latex', 'tex'):
+        elif format in ("latex", "tex"):
             self.latex_exporter.export_session(session_data, filepath)
         else:
             raise ValueError(f"Unsupported export format: {format}")
@@ -242,67 +262,38 @@ class SessionManager:
         if not path.exists():
             raise FileNotFoundError(f"Session file not found: {filepath}")
 
-        with open(filepath, 'r') as f:
-            try:
-                data = json.load(f)
-                return data
-            except json.JSONDecodeError as e:
-                raise ValueError(f"Invalid session file: {e}")
+        try:
+            data = load_json(path)
+            validate_workspace(data)
+            if not {"variables", "functions", "history"}.intersection(data):
+                raise ValueError("Expected variables, functions or calculation history")
+            return data
+        except (ValueError, TypeError) as exc:
+            raise ValueError(f"Invalid session file: {exc}") from exc
 
-    def get_session_data(self) -> Dict:
-        """Get current session data.
+    def get_session_data(self, session=None) -> Dict:
+        data = snapshot(include_persistent=True)
+        if session and session.current_session:
+            data["name"] = session.current_session["name"]
+            data["history"] = session.get_current_commands()
+        return data
 
-        Returns:
-            Dictionary with variables, functions, and other session state
-        """
-        from core.variables import get_variable_store
-        from core.user_functions import get_function_registry
-
-        session_data = {}
-
-        # Get variables
-        var_store = get_variable_store()
-        session_data['variables'] = var_store.list_all()
-
-        # Get functions
-        func_registry = get_function_registry()
-        functions = func_registry.list_all()
-        session_data['functions'] = {
-            name: {
-                'parameters': func.parameters,
-                'body': func.body,
-                'description': func.description
-            }
-            for name, func in functions.items()
-        }
-
-        return session_data
-
-    def restore_session(self, session_data: Dict) -> None:
-        """Restore session from data.
-
-        Args:
-            session_data: Session data to restore
-        """
-        from core.variables import get_variable_store
-        from core.user_functions import get_function_registry
-
-        # Restore variables
-        if 'variables' in session_data:
-            var_store = get_variable_store()
-            for name, value in session_data['variables'].items():
-                var_store.set(name, value)
-
-        # Restore functions
-        if 'functions' in session_data:
-            func_registry = get_function_registry()
-            for name, func_info in session_data['functions'].items():
-                func_registry.define(
-                    name,
-                    func_info.get('parameters', []),
-                    func_info.get('body', ''),
-                    func_info.get('description')
-                )
+    def restore_session(self, session_data: Dict, session=None) -> None:
+        validate_workspace(session_data)
+        if session and "history" in session_data:
+            # Import into a separate tape. Never replay commands from a file.
+            variables = dict(session_data.get("variables", {}))
+            history = session_data["history"]
+            if "bookmarks" in session_data and "total_entries" in session_data:
+                history = list(reversed(history))
+            workspace = {"variables": variables, "functions": session_data.get("functions", {})}
+            if "ans" in variables:
+                workspace["answer"] = variables.pop("ans")
+            session.create_session(
+                session_data.get("name") or "Imported", commands=history, workspace=workspace
+            )
+        else:
+            restore(session_data)
 
 
 # Global session manager instance

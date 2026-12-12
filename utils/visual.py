@@ -1,11 +1,11 @@
 """Visual formatting utilities for math_cli using the rich library."""
 
 from rich.console import Console
+from utils.results import display_result
 from rich.text import Text
 from rich.panel import Panel
 from rich.table import Table
 from rich.progress import Progress, SpinnerColumn, TextColumn
-from rich.syntax import Syntax
 from rich import box
 from rich.markdown import Markdown
 import time
@@ -120,7 +120,7 @@ def print_welcome_banner():
 def print_result(value, label="Result"):
     """Print a calculation result with rich formatting."""
     if not preferences.colors_enabled:
-        print(f"{label}: {value}")
+        print(f"{label}: {display_result(value)}")
         return
 
     # Format the number nicely
@@ -139,18 +139,8 @@ def print_result(value, label="Result"):
 
 
 def format_number(value):
-    """Format a number for display with proper notation."""
-    if isinstance(value, (int, float)):
-        # Handle very large or very small numbers
-        if abs(value) > 1e6 or (abs(value) < 1e-3 and value != 0):
-            return f"{value:.6e}"
-        # Handle integers
-        elif isinstance(value, int) or value.is_integer():
-            return f"{int(value):,}"
-        # Handle floats
-        else:
-            return f"{value:,.6f}".rstrip('0').rstrip('.')
-    return str(value)
+    """Use the same precision in the classic prompt as in other views."""
+    return display_result(value)
 
 
 def print_error(message, suggestion=None):
@@ -170,7 +160,7 @@ def print_error(message, suggestion=None):
     console.print(error_panel)
 
     if suggestion:
-        console.print(f"💡 [yellow]Suggestion:[/yellow] {suggestion}")
+        console.print(Text(f"Suggestion: {suggestion}", style="yellow"))
 
 
 def print_warning(message):
@@ -179,7 +169,7 @@ def print_warning(message):
         print(f"Warning: {message}")
         return
 
-    console.print(f"⚠️  [yellow]{message}[/yellow]")
+    console.print(Text(str(message), style="yellow"))
 
 
 def print_info(message):
@@ -188,7 +178,7 @@ def print_info(message):
         print(message)
         return
 
-    console.print(f"ℹ️  [blue]{message}[/blue]")
+    console.print(Text(str(message), style=COLORS["info"]))
 
 
 def print_success(message):
@@ -198,9 +188,9 @@ def print_success(message):
         return
 
     if preferences.animations_enabled:
-        console.print(f"✓ [green bold]{message}[/green bold]")
+        console.print(Text(f"✓ {message}", style="green bold"))
     else:
-        console.print(f"[green]{message}[/green]")
+        console.print(Text(str(message), style="green"))
 
 
 def highlight_expression(expression):
@@ -238,7 +228,7 @@ def print_history_table(entries):
     if not preferences.colors_enabled:
         print("\nCalculation History:")
         for i, entry in enumerate(entries):
-            print(f"{i+1}: {entry['command']} = {entry['result']}")
+            print(f"{i+1}: {entry['command']} = {display_result(entry['result'])}")
         return
 
     table = Table(
@@ -256,8 +246,8 @@ def print_history_table(entries):
         timestamp = entry.get('timestamp', '')
         table.add_row(
             str(i + 1),
-            entry['command'],
-            format_number(entry['result']),
+            Text(entry['command']),
+            Text(format_number(entry['result'])),
             timestamp
         )
 
@@ -371,7 +361,7 @@ def print_tip(message):
     if not preferences.show_tips or not preferences.colors_enabled:
         return
 
-    console.print(f"💡 [dim italic]Tip: {message}[/dim italic]")
+    console.print(Text(str(message), style="italic"))
 
 
 def get_styled_prompt(previous_result=None):

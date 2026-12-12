@@ -6,11 +6,13 @@ standard deviation, and min/max operations.
 """
 
 import math
-from collections import Counter
-from core.base_operations import MathOperation
+import statistics
+from core.base_operations import NumericOperation
 
-class MeanOperation(MathOperation):
+
+class MeanOperation(NumericOperation):
     name = "mean"
+    category = "statistics"
     args = ["numbers"]
     help = "Calculate the arithmetic mean (average) of a list of numbers"
     variadic = True
@@ -19,10 +21,12 @@ class MeanOperation(MathOperation):
     def execute(cls, *numbers):
         if len(numbers) == 0:
             raise ValueError("Cannot calculate mean of empty list")
-        return sum(numbers) / len(numbers)
+        return statistics.mean(numbers)
 
-class MedianOperation(MathOperation):
+
+class MedianOperation(NumericOperation):
     name = "median"
+    category = "statistics"
     args = ["numbers"]
     help = "Calculate the median of a list of numbers"
     variadic = True
@@ -34,12 +38,14 @@ class MedianOperation(MathOperation):
         sorted_numbers = sorted(numbers)
         n = len(sorted_numbers)
         if n % 2 == 0:
-            return (sorted_numbers[n//2 - 1] + sorted_numbers[n//2]) / 2
+            return (sorted_numbers[n // 2 - 1] + sorted_numbers[n // 2]) / 2
         else:
-            return sorted_numbers[n//2]
+            return sorted_numbers[n // 2]
 
-class ModeOperation(MathOperation):
+
+class ModeOperation(NumericOperation):
     name = "mode"
+    category = "statistics"
     args = ["numbers"]
     help = "Calculate the mode (most frequent value) of a list of numbers"
     variadic = True
@@ -48,13 +54,12 @@ class ModeOperation(MathOperation):
     def execute(cls, *numbers):
         if len(numbers) == 0:
             raise ValueError("Cannot calculate mode of empty list")
-        counter = Counter(numbers)
-        max_count = max(counter.values())
-        modes = [num for num, count in counter.items() if count == max_count]
-        return modes[0] if len(modes) == 1 else modes
+        return min(statistics.multimode(numbers))
 
-class VarianceOperation(MathOperation):
+
+class VarianceOperation(NumericOperation):
     name = "variance"
+    category = "statistics"
     args = ["numbers"]
     help = "Calculate the sample variance of a list of numbers"
     variadic = True
@@ -63,12 +68,12 @@ class VarianceOperation(MathOperation):
     def execute(cls, *numbers):
         if len(numbers) < 2:
             raise ValueError("Variance requires at least 2 numbers")
-        mean = sum(numbers) / len(numbers)
-        squared_diffs = [(x - mean) ** 2 for x in numbers]
-        return sum(squared_diffs) / (len(numbers) - 1)
+        return statistics.variance(numbers)
 
-class PopulationVarianceOperation(MathOperation):
+
+class PopulationVarianceOperation(NumericOperation):
     name = "pop_variance"
+    category = "statistics"
     args = ["numbers"]
     help = "Calculate the population variance of a list of numbers"
     variadic = True
@@ -77,12 +82,12 @@ class PopulationVarianceOperation(MathOperation):
     def execute(cls, *numbers):
         if len(numbers) == 0:
             raise ValueError("Cannot calculate population variance of empty list")
-        mean = sum(numbers) / len(numbers)
-        squared_diffs = [(x - mean) ** 2 for x in numbers]
-        return sum(squared_diffs) / len(numbers)
+        return statistics.pvariance(numbers)
 
-class StandardDeviationOperation(MathOperation):
+
+class StandardDeviationOperation(NumericOperation):
     name = "std_dev"
+    category = "statistics"
     args = ["numbers"]
     help = "Calculate the sample standard deviation of a list of numbers"
     variadic = True
@@ -94,8 +99,10 @@ class StandardDeviationOperation(MathOperation):
         variance = VarianceOperation.execute(*numbers)
         return math.sqrt(variance)
 
-class PopulationStandardDeviationOperation(MathOperation):
+
+class PopulationStandardDeviationOperation(NumericOperation):
     name = "pop_std_dev"
+    category = "statistics"
     args = ["numbers"]
     help = "Calculate the population standard deviation of a list of numbers"
     variadic = True
@@ -107,8 +114,10 @@ class PopulationStandardDeviationOperation(MathOperation):
         variance = PopulationVarianceOperation.execute(*numbers)
         return math.sqrt(variance)
 
-class MinimumOperation(MathOperation):
+
+class MinimumOperation(NumericOperation):
     name = "min"
+    category = "statistics"
     args = ["numbers"]
     help = "Find the minimum value in a list of numbers"
     variadic = True
@@ -119,8 +128,10 @@ class MinimumOperation(MathOperation):
             raise ValueError("Cannot find minimum of empty list")
         return min(numbers)
 
-class MaximumOperation(MathOperation):
+
+class MaximumOperation(NumericOperation):
     name = "max"
+    category = "statistics"
     args = ["numbers"]
     help = "Find the maximum value in a list of numbers"
     variadic = True
@@ -131,8 +142,10 @@ class MaximumOperation(MathOperation):
             raise ValueError("Cannot find maximum of empty list")
         return max(numbers)
 
-class RangeOperation(MathOperation):
+
+class RangeOperation(NumericOperation):
     name = "range"
+    category = "statistics"
     args = ["numbers"]
     help = "Calculate the range (max - min) of a list of numbers"
     variadic = True
@@ -143,8 +156,10 @@ class RangeOperation(MathOperation):
             raise ValueError("Cannot calculate range of empty list")
         return max(numbers) - min(numbers)
 
-class SumOperation(MathOperation):
+
+class SumOperation(NumericOperation):
     name = "sum"
+    category = "statistics"
     args = ["numbers"]
     help = "Calculate the sum of a list of numbers"
     variadic = True
@@ -153,10 +168,16 @@ class SumOperation(MathOperation):
     def execute(cls, *numbers):
         if len(numbers) == 0:
             raise ValueError("Cannot calculate sum of empty list")
+        if any(isinstance(x, float) for x in numbers) and not any(
+            isinstance(x, complex) for x in numbers
+        ):
+            return math.fsum(numbers)
         return sum(numbers)
 
-class ProductOperation(MathOperation):
+
+class ProductOperation(NumericOperation):
     name = "product"
+    category = "statistics"
     args = ["numbers"]
     help = "Calculate the product of a list of numbers"
     variadic = True
@@ -170,8 +191,10 @@ class ProductOperation(MathOperation):
             result *= num
         return result
 
-class GeometricMeanOperation(MathOperation):
+
+class GeometricMeanOperation(NumericOperation):
     name = "geometric_mean"
+    category = "statistics"
     args = ["numbers"]
     help = "Calculate the geometric mean of a list of positive numbers"
     variadic = True
@@ -186,14 +209,12 @@ class GeometricMeanOperation(MathOperation):
             if num <= 0:
                 raise ValueError("Geometric mean requires all positive numbers")
 
-        # Calculate product and take nth root
-        product = 1
-        for num in numbers:
-            product *= num
-        return product ** (1.0 / len(numbers))
+        return statistics.geometric_mean(numbers)
 
-class HarmonicMeanOperation(MathOperation):
+
+class HarmonicMeanOperation(NumericOperation):
     name = "harmonic_mean"
+    category = "statistics"
     args = ["numbers"]
     help = "Calculate the harmonic mean of a list of positive numbers"
     variadic = True
@@ -208,12 +229,12 @@ class HarmonicMeanOperation(MathOperation):
             if num <= 0:
                 raise ValueError("Harmonic mean requires all positive numbers")
 
-        # Calculate harmonic mean: n / (1/x1 + 1/x2 + ... + 1/xn)
-        reciprocal_sum = sum(1.0 / num for num in numbers)
-        return len(numbers) / reciprocal_sum
+        return statistics.harmonic_mean(numbers)
 
-class CountOperation(MathOperation):
+
+class CountOperation(NumericOperation):
     name = "count"
+    category = "statistics"
     args = ["numbers"]
     help = "Count the number of values provided"
     variadic = True

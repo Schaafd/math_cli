@@ -1,43 +1,44 @@
-## 3. Plugin System Flowchart
+# Write a plugin
 
-This flowchart details how the plugin system discovers, loads, and registers mathematical operations from both built-in and user-provided sources.
+A plugin is a Python file ending in `_plugin.py`. Put it in a directory you trust, separate from the built-in `plugins` package. Math CLI imports it into the current process. It has the same file access as your account.
 
-```mermaid
-flowchart TD
-    A[Start Math CLI] --> B[Initialize PluginManager]
-    B --> C[Add built-in plugin directory]
-    C --> D[Add user plugin directories]
-    D --> E[Discover plugins]
+Save the following as `extensions/triangle_plugin.py`.
 
-    E --> F{For each module}
-    F --> G[Find MathOperation subclasses]
-    G --> H[Register operations]
-    F --> F
+```python
+import math
 
-    H --> I[Get operations metadata]
-    I --> J[Create CLI argument parser]
-    J --> K[Execute operations or enter interactive mode]
+from core.base_operations import NumericOperation
 
-    subgraph Plugin Loading Process
-    F
-    G
-    H
-    end
+
+class DiagonalLengthOperation(NumericOperation):
+    name = "diagonal_length"
+    args = ["width", "height"]
+    category = "geometry"
+    help = "Find the diagonal of a rectangle from its width and height"
+
+    @classmethod
+    def execute(cls, width, height):
+        if width < 0 or height < 0:
+            raise ValueError("Both lengths must be non-negative")
+        return math.hypot(width, height)
 ```
 
-### Plugin System Description
+Try the new operation from the shell.
 
-Custom plugins execute as trusted Python code in the Math CLI process. Only load
-plugin directories that you control and have reviewed.
+```sh
+math --plugin-dir ./extensions diagonal_length 3 4
+math --plugin-dir ./extensions diagonal_length --help
+math --plugin-dir ./extensions -i
+```
 
-1. **Start Math CLI**: The application begins execution at the main entry point.
-2. **Initialize PluginManager**: A new PluginManager instance is created to handle plugin discovery and loading.
-3. **Add built-in plugin directory**: The directory containing standard operations is registered.
-4. **Add user plugin directories**: Any user-specified plugin directories (via `--plugin-dir`) are registered.
-5. **Discover plugins**: The PluginManager recursively searches all registered directories for plugins.
-6. **For each module**: Each Python module found in the plugin directories is processed.
-7. **Find MathOperation subclasses**: The module is inspected to find all classes that inherit from MathOperation.
-8. **Register operations**: Valid operation classes are registered with the PluginManager.
-9. **Get operations metadata**: After all plugins are loaded, metadata is collected from all registered operations.
-10. **Create CLI argument parser**: The CLI parser is built based on the collected operation metadata.
-11. **Execute operations or enter interactive mode**: The application either executes a single operation or enters interactive mode.
+The first command gives 5. In the workspace, press Ctrl+F and search for `diagonal`. Pass `--plugin-dir` again for each extra directory.
+
+## Operation contract
+
+Use `NumericOperation` for numeric arguments or `MathOperation` for general input. Pick a unique command name in snake case. Use `args = ["x", "?base"]` for an optional argument, or `args = ["*values"]` for a nonempty list of arguments. Match the parameters and defaults in `execute`. Include a short description in `help`.
+
+Return the calculated value. Let the active interface format it. Raise `ValueError` with a specific message when an argument is invalid. Import dependencies through the installed environment. External plugin directories are not added to the module search path.
+
+For built-in changes, add tests under `tests/`, provide a runnable example in `cli/examples.py` and regenerate the [reference](Core_Plugins.md) with `python -m scripts.command_reference`.
+
+[Discovery rules](plugin-loading.md) · [Execution flow](command-execution.md)

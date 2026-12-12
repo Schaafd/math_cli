@@ -1,4 +1,3 @@
-from pathlib import Path
 
 from core.plugin_manager import PluginManager
 

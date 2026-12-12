@@ -1,206 +1,186 @@
 #!/usr/bin/env python3
+"""Console entry point for Math CLI."""
+
 from __future__ import annotations
 
+import os
+import shlex
 import sys
 from pathlib import Path
 from typing import Sequence
 
 from cli.command_parser import (
-    create_argument_parser,
     create_global_argument_parser,
     format_unknown_operation_error,
-    parse_and_validate_args,
     parse_global_args,
 )
 from core.plugin_manager import PluginManager
-from utils.helpers import format_plugin_list
+from utils.results import display_result
+from utils.terminal import Terminal
+from utils.helpers import format_operation_help, format_plugin_list, format_quick_start
+
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Main entry point for the math CLI."""
-
-    argv = list(argv) if argv is not None else sys.argv[1:]
-
-    global_parser = create_global_argument_parser()
-    global_args, remaining_args = parse_global_args(global_parser, argv)
-
-    plugin_manager = _initialize_plugin_manager(
-        global_args.plugin_dir or [],
-    )
-
-    operations_metadata = plugin_manager.get_operations_metadata()
-
-    if not operations_metadata:
-        print("Error: No math operations found.")
-        return 1
-
-    operation_parser = create_argument_parser(
-        operations_metadata,
-        global_parser=global_parser,
-    )
-
-    if not argv:
-        operation_parser.print_help()
-        return 0
-
-    if global_args.list_plugins:
-        print(format_plugin_list(operations_metadata))
-        return 0
-
-    if any(arg in ("-h", "--help") for arg in remaining_args):
-        operation_parser.print_help()
-        return 0
-
-    if global_args.interactive or global_args.full_screen_tui:
-        from cli.interactive_app import run_interactive_app
-
-        if not sys.stdin.isatty() or not sys.stdout.isatty():
-            print(
-                "Error: Full-screen interactive mode requires an interactive terminal. "
-                "Use --classic-interactive for the prompt-loop mode.",
-                file=sys.stderr,
-            )
-            return 1
-
-        try:
-            run_interactive_app(plugin_manager, operations_metadata)
-        except RuntimeError as exc:
-            print(f"Error: {exc}", file=sys.stderr)
-            return 1
-        return 0
-
-    if global_args.classic_interactive:
-        from cli.interactive_mode import run_interactive_mode
-
-        enable_colors = not global_args.no_color
-        enable_animations = not global_args.no_animations
-
-        accessibility_settings = {
-            'screen_reader_mode': getattr(global_args, 'screen_reader', False),
-            'high_contrast': getattr(global_args, 'high_contrast', False),
-        }
-
-        run_interactive_mode(
-            plugin_manager,
-            operations_metadata,
-            enable_colors,
-            enable_animations,
-            accessibility_settings,
-        )
-        return 0
-
-    if not remaining_args:
-        operation_parser.print_help()
-        return 0
-
-    expression_input = " ".join(remaining_args)
-    if _should_use_command_engine(expression_input, remaining_args, operations_metadata):
-        from cli.command_engine import MathCommandEngine
-
-        try:
-            execution = MathCommandEngine(
-                plugin_manager,
-                operations_metadata,
-                record_history=False,
-            ).execute(expression_input)
-            print(f"Result: {execution.result}")
-            return 0
-        except (ArithmeticError, TypeError, ValueError) as exc:
-            print(f"Error: {exc}", file=sys.stderr)
-            return 2
-        except Exception as exc:
-            print(f"Error: expression failed: {exc}", file=sys.stderr)
-            return 1
-
-    operation_name = remaining_args[0]
-    if not operation_name.startswith('-') and operation_name not in operations_metadata:
-        print(
-            format_unknown_operation_error(
-                operation_name,
-                operations_metadata,
-                prog=operation_parser.prog,
-            ),
-            file=sys.stderr,
-        )
-        return 2
-
+    """Report command errors on stderr without exiting an embedding application."""
+    args = list(sys.argv[1:] if argv is None else argv)
+    errors = Terminal(args, sys.stderr)
     try:
-        args = operation_parser.parse_args(remaining_args)
-        if args.operation:
-            parsed_args = parse_and_validate_args(args, operations_metadata)
-            if parsed_args:
-                result = plugin_manager.execute_operation(
-                    parsed_args['operation'],
-                    *parsed_args['args'],
-                )
-                print(f"Result: {result}")
-                return 0
-        operation_parser.print_help()
-    except SystemExit as exc:
-        if exc.code == 0:
-            return 0
-        return exc.code if isinstance(exc.code, int) else 1
-    except (ArithmeticError, TypeError, ValueError) as exc:
-        print(f"Error: {exc}", file=sys.stderr)
+        return _run(args, errors)
+    except BrokenPipeError:
+        return 0
+    except (ArithmeticError, TypeError, ValueError, FileNotFoundError, KeyError) as exc:
+        errors.error(f"Error: {exc}")
         return 2
+    except (OSError, RuntimeError) as exc:
+        errors.error(f"Error: {exc}")
+        return 1
+    except KeyboardInterrupt:
+        return 130
     except Exception as exc:
-        print(f"Error: operation failed: {exc}", file=sys.stderr)
+        errors.error(f"Error: operation failed: {exc}")
         return 1
 
-    return 0
 
+def _run(argv: list[str], errors: Terminal) -> int:
+    output = Terminal(argv)
+    parser = create_global_argument_parser()
+    options, args = parse_global_args(parser, argv)
+    if options.version:
+        from importlib.metadata import PackageNotFoundError, version
 
-def _should_use_command_engine(
-    expression_input: str,
-    remaining_args: Sequence[str],
-    operations_metadata: dict,
-) -> bool:
-    """Return True for one-shot inputs that use iOS-style syntax."""
+        try:
+            release = version("math-cli")
+        except PackageNotFoundError:
+            # Running this file from a fresh, uninstalled checkout.
+            import tomllib
+
+            with Path(__file__).with_name("pyproject.toml").open("rb") as project:
+                release = tomllib.load(project)["project"]["version"]
+        print(f"Math CLI {release}")
+        return 0
+    # Python 3.14's argparse can infer the embedding process as the program.
+    invoked_as = Path(sys.argv[0]).name if sys.argv else ""
+    prog = invoked_as if invoked_as in {"math", "math-cli", "math_cli.py"} else "math"
+    if args[:1] == ["--"]:
+        args = args[1:]
+    help_requested = any(arg in ("-h", "--help") for arg in args) or args[:1] == ["help"]
+    interactive = options.interactive or options.full_screen_tui or options.classic_interactive
+    if options.theme and (not interactive or options.classic_interactive or options.screen_reader):
+        raise ValueError("Use --theme with the full-screen interactive mode (-i)")
+    if help_requested:
+        args = [arg for arg in args if arg not in ("-h", "--help", "help")]
+    if not args and (help_requested or not (options.list_plugins or interactive)):
+        output.help(format_quick_start(prog))
+        return 0
+
+    manager = _initialize_plugin_manager(options.plugin_dir or [])
+    metadata = {
+        name: spec
+        for name, spec in manager.get_operations_metadata().items()
+        if not name.startswith("_")
+    }
+    if not metadata:
+        raise RuntimeError("No math operations found")
+    if options.list_plugins:
+        output.help(format_plugin_list(metadata, " ".join(args)))
+        return 0
+    if help_requested:
+        if args[0] not in metadata:
+            missing = manager.unavailable_operation(args[0])
+            if missing:
+                info, hint = missing
+                output.help(f"{format_operation_help(prog, args[0], info)}\n\n{hint}")
+                return 0
+            return _unknown(args[0], metadata, prog, errors)
+        output.help(format_operation_help(prog, args[0], metadata[args[0]]))
+        return 0
+    if interactive:
+        if args:
+            raise ValueError(f"Unexpected argument {args[0]!r} in interactive mode. See --help")
+        return _interactive(manager, metadata, options)
 
     from cli.command_engine import MathCommandEngine
 
-    if not remaining_args:
-        return False
+    first = args[0]
+    if first.startswith("--"):
+        raise ValueError(f"Unknown option {first!r}. See --help")
+    text = _shell_input(args, metadata)
+    engine = MathCommandEngine(manager, metadata, record_history=False)
+    try:
+        result = engine.execute(text).result
+    except ValueError as exc:
+        if str(exc).startswith("Unknown operation: "):
+            return _unknown(str(exc).removeprefix("Unknown operation: "), metadata, prog, errors)
+        raise
+    if options.plain:
+        print(result)
+    else:
+        output.result(display_result(result))
+    return 0
 
-    if remaining_args[0].startswith("-"):
-        return False
 
-    if "|" in remaining_args or "|" in expression_input:
-        return True
+def _unknown(name: str, metadata: dict, prog: str, errors: Terminal) -> int:
+    errors.error(format_unknown_operation_error(name, metadata, prog=prog))
+    return 2
 
-    if remaining_args[0] == "chain":
-        return True
 
-    if "=" in remaining_args or "=" in expression_input:
-        return True
-
-    if (
-        remaining_args[0] == "set"
-        and len(remaining_args) > 3
-        and MathCommandEngine.should_treat_as_expression(
-            " ".join(remaining_args[2:]),
-            operations_metadata,
+def _shell_input(args: list[str], metadata: dict) -> str:
+    """Preserve shell argument boundaries for file names and quoted formulae."""
+    if len(args) == 1:
+        return args[0]
+    if args[0] in metadata:
+        return " ".join(
+            shlex.quote(argument)
+            if any(ch.isspace() or ch in "'\"\\|" for ch in argument) and argument != "|"
+            else argument
+            for argument in args
         )
-    ):
-        return True
+    return " ".join(args)
 
-    return MathCommandEngine.should_treat_as_expression(
-        expression_input,
-        operations_metadata,
+
+def _interactive(manager: PluginManager, metadata: dict, options) -> int:
+    colors = not (
+        options.no_color or os.environ.get("NO_COLOR") or os.environ.get("TERM") == "dumb"
     )
+    if options.classic_interactive or options.screen_reader:
+        from cli.interactive_mode import run_interactive_mode
+
+        run_interactive_mode(
+            manager,
+            metadata,
+            colors,
+            not options.no_animations,
+            {"screen_reader_mode": options.screen_reader, "high_contrast": options.high_contrast},
+        )
+        return 0
+
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        raise RuntimeError(
+            "Full-screen interactive mode requires an interactive terminal. "
+            "Use --classic-interactive for the prompt-loop mode."
+        )
+    from cli.interactive_app import run_interactive_app
+
+    appearance = {}
+    if not colors:
+        appearance["colors"] = False
+    if options.theme:
+        appearance["theme"] = options.theme
+    if options.high_contrast:
+        appearance["high_contrast"] = True
+    run_interactive_app(manager, metadata, **appearance)
+    return 0
 
 
-def _initialize_plugin_manager(
-    extra_directories: Sequence[str],
-) -> PluginManager:
-    """Create a plugin manager configured with built-in and custom plugins."""
-
-    plugin_manager = PluginManager()
-
-    for directory in map(Path, extra_directories):
-        plugin_manager.add_plugin_directory(str(directory.resolve()))
-
-    plugin_manager.discover_plugins()
-    return plugin_manager
+def _initialize_plugin_manager(extra_directories: Sequence[str]) -> PluginManager:
+    manager = PluginManager()
+    for directory in extra_directories:
+        path = Path(directory).expanduser()
+        if not path.is_dir():
+            raise ValueError(f"Plugin directory not found: {path}")
+        manager.add_plugin_directory(str(path.resolve()))
+    manager.discover_plugins()
+    return manager
 
 
 if __name__ == "__main__":

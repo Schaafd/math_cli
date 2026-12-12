@@ -2,7 +2,7 @@
 
 import os
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 
 from utils.serialization import atomic_write_json, load_json
 
@@ -42,6 +42,8 @@ class ConfigManager:
         }
 
         # Load or create configuration
+        self.warning = ""
+        self._preserve_original = False
         self.config = self._load_config()
 
     def _get_config_dir(self) -> Path:
@@ -51,124 +53,81 @@ class ConfigManager:
             Path to the configuration directory
         """
         # Use XDG_CONFIG_HOME if available, otherwise ~/.config
-        if os.name == 'nt':
+        if os.name == "nt":
             # Windows: use APPDATA
-            base_dir = Path(os.environ.get('APPDATA', Path.home()))
+            base_dir = Path(os.environ.get("APPDATA", Path.home()))
         else:
             # Unix-like: use XDG_CONFIG_HOME or ~/.config
-            base_dir = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config'))
+            base_dir = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
 
-        config_dir = base_dir / 'math_cli'
+        config_dir = base_dir / "math_cli"
 
         # Create directory if it doesn't exist
         config_dir.mkdir(parents=True, exist_ok=True)
 
         return config_dir
 
-    def _load_config(self) -> Dict[str, Any]:
-        """Load configuration from file or create default.
+    def _validate(self, data: dict) -> None:
+        if not isinstance(data, dict):
+            raise ValueError("Expected a settings object")
+        for key, value in data.items():
+            if key in self.defaults and type(value) is not type(self.defaults[key]):
+                raise ValueError(f"Invalid type for {key}")
+        if not 1 <= data.get("history_limit", 1000) <= 100_000:
+            raise ValueError("history_limit must be between 1 and 100000")
+        if not 0 <= data.get("decimal_places", 6) <= 100:
+            raise ValueError("decimal_places must be between 0 and 100")
 
-        Returns:
-            Configuration dictionary
-        """
+    def _load_config(self) -> Dict[str, Any]:
         if self.config_file.exists():
             try:
-                user_config = load_json(self.config_file)
-
-                # Merge with defaults (user config takes precedence)
-                config = self.defaults.copy()
-                config.update(user_config)
-
-                return config
-            except (OSError, TypeError, ValueError) as e:
-                print(f"Warning: Could not load config file: {e}")
-                print("Using default configuration")
-                return self.defaults.copy()
+                data = load_json(self.config_file)
+                self._validate(data)
+                return {**self.defaults, **data}
+            except (OSError, TypeError, ValueError) as exc:
+                self.warning = (
+                    f"Check config.json. Using defaults and keeping the original file. {exc}"
+                )
+                self._preserve_original = True
         else:
-            # Create default config file
             self._save_config(self.defaults)
-            return self.defaults.copy()
+        return self.defaults.copy()
 
-    def _save_config(self, config: Optional[Dict[str, Any]] = None) -> bool:
-        """Save configuration to file.
-
-        Args:
-            config: Configuration to save (uses self.config if None)
-
-        Returns:
-            True if successful, False otherwise
-        """
-        if config is None:
-            config = self.config
-
+    def _save_config(self, config: Dict[str, Any]) -> bool:
         try:
             atomic_write_json(self.config_file, config)
+            self.warning = ""
             return True
-        except (OSError, TypeError, ValueError) as e:
-            print(f"Warning: Could not save config file: {e}")
+        except (OSError, TypeError, ValueError) as exc:
+            self.warning = f"Could not save config.json. {exc}"
             return False
 
     def get(self, key: str, default: Any = None) -> Any:
-        """Get a configuration value.
-
-        Args:
-            key: Configuration key
-            default: Default value if key not found
-
-        Returns:
-            Configuration value
-        """
         return self.config.get(key, default)
 
     def set(self, key: str, value: Any, save: bool = True) -> bool:
-        """Set a configuration value.
-
-        Args:
-            key: Configuration key
-            value: Configuration value
-            save: Whether to save to file immediately
-
-        Returns:
-            True if successful, False otherwise
-        """
-        self.config[key] = value
-
-        if save:
-            return self._save_config()
-
-        return True
+        return self.update({key: value}, save)
 
     def update(self, updates: Dict[str, Any], save: bool = True) -> bool:
-        """Update multiple configuration values.
-
-        Args:
-            updates: Dictionary of updates
-            save: Whether to save to file immediately
-
-        Returns:
-            True if successful, False otherwise
-        """
-        self.config.update(updates)
-
-        if save:
-            return self._save_config()
-
+        if save and self._preserve_original:
+            return False
+        candidate = {**self.config, **updates}
+        try:
+            self._validate(candidate)
+        except ValueError as exc:
+            self.warning = str(exc)
+            return False
+        if save and not self._save_config(candidate):
+            return False
+        self.config = candidate
         return True
 
     def reset(self, save: bool = True) -> bool:
-        """Reset configuration to defaults.
-
-        Args:
-            save: Whether to save to file immediately
-
-        Returns:
-            True if successful, False otherwise
-        """
-        self.config = self.defaults.copy()
-
         if save:
-            return self._save_config()
-
+            if not self._save_config(self.defaults):
+                return False
+            self._preserve_original = False
+        self.config = self.defaults.copy()
         return True
 
     def get_all(self) -> Dict[str, Any]:
@@ -196,7 +155,7 @@ class ConfigManager:
             title="Math CLI Configuration",
             box=box.ROUNDED,
             show_header=True,
-            header_style="bold cyan"
+            header_style="bold cyan",
         )
 
         table.add_column("Setting", style="yellow")

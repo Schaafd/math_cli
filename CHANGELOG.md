@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- A responsive calculation tape with live previews, syntax highlighting, a Tide palette, a full-width mode and a keyboard-accessible variable picker.
+- Search by operation, prior input or result. Try the editable example for any of the 307 operations with Tab in operation search.
+- Shell options `--plain`, `--version`, `--theme` and a filter for `--list-plugins`.
+- A runnable command reference, portable calculation cases and a reproducible comparison with 199 sampled Swift operations.
+
+### Changed
+- Use one calculation engine in both interactive modes, scripts and the shell. Keep typed values through pipelines, including arrays and matrices.
+- Plot directly in the tape, with chart dimensions based on the active panel and numeric coefficients from the workspace.
+- Restore local variables, functions and the last answer with each saved session. Shared values remain available through `persist`.
+- Keep basic charts dependency-free and test Python 3.11 through 3.15.
+
+### Fixed
+- Correct expression precedence, nested factorials, adjacent multiplication, whole-number validation, matrix calculations, statistics and unit conversions.
+- Prevent interrupted saves and concurrent terminal writes from silently replacing work. Report persistence errors separately from calculation errors.
+- Keep quoted labels intact, reject malformed arguments and scripts, and preserve meaningful precision when displaying answers.
+- Include comparison fixtures in the source distribution. See [iPhone compatibility](docs/parity.md) for known differences.
+
 ## [0.3.0] - 2026-07-26
 
 ### Changed

@@ -2,7 +2,6 @@
 
 import pytest
 import json
-from pathlib import Path
 from datetime import datetime
 from utils.sessions import SessionManager
 
@@ -80,7 +79,7 @@ class TestSessionManager:
         id1 = session_manager.create_session("Session 1")
         session_manager.add_command("add 1 1", 2)
 
-        id2 = session_manager.create_session("Session 2")
+        session_manager.create_session("Session 2")
         session_manager.add_command("add 2 2", 4)
 
         # Load session 1 by ID
@@ -96,7 +95,7 @@ class TestSessionManager:
         """Test loading a session by name."""
         # Create sessions
         id1 = session_manager.create_session("My Work Session")
-        id2 = session_manager.create_session("Test Session")
+        session_manager.create_session("Test Session")
 
         # Load by name (case insensitive)
         session_data = session_manager.load_session("my work session")
@@ -164,8 +163,8 @@ class TestSessionManager:
 
     def test_list_sessions(self, session_manager):
         """Test listing all sessions."""
-        id1 = session_manager.create_session("Session 1")
-        id2 = session_manager.create_session("Session 2")
+        session_manager.create_session("Session 1")
+        session_manager.create_session("Session 2")
         id3 = session_manager.create_session("Session 3")
 
         sessions = session_manager.list_sessions()
@@ -224,7 +223,7 @@ class TestSessionManager:
 
     def test_restore_last_session(self, session_manager):
         """Test restoring the last active session."""
-        id1 = session_manager.create_session("Session 1")
+        session_manager.create_session("Session 1")
         id2 = session_manager.create_session("Session 2")
 
         # Create a new session manager (simulating app restart)
@@ -257,7 +256,7 @@ class TestSessionManager:
         """Test that session timestamps are updated correctly."""
         import time
 
-        session_id = session_manager.create_session("Test Session")
+        session_manager.create_session("Test Session")
         created_at = session_manager.current_session["created_at"]
 
         # Wait a tiny bit

@@ -3,7 +3,6 @@
 import pytest
 import tempfile
 import os
-from pathlib import Path
 
 from core.plugin_manager import PluginManager
 from core.variables import get_variable_store

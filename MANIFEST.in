@@ -1,0 +1,5 @@
+include pytest.ini .coveragerc requirements.txt install.sh update.sh CHANGELOG.md
+recursive-include tests *.py *.json
+recursive-include docs *.md *.png
+recursive-include scripts *.py
+include .github/workflows/ci.yml uv.lock

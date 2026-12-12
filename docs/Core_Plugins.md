@@ -1,576 +1,425 @@
-# Core Plugins Documentation
+# Command reference
 
-This document provides a comprehensive guide to the core plugins included with Math CLI that extend beyond the basic mathematical operations. These plugins demonstrate the power and flexibility of the Math CLI plugin system while providing practical mathematical functionality across various domains.
+The full installation includes 307 operations. Use `math --list-plugins` to see what
+is available locally, or `math inverse --help` for one operation. In the workspace,
+press `Ctrl+F` to find a command and `Tab` to put its example in the editor.
 
-## Table of Contents
+The examples are calculator input. Brackets around an argument in a signature
+make it optional. An ellipsis accepts more values. Scientific and Data refer to
+the `scientific` and `data` extras. The `all` extra includes both.
 
-- [Overview](#overview)
-- [Plugin Categories](#plugin-categories)
-  - [Extended Trigonometric Functions](#extended-trigonometric-functions)
-  - [Advanced Mathematical Functions](#advanced-mathematical-functions)
-  - [Statistical Functions](#statistical-functions)
-  - [Combinatorics & Number Theory](#combinatorics--number-theory)
-  - [Geometric Functions](#geometric-functions)
-  - [Complex Number Operations](#complex-number-operations)
-  - [Mathematical Constants](#mathematical-constants)
-  - [Unit Conversions](#unit-conversions)
-- [Usage Examples](#usage-examples)
-- [Plugin Architecture](#plugin-architecture)
-- [Creating Your Own Plugins](#creating-your-own-plugins)
+[Algebra](#algebra) | [Arithmetic](#arithmetic) | [Calculus](#calculus) | [Charts](#charts) | [Comparisons and logic](#comparisons-and-logic) | [Complex numbers](#complex-numbers) | [Constants](#constants) | [Data analysis](#data-analysis) | [Data transformations](#data-transformations) | [Geometry](#geometry) | [Import and export](#import-and-export) | [Matrices](#matrices) | [Number theory](#number-theory) | [Statistics](#statistics) | [Trigonometry](#trigonometry) | [Unit conversions](#unit-conversions) | [Variables, functions and scripts](#variables-functions-and-scripts)
 
-## Overview
+## Example files and values
 
-Math CLI includes 8 core plugin categories that provide over 110 additional mathematical operations beyond the basic arithmetic functions. These plugins are automatically loaded and demonstrate various mathematical domains and computational techniques.
+Save the following as `measures.csv` and run `load_data measures.csv` before using
+a named table. Results from table operations stay in memory for this process.
 
-**Total Operations Available:** 142+ mathematical operations  
-**Variadic Operations:** 15 operations supporting multiple arguments  
-**Plugin Files:** 8 specialized plugin modules  
-
-All plugins follow the same template-based architecture, making them easy to understand, modify, and use as examples for creating your own plugins.
-
-## Plugin Categories
-
-### Extended Trigonometric Functions
-**File:** `plugins/extended_trig.py`  
-**Operations:** 10 functions
-
-Provides inverse trigonometric and hyperbolic functions that extend the basic trigonometric operations.
-
-#### Inverse Trigonometric Functions
-- `asin <x>` - Calculate arcsine (inverse sine), returns result in radians
-- `acos <x>` - Calculate arccosine (inverse cosine), returns result in radians  
-- `atan <x>` - Calculate arctangent (inverse tangent), returns result in radians
-- `atan2 <y> <x>` - Calculate arctangent of y/x, determining correct quadrant
-
-#### Hyperbolic Functions
-- `sinh <x>` - Calculate hyperbolic sine
-- `cosh <x>` - Calculate hyperbolic cosine
-- `tanh <x>` - Calculate hyperbolic tangent
-
-#### Inverse Hyperbolic Functions
-- `asinh <x>` - Calculate inverse hyperbolic sine
-- `acosh <x>` - Calculate inverse hyperbolic cosine (x ≥ 1)
-- `atanh <x>` - Calculate inverse hyperbolic tangent (-1 < x < 1)
-
-**Example Usage:**
-```bash
-python math_cli.py asin 0.5          # Result: 0.5236 (30 degrees in radians)
-python math_cli.py sinh 1            # Result: 1.1752
-python math_cli.py atan2 1 1         # Result: 0.7854 (45 degrees in radians)
+```csv
+city,day,units,cost
+A,Mon,2,5
+B,Tue,4,8
+A,Tue,6,13
+B,Mon,8,16
 ```
 
-### Advanced Mathematical Functions
-**File:** `plugins/advanced_math.py`  
-**Operations:** 8 functions
-
-Provides advanced mathematical operations including rounding, number theory, and special functions.
-
-#### Rounding and Floor/Ceiling
-- `ceil <x>` - Return smallest integer ≥ x
-- `floor <x>` - Return largest integer ≤ x  
-- `round <x> <digits>` - Round to specified decimal places
-- `trunc <x>` - Remove fractional part
-
-#### Number Theory
-- `gcd <a> <b>` - Greatest common divisor of two integers
-- `lcm <a> <b>` - Least common multiple of two integers
-- `mod <a> <b>` - Modulo operation (remainder)
-- `remainder <a> <b>` - IEEE remainder
-
-#### Special Functions
-- `exp <x>` - Calculate e^x
-
-**Example Usage:**
-```bash
-python math_cli.py ceil 3.2          # Result: 4
-python math_cli.py gcd 48 18         # Result: 6
-python math_cli.py round 3.14159 2   # Result: 3.14
-```
-
-### Statistical Functions
-**File:** `plugins/statistics.py`  
-**Operations:** 15 functions (all variadic)
-
-Provides comprehensive statistical analysis capabilities. All functions accept multiple arguments.
-
-#### Central Tendency
-- `mean <numbers...>` - Arithmetic mean (average)
-- `median <numbers...>` - Median value
-- `mode <numbers...>` - Most frequent value
-- `geometric_mean <numbers...>` - Geometric mean (all positive numbers)
-- `harmonic_mean <numbers...>` - Harmonic mean (all positive numbers)
-
-#### Variability Measures  
-- `variance <numbers...>` - Sample variance
-- `pop_variance <numbers...>` - Population variance
-- `std_dev <numbers...>` - Sample standard deviation
-- `pop_std_dev <numbers...>` - Population standard deviation
-- `range <numbers...>` - Difference between max and min
-
-#### Aggregation Functions
-- `min <numbers...>` - Minimum value
-- `max <numbers...>` - Maximum value
-- `sum <numbers...>` - Sum of all values
-- `product <numbers...>` - Product of all values
-- `count <numbers...>` - Count of values provided
-
-**Example Usage:**
-```bash
-python math_cli.py mean 10 20 30 40 50           # Result: 30.0
-python math_cli.py std_dev 2 4 4 4 5 5 7 9       # Result: 2.138
-python math_cli.py max 15 8 23 12 19              # Result: 23.0
-```
-
-### Combinatorics & Number Theory
-**File:** `plugins/combinatorics.py`  
-**Operations:** 10 functions
-
-Provides combinatorial calculations, number theory functions, and sequence operations.
-
-#### Combinatorial Functions
-- `combinations <n> <r>` - nCr (n choose r) combinations
-- `permutations <n> <r>` - nPr (n permute r) arrangements
-
-#### Number Sequences
-- `fibonacci <n>` - nth Fibonacci number (0-indexed)
-
-#### Number Theory
-- `is_prime <n>` - Check if number is prime (returns 1/0)
-- `prime_factors <n>` - Product of prime factors
-- `is_even <n>` - Check if number is even (returns 1/0)
-- `is_odd <n>` - Check if number is odd (returns 1/0)
-- `is_perfect_square <n>` - Check if number is perfect square (returns 1/0)
-
-#### Number Manipulation
-- `digit_sum <n>` - Sum of digits in a number
-- `reverse_number <n>` - Reverse the digits of a number
-
-**Example Usage:**
-```bash
-python math_cli.py combinations 10 3     # Result: 120
-python math_cli.py fibonacci 12          # Result: 144
-python math_cli.py is_prime 17           # Result: 1 (true)
-```
-
-### Geometric Functions
-**File:** `plugins/geometry.py`  
-**Operations:** 15 functions
-
-Provides geometric calculations for 2D and 3D shapes, distances, and areas.
-
-#### Distance Calculations
-- `distance <x1> <y1> <x2> <y2>` - 2D Euclidean distance
-- `distance3d <x1> <y1> <z1> <x2> <y2> <z2>` - 3D Euclidean distance
-
-#### Circle Calculations
-- `area_circle <radius>` - Circle area
-- `circumference <radius>` - Circle circumference
-
-#### Triangle Calculations
-- `area_triangle <base> <height>` - Triangle area (base × height)
-- `area_triangle_heron <a> <b> <c>` - Triangle area using Heron's formula
-- `pythagorean <a> <b>` - Calculate hypotenuse
-- `pythagorean_side <hypotenuse> <side>` - Calculate unknown side
-
-#### Rectangle/Square Calculations
-- `area_rectangle <length> <width>` - Rectangle area
-- `perimeter_rectangle <length> <width>` - Rectangle perimeter
-- `area_square <side>` - Square area
-
-#### 3D Shape Calculations
-- `volume_sphere <radius>` - Sphere volume
-- `surface_area_sphere <radius>` - Sphere surface area
-- `volume_cylinder <radius> <height>` - Cylinder volume
-
-#### Regular Polygons
-- `area_regular_polygon <sides> <length>` - Regular polygon area
-
-**Example Usage:**
-```bash
-python math_cli.py distance 0 0 3 4      # Result: 5.0
-python math_cli.py area_circle 5         # Result: 78.54
-python math_cli.py volume_sphere 2       # Result: 33.51
-```
-
-### Complex Number Operations
-**File:** `plugins/complex_math.py`  
-**Operations:** 11 functions
-
-Provides comprehensive complex number arithmetic and conversions.
-
-#### Basic Arithmetic
-- `complex_add <real1> <imag1> <real2> <imag2>` - Add complex numbers
-- `complex_subtract <real1> <imag1> <real2> <imag2>` - Subtract complex numbers
-- `complex_multiply <real1> <imag1> <real2> <imag2>` - Multiply complex numbers
-- `complex_divide <real1> <imag1> <real2> <imag2>` - Divide complex numbers
-
-#### Properties and Conversions
-- `complex_magnitude <real> <imag>` - Calculate magnitude (absolute value)
-- `complex_phase <real> <imag>` - Calculate phase (argument) in radians
-- `complex_conjugate <real> <imag>` - Calculate complex conjugate
-
-#### Coordinate Conversions
-- `polar_to_rect <magnitude> <phase>` - Convert polar to rectangular form
-- `rect_to_polar <real> <imag>` - Convert rectangular to polar form
-
-#### Advanced Operations
-- `complex_power <real> <imag> <exponent>` - Raise complex number to power
-- `complex_exp <real> <imag>` - Calculate e^(complex number)
-- `complex_log <real> <imag>` - Natural logarithm of complex number
-
-**Example Usage:**
-```bash
-python math_cli.py complex_add 3 4 2 -1      # Result: 5.0 + 3.0i
-python math_cli.py complex_magnitude 3 4     # Result: 5.0
-python math_cli.py polar_to_rect 5 0.927     # Result: 3.0 + 4.0i
-```
-
-### Mathematical Constants
-**File:** `plugins/constants.py`  
-**Operations:** 15 constants (zero arguments)
-
-Provides access to important mathematical and physical constants.
-
-#### Mathematical Constants
-- `pi` - π (3.14159...)
-- `e` - Euler's number (2.71828...)
-- `tau` - τ = 2π (6.28318...)
-- `golden_ratio` - φ (phi) ≈ 1.618
-- `sqrt2` - √2 ≈ 1.414
-- `sqrt3` - √3 ≈ 1.732
-- `euler_gamma` - Euler-Mascheroni constant γ ≈ 0.5772
-- `ln2` - Natural logarithm of 2
-- `ln10` - Natural logarithm of 10
-
-#### Physical Constants
-- `speed_of_light` - c = 299,792,458 m/s
-- `planck` - Planck's constant (6.626×10⁻³⁴ J⋅s)
-- `gravitational_constant` - G (6.674×10⁻¹¹ m³/kg⋅s²)
-- `avogadro` - Avogadro's number (6.022×10²³ mol⁻¹)
-- `boltzmann` - Boltzmann constant (1.381×10⁻²³ J/K)
-- `elementary_charge` - e = 1.602×10⁻¹⁹ C
-- `electron_mass` - mₑ (9.109×10⁻³¹ kg)
-- `proton_mass` - mₚ (1.673×10⁻²⁷ kg)
-- `neutron_mass` - mₙ (1.675×10⁻²⁷ kg)
-
-**Example Usage:**
-```bash
-python math_cli.py pi                     # Result: 3.141592653589793
-python math_cli.py golden_ratio           # Result: 1.618033988749895
-python math_cli.py speed_of_light         # Result: 299792458
-```
-
-### Unit Conversions
-**File:** `plugins/conversions.py`  
-**Operations:** 35 functions
-
-Provides comprehensive unit conversion capabilities across multiple measurement systems.
-
-#### Temperature Conversions
-- `celsius_to_fahrenheit <celsius>` - °C to °F
-- `fahrenheit_to_celsius <fahrenheit>` - °F to °C
-- `celsius_to_kelvin <celsius>` - °C to K
-- `kelvin_to_celsius <kelvin>` - K to °C  
-- `fahrenheit_to_kelvin <fahrenheit>` - °F to K
-- `kelvin_to_fahrenheit <kelvin>` - K to °F
-
-#### Length Conversions
-- `meters_to_feet <meters>` - m to ft
-- `feet_to_meters <feet>` - ft to m
-- `inches_to_meters <inches>` - in to m
-- `meters_to_inches <meters>` - m to in
-- `kilometers_to_miles <km>` - km to mi
-- `miles_to_kilometers <miles>` - mi to km
-- `inches_to_centimeters <inches>` - in to cm
-- `centimeters_to_inches <cm>` - cm to in
-
-#### Weight/Mass Conversions
-- `kilograms_to_pounds <kg>` - kg to lb
-- `pounds_to_kilograms <pounds>` - lb to kg
-- `grams_to_pounds <grams>` - g to lb
-- `pounds_to_grams <pounds>` - lb to g
-- `grams_to_ounces <grams>` - g to oz
-- `ounces_to_grams <ounces>` - oz to g
-
-#### Volume Conversions
-- `liters_to_gallons <liters>` - L to gal (US)
-- `gallons_to_liters <gallons>` - gal (US) to L
-- `liters_to_quarts <liters>` - L to qt (US)
-- `quarts_to_liters <quarts>` - qt (US) to L
-- `milliliters_to_fluid_ounces <ml>` - mL to fl oz (US)
-- `fluid_ounces_to_milliliters <fl_oz>` - fl oz (US) to mL
-
-#### Area Conversions
-- `square_meters_to_square_feet <sq_m>` - m² to ft²
-- `square_feet_to_square_meters <sq_ft>` - ft² to m²
-- `acres_to_square_meters <acres>` - acres to m²
-- `square_meters_to_acres <sq_m>` - m² to acres
-
-#### Speed Conversions
-- `mps_to_mph <mps>` - m/s to mph
-- `mph_to_mps <mph>` - mph to m/s
-- `kph_to_mph <kph>` - km/h to mph
-- `mph_to_kph <mph>` - mph to km/h
-
-#### Energy Conversions
-- `joules_to_calories <joules>` - J to cal
-- `calories_to_joules <calories>` - cal to J
-- `kwh_to_joules <kwh>` - kWh to J
-- `joules_to_kwh <joules>` - J to kWh
-
-**Example Usage:**
-```bash
-python math_cli.py celsius_to_fahrenheit 25    # Result: 77.0
-python math_cli.py miles_to_kilometers 100     # Result: 160.93
-python math_cli.py kilograms_to_pounds 70      # Result: 154.32
-```
-
-## Usage Examples
-
-### Command Line Usage
-
-#### Basic Operations
-```bash
-# Statistical analysis
-python math_cli.py mean 85 92 78 96 88 91 87 94 89 93
-python math_cli.py std_dev 85 92 78 96 88 91 87 94 89 93
-
-# Complex number arithmetic
-python math_cli.py complex_add 3 4 2 -1
-python math_cli.py complex_magnitude 3 4
-
-# Unit conversions
-python math_cli.py celsius_to_fahrenheit 25
-python math_cli.py miles_to_kilometers 100
-
-# Geometric calculations
-python math_cli.py area_circle 5
-python math_cli.py volume_sphere 3
-```
-
-### Interactive Mode Usage
-
-```bash
-python math_cli.py --interactive
-```
-
-#### Statistical Analysis Session
-```
-Enter command: mean 100 200 300 400 500
-Result: 300.0
-
-Enter command: std_dev 100 200 300 400 500  
-Result: 158.11
-
-Enter command: max 100 200 300 400 500
-Result: 500.0
-
-Enter command: min 100 200 300 400 500
-Result: 100.0
-```
-
-#### Chain Operations
-```
-Enter command: chain mean 10 20 30 40 50 | sqrt $ | round $ 2
-Step 1: mean 10 20 30 40 50 = 30.0
-Step 2: sqrt $ = 5.477225575051661  
-Step 3: round $ 2 = 5.48
-Final result: 5.48
-
-Enter command: chain sum 1 2 3 4 5 | factorial $
-Step 1: sum 1 2 3 4 5 = 15.0
-Step 2: factorial $ = 1307674368000.0
-Final result: 1307674368000.0
-```
-
-#### Complex Number Calculations
-```
-Enter command: complex_add 2 3 1 -2
-Result: 3.0 + 1.0i
-
-Enter command: complex_magnitude 3 1
-Result: 3.1622776601683795
-
-Enter command: rect_to_polar 3 1  
-Result: Magnitude: 3.1622776601683795, Phase: 0.32175 radians
-```
-
-## Plugin Architecture
-
-### Variadic Operations
-
-15 operations support variable arguments (marked with `variadic = True`):
-
-#### Statistical Functions (All Variadic)
-- `mean`, `median`, `mode`
-- `variance`, `pop_variance` 
-- `std_dev`, `pop_std_dev`
-- `min`, `max`, `range`
-- `sum`, `product`, `count`
-- `geometric_mean`, `harmonic_mean`
-
-These functions can accept any number of arguments:
-```bash
-python math_cli.py mean 1 2 3                    # 3 arguments
-python math_cli.py sum 5 10 15 20 25 30          # 6 arguments
-python math_cli.py max 3 7 2 9 1 5 8 4           # 8 arguments
-```
-
-### Error Handling
-
-All plugins include comprehensive error handling:
-
-```python
-# Example from statistical functions
-def execute(cls, *numbers):
-    if len(numbers) == 0:
-        raise ValueError("Cannot calculate mean of empty list")
-    return sum(numbers) / len(numbers)
-
-# Example from geometric functions  
-def execute(cls, radius):
-    if radius < 0:
-        raise ValueError("Radius must be non-negative")
-    return math.pi * radius ** 2
-```
-
-### Plugin Template Structure
-
-Each plugin follows this structure:
-
-```python
-"""
-Plugin Name Plugin
-
-Brief description of plugin functionality.
-"""
-
-import math
-from core.base_operations import MathOperation
-
-class ExampleOperation(MathOperation):
-    name = "operation_name"           # Command name
-    args = ["arg1", "arg2"]          # Argument names  
-    help = "Description of operation"  # Help text
-    variadic = False                 # True for variable arguments
-    
-    @classmethod
-    def execute(cls, arg1, arg2):
-        """Implementation with error checking."""
-        # Input validation
-        if arg1 < 0:
-            raise ValueError("arg1 must be non-negative")
-            
-        # Calculation
-        result = arg1 + arg2
-        return result
-```
-
-## Creating Your Own Plugins
-
-### Basic Plugin Creation
-
-1. **Create a new Python file** in the `plugins/` directory
-2. **Import the base class:** `from core.base_operations import MathOperation`
-3. **Define operation classes** inheriting from `MathOperation`
-4. **Set required attributes:** `name`, `args`, `help`
-5. **Implement the `execute()` method**
-
-### Example: Custom Physics Plugin
-
-```python
-# plugins/physics.py
-"""
-Physics Calculations Plugin
-
-Provides physics-related calculations and formulas.
-"""
-
-import math
-from core.base_operations import MathOperation
-
-class KineticEnergyOperation(MathOperation):
-    name = "kinetic_energy"
-    args = ["mass", "velocity"]
-    help = "Calculate kinetic energy (KE = 0.5 * m * v²)"
-    
-    @classmethod
-    def execute(cls, mass, velocity):
-        if mass <= 0:
-            raise ValueError("Mass must be positive")
-        return 0.5 * mass * velocity ** 2
-
-class PotentialEnergyOperation(MathOperation):
-    name = "potential_energy"  
-    args = ["mass", "height"]
-    help = "Calculate gravitational potential energy (PE = mgh)"
-    
-    @classmethod
-    def execute(cls, mass, height):
-        if mass <= 0:
-            raise ValueError("Mass must be positive")
-        g = 9.81  # gravitational acceleration
-        return mass * g * height
-
-class WaveSpeedOperation(MathOperation):
-    name = "wave_speed"
-    args = ["frequency", "wavelength"]
-    help = "Calculate wave speed (v = f * λ)"
-    
-    @classmethod  
-    def execute(cls, frequency, wavelength):
-        if frequency <= 0 or wavelength <= 0:
-            raise ValueError("Frequency and wavelength must be positive")
-        return frequency * wavelength
-```
-
-### Best Practices for Plugin Development
-
-1. **Error Handling:** Always validate inputs and provide clear error messages
-2. **Documentation:** Include comprehensive help text and docstrings
-3. **Domain Validation:** Check for mathematically valid inputs (e.g., non-negative radii)
-4. **Consistent Naming:** Use clear, descriptive operation names
-5. **Logical Grouping:** Group related operations in the same plugin file
-6. **Unit Considerations:** Clearly document expected units in help text
-
-### Advanced Features
-
-#### Variadic Operations
-For operations accepting multiple arguments:
-
-```python
-class AverageOperation(MathOperation):
-    name = "average"
-    args = ["numbers"]
-    help = "Calculate average of multiple numbers"
-    variadic = True  # Enable variable arguments
-    
-    @classmethod
-    def execute(cls, *numbers):
-        if len(numbers) == 0:
-            raise ValueError("Cannot calculate average of empty list")
-        return sum(numbers) / len(numbers)
-```
-
-#### Complex Return Values
-For operations returning formatted strings:
-
-```python  
-class ComplexAddOperation(MathOperation):
-    name = "complex_add"
-    args = ["real1", "imag1", "real2", "imag2"]
-    help = "Add two complex numbers"
-    
-    @classmethod
-    def execute(cls, real1, imag1, real2, imag2):
-        real_result = real1 + real2
-        imag_result = imag1 + imag2
-        
-        # Format as complex number string
-        if imag_result >= 0:
-            return f"{real_result} + {imag_result}i"
-        else:
-            return f"{real_result} - {abs(imag_result)}i"
-```
-
-The core plugins demonstrate these techniques and serve as excellent templates for developing your own specialized mathematical operations.
+Examples that read variables or functions assume `radius = 12` or
+`def double x = multiply $x 2`. Export before using the matching import example.
+For `run`, save one calculation per line in `budget.mathcli`. File commands write
+to the paths shown. Review paths before pressing Enter.
+
+## Algebra
+
+| Usage | Try it | Install |
+| --- | --- | --- |
+| `ceil <x>` | `ceil -3.75` | Base |
+| `exp <x>` | `exp 2` | Base |
+| `floor <x>` | `floor -3.75` | Base |
+| `mod <a> <b>` | `mod 17 5` | Base |
+| `remainder <a> <b>` | `remainder 17 5` | Base |
+| `round <x> [<digits>]` | `round 3.14159 3` | Base |
+| `trunc <x>` | `trunc -3.75` | Base |
+
+## Arithmetic
+
+| Usage | Try it | Install |
+| --- | --- | --- |
+| `abs <n>` | `abs -12` | Base |
+| `add <a> <b>` | `add 38 4` | Base |
+| `divide <a> <b>` | `divide 126 3` | Base |
+| `ln <n>` | `ln 2` | Base |
+| `log <n> [<base>]` | `log 100 10` | Base |
+| `log10 <n>` | `log10 1000` | Base |
+| `multiply <a> <b>` | `multiply 6 7` | Base |
+| `power <base> <exponent>` | `power 2 10` | Base |
+| `sqrt <n>` | `sqrt 144` | Base |
+| `subtract <a> <b>` | `subtract 50 8` | Base |
+
+## Calculus
+
+| Usage | Try it | Install |
+| --- | --- | --- |
+| `derivative <expression> <variable>`<br>`derivative <coefficient> <exponent> <x>` | `derivative 'x^3 + 2*x' x` | Scientific |
+| `derivative2 <expression> <variable>`<br>`derivative2 <coefficient> <exponent> <x>` | `derivative2 'x^3' x` | Scientific |
+| `divergence <x_values> <y_values>` | `divergence [0,1,4] [0,2,4]` | Base |
+| `expand <expression>` | `expand '(x+2)^3'` | Scientific |
+| `factor <expression>` | `factor 'x^2-9'` | Scientific |
+| `gradient <expression> <variables> ...` | `gradient 'x*y' x y` | Scientific |
+| `integrate <function> <lower> <upper>`<br>`integrate <coefficient> <exponent> <a> <b>` | `integrate 'x^2' 0 3` | Scientific |
+| `integrate_symbolic <expression> <variable>`<br>`integrate_symbolic <coefficient> <exponent>` | `integrate_symbolic '2*x' x` | Scientific |
+| `laplacian <expression> <variables> ...` | `laplacian 'x^2+y^2' x y` | Scientific |
+| `limit <expression> <variable> <point>`<br>`limit <coefficient> <exponent> <point>` | `limit 'sin(x)/x' x 0` | Scientific |
+| `partial <expression> <variable> [<other_vars> ...]`<br>`partial <coefficient> <exponent> <x>` | `partial 'x^2*y' x` | Scientific |
+| `series <start> <end> <step>` | `series 0 10 2` | Base |
+| `simplify <expression>` | `simplify '(x^2-1)/(x-1)'` | Scientific |
+| `solve_ode <slope> <y0> <x0> <x_end> <steps>` | `solve_ode 2 1 0 4 4` | Base |
+| `taylor <expression> <variable> <point> <order>`<br>`taylor <function> <point> <terms>` | `taylor 'sin(x)' x 0 5` | Scientific |
+
+## Charts
+
+| Usage | Try it | Install |
+| --- | --- | --- |
+| `plot <function> <start> <end>`<br>`plot <values> ...` | `plot sin -6 6` | Base |
+| `plot_bar <values> ...` | `plot_bar 1 4 2 6 3 8` | Base |
+| `plot_box <dataset> <column> [<label>]`<br>`plot_box <values> ...` | `plot_box measures cost` | Data |
+| `plot_data <values> ...`<br>`plot_data <dataset> <x_column> <y_column>` | `plot_data 1 4 2 6 3 8` | Base |
+| `plot_heatmap <dataset>`<br>`plot_heatmap <matrix>` | `plot_heatmap measures` | Data |
+| `plot_hist <dataset> <column> [<bins>]`<br>`plot_hist <bins> <values> ...` | `plot_hist measures units 4` | Data |
+| `plot_line <values> ...` | `plot_line 1 4 2 6 3 8` | Base |
+| `plot_scatter <dataset> <x_column> <y_column>`<br>`plot_scatter <x_values> <y_values>` | `plot_scatter measures units cost` | Data |
+
+## Comparisons and logic
+
+| Usage | Try it | Install |
+| --- | --- | --- |
+| `and <a> <b>` | `and true false` | Base |
+| `eq <a> <b>` | `eq 12 8` | Base |
+| `gt <a> <b>` | `gt 12 8` | Base |
+| `gte <a> <b>` | `gte 12 8` | Base |
+| `if <condition> <then_value> <else_value>` | `if true 42 0` | Base |
+| `is_bool <value>` | `is_bool true` | Base |
+| `is_number <value>` | `is_number 42` | Base |
+| `is_string <value>` | `is_string hello` | Base |
+| `lt <a> <b>` | `lt 12 8` | Base |
+| `lte <a> <b>` | `lte 12 8` | Base |
+| `neq <a> <b>` | `neq 12 8` | Base |
+| `not <value>` | `not false` | Base |
+| `or <a> <b>` | `or true false` | Base |
+
+## Complex numbers
+
+| Usage | Try it | Install |
+| --- | --- | --- |
+| `cadd <z1_real> <z1_imag> <z2_real> <z2_imag>` | `cadd 3 4 1 2` | Base |
+| `ccos <real> <imaginary>` | `ccos 3 4` | Base |
+| `cdiv <z1_real> <z1_imag> <z2_real> <z2_imag>` | `cdiv 3 4 1 2` | Base |
+| `cexp <real> <imaginary>` | `cexp 3 4` | Base |
+| `cis <theta>` | `cis 1.5707963` | Base |
+| `clog <real> <imaginary>` | `clog 3 4` | Base |
+| `cmul <z1_real> <z1_imag> <z2_real> <z2_imag>` | `cmul 3 4 1 2` | Base |
+| `complex <real> <imaginary>` | `complex 3 4` | Base |
+| `complex_add <real1> <imag1> <real2> <imag2>` | `complex_add 3 4 1 2` | Base |
+| `complex_conjugate <real> <imag>` | `complex_conjugate 3 4` | Base |
+| `complex_divide <real1> <imag1> <real2> <imag2>` | `complex_divide 3 4 1 2` | Base |
+| `complex_exp <real> <imag>` | `complex_exp 3 4` | Base |
+| `complex_log <real> <imag>` | `complex_log 3 4` | Base |
+| `complex_magnitude <real> <imag>` | `complex_magnitude 3 4` | Base |
+| `complex_multiply <real1> <imag1> <real2> <imag2>` | `complex_multiply 3 4 1 2` | Base |
+| `complex_phase <real> <imag>` | `complex_phase 3 4` | Base |
+| `complex_power <real> <imag> <exponent>` | `complex_power 1 1 2` | Base |
+| `complex_subtract <real1> <imag1> <real2> <imag2>` | `complex_subtract 3 4 1 2` | Base |
+| `conjugate <real> <imaginary>` | `conjugate 3 4` | Base |
+| `cpow <z_real> <z_imag> <n_real> <n_imag>` | `cpow 3 4 1 2` | Base |
+| `cpower <real1> <imag1> <real2> <imag2>` | `cpower 3 4 1 2` | Base |
+| `csin <real> <imaginary>` | `csin 3 4` | Base |
+| `csqrt <real> <imaginary>` | `csqrt 3 4` | Base |
+| `csub <z1_real> <z1_imag> <z2_real> <z2_imag>` | `csub 3 4 1 2` | Base |
+| `ctan <real> <imag>` | `ctan 3 4` | Base |
+| `from_polar <magnitude> <phase>` | `from_polar 2 1.5707963` | Base |
+| `imag_part <real> <imaginary>` | `imag_part 3 4` | Base |
+| `magnitude <real> <imaginary>` | `magnitude 3 4` | Base |
+| `phase <real> <imaginary>` | `phase 3 4` | Base |
+| `polar <real> <imaginary>` | `polar 3 4` | Base |
+| `polar_to_rect <magnitude> <phase>` | `polar_to_rect 2 1.5707963` | Base |
+| `real_part <real> <imaginary>` | `real_part 3 4` | Base |
+| `rect_to_polar <real> <imag>` | `rect_to_polar 3 4` | Base |
+| `rectangular <real> <imag>` | `rectangular 3 4` | Base |
+
+## Constants
+
+| Usage | Try it | Install |
+| --- | --- | --- |
+| `avogadro` | `avogadro` | Base |
+| `boltzmann` | `boltzmann` | Base |
+| `e` | `e` | Base |
+| `electron_mass` | `electron_mass` | Base |
+| `elementary_charge` | `elementary_charge` | Base |
+| `euler_gamma` | `euler_gamma` | Base |
+| `golden_ratio` | `golden_ratio` | Base |
+| `gravitational_constant` | `gravitational_constant` | Base |
+| `ln10` | `ln10` | Base |
+| `ln2` | `ln2` | Base |
+| `neutron_mass` | `neutron_mass` | Base |
+| `pi` | `pi` | Base |
+| `planck` | `planck` | Base |
+| `proton_mass` | `proton_mass` | Base |
+| `speed_of_light` | `speed_of_light` | Base |
+| `sqrt2` | `sqrt2` | Base |
+| `sqrt3` | `sqrt3` | Base |
+| `tau` | `tau` | Base |
+
+## Data analysis
+
+| Usage | Try it | Install |
+| --- | --- | --- |
+| `correlation_matrix <dataset> [<method>]`<br>`correlation_matrix <x_values> <y_values>` | `correlation_matrix measures` | Data |
+| `crosstab <dataset> <column1> <column2>` | `crosstab measures city day` | Data |
+| `data_info <dataset>`<br>`data_info <values> ...` | `data_info measures` | Data |
+| `describe_data <dataset>`<br>`describe_data <values> ...` | `describe_data measures` | Data |
+| `detect_outliers <dataset> <column> [<threshold>]`<br>`detect_outliers <values> ...` | `detect_outliers measures cost` | Data |
+| `groupby <dataset> <column> [<agg_func>]` | `groupby measures city sum` | Data |
+| `list_datasets` | `list_datasets` | Data |
+| `load_data <filepath> [<format>] [<name>]` | `load_data measures.csv` | Data |
+| `missing_values <dataset>`<br>`missing_values <values> ...` | `missing_values measures` | Data |
+| `pivot_table <dataset> <values> <index> [<columns>] [<aggfunc>]` | `pivot_table measures cost city day mean` | Data |
+| `rolling_mean <window_size> <values> ...` | `rolling_mean 3 2 4 8 10 14` | Base |
+| `save_data <dataset> <filepath> [<format>]`<br>`save_data <filepath> <values> ...` | `save_data measures results.csv` | Data |
+| `time_series_analysis <values> ...` | `time_series_analysis 1 4 2 6 3 8` | Base |
+| `unique_values <dataset> <column>`<br>`unique_values <values> ...` | `unique_values measures city` | Data |
+
+## Data transformations
+
+| Usage | Try it | Install |
+| --- | --- | --- |
+| `add_column <dataset> <column_name> <value> [<result_name>]`<br>`add_column <constant> <values> ...` | `add_column measures tax 0.08` | Data |
+| `aggregate_data <dataset> <function>`<br>`aggregate_data <function> <values> ...` | `aggregate_data measures mean` | Data |
+| `bin_data <dataset> <column> <bins> [<result_name>]` | `bin_data measures units 2` | Data |
+| `drop_column <index> <values> ...` | `drop_column 1 2 4 6` | Base |
+| `drop_nulls <dataset> [<result_name>]`<br>`drop_nulls <values> ...` | `drop_nulls measures` | Data |
+| `fill_nulls <dataset> <value_or_method> [<result_name>]`<br>`fill_nulls <replacement> <values> ...` | `fill_nulls measures mean` | Data |
+| `filter_data <dataset> <column> <operator> <value> [<result_name>]`<br>`filter_data <threshold> <values> ...` | `filter_data measures cost > 6` | Data |
+| `merge_data <values> ...` | `merge_data [1,2] [3,4]` | Base |
+| `normalize_data <dataset> [<method>] [<result_name>]`<br>`normalize_data <values> ...` | `normalize_data measures` | Data |
+| `rename_column <dataset> <old_name> <new_name> [<result_name>]` | `rename_column measures cost price` | Data |
+| `sample_data <dataset> <n> [<result_name>]`<br>`sample_data <n> <values> ...` | `sample_data measures 2` | Data |
+| `select_columns <dataset> <columns> ...` | `select_columns measures city cost` | Data |
+| `sort_data <dataset> <column> [<ascending>] [<result_name>]`<br>`sort_data <ascending> <values> ...` | `sort_data measures cost false` | Data |
+
+## Geometry
+
+| Usage | Try it | Install |
+| --- | --- | --- |
+| `area_circle <radius>` | `area_circle 5` | Base |
+| `area_rectangle <length> <width>` | `area_rectangle 6 4` | Base |
+| `area_regular_polygon <sides> <length>` | `area_regular_polygon 6 2` | Base |
+| `area_square <side>` | `area_square 5` | Base |
+| `area_triangle <base> <height>` | `area_triangle 6 4` | Base |
+| `area_triangle_heron <a> <b> <c>` | `area_triangle_heron 3 4 5` | Base |
+| `circumference <radius>` | `circumference 5` | Base |
+| `distance <x1> <y1> <x2> <y2>` | `distance 1 1 4 5` | Base |
+| `distance3d <x1> <y1> <z1> <x2> <y2> <z2>` | `distance3d 0 0 0 3 4 12` | Base |
+| `perimeter_rectangle <length> <width>` | `perimeter_rectangle 6 4` | Base |
+| `pythagorean <a> <b>` | `pythagorean 3 4` | Base |
+| `pythagorean_side <hypotenuse> <side>` | `pythagorean_side 5 3` | Base |
+| `surface_area_sphere <radius>` | `surface_area_sphere 5` | Base |
+| `volume_cylinder <radius> <height>` | `volume_cylinder 6 4` | Base |
+| `volume_sphere <radius>` | `volume_sphere 5` | Base |
+
+## Import and export
+
+| Usage | Try it | Install |
+| --- | --- | --- |
+| `export_funcs <filepath>` | `export_funcs functions.json` | Base |
+| `export_session <filepath> [<format>]` | `export_session session.json` | Base |
+| `export_vars <filepath>` | `export_vars variables.json` | Base |
+| `import_funcs <filepath>` | `import_funcs functions.json` | Base |
+| `import_session <filepath>` | `import_session session.json` | Base |
+| `import_vars <filepath>` | `import_vars variables.json` | Base |
+
+## Matrices
+
+| Usage | Try it | Install |
+| --- | --- | --- |
+| `det <matrix> ...` | `det 2 2 1 1 2` | Scientific or Data |
+| `diagonal <values> ...` | `diagonal 2 4 6` | Scientific or Data |
+| `eigenvalues <matrix> ...` | `eigenvalues 2 2 1 1 2` | Scientific or Data |
+| `eigenvectors <matrix> ...` | `eigenvectors 2 2 1 1 2` | Scientific or Data |
+| `identity <n>` | `identity 3` | Scientific or Data |
+| `inverse <matrix> ...` | `inverse 2 2 1 1 2` | Scientific or Data |
+| `madd <matrices> ...` | `madd 2 2 1 2 3 4 5 6 7 8` | Scientific or Data |
+| `matrix <rows> <cols> <values> ...` | `matrix 2 2 1 2 3 4` | Scientific or Data |
+| `matrix_multiply <matrices> ...` | `matrix_multiply 2 2 1 2 3 4 2 1 5 6` | Scientific or Data |
+| `mmul <matrices> ...` | `mmul 2 2 1 2 3 4 2 1 5 6` | Scientific or Data |
+| `ones <rows> <cols>` | `ones 2 3` | Scientific or Data |
+| `rank <matrix> ...` | `rank 2 2 1 2 2 4` | Scientific or Data |
+| `trace <matrix> ...` | `trace 2 2 1 1 2` | Scientific or Data |
+| `transpose <matrix> ...` | `transpose 2 3 1 2 3 4 5 6` | Scientific or Data |
+| `zeros <rows> <cols>` | `zeros 2 3` | Scientific or Data |
+
+## Number theory
+
+| Usage | Try it | Install |
+| --- | --- | --- |
+| `bell_number <n>` | `bell_number 8` | Scientific |
+| `binomial <n> <k>` | `binomial 6 2` | Scientific |
+| `catalan <n>` | `catalan 8` | Scientific |
+| `combinations <n> <r>` | `combinations 6 2` | Base |
+| `digit_sum <n>` | `digit_sum 12345` | Base |
+| `divisors <n>` | `divisors 12` | Scientific |
+| `euler_phi <n>` | `euler_phi 12` | Scientific |
+| `factorial <n>` | `factorial 5` | Base |
+| `fibonacci <n>` | `fibonacci 10` | Base |
+| `gcd <numbers> ...` | `gcd 84 126` | Base |
+| `is_coprime <a> <b>` | `is_coprime 8 15` | Scientific |
+| `is_even <n>` | `is_even 12` | Base |
+| `is_odd <n>` | `is_odd 12` | Base |
+| `is_perfect_square <n>` | `is_perfect_square 81` | Base |
+| `is_prime <n>` | `is_prime 97` | Base |
+| `lcm <numbers> ...` | `lcm 6 8` | Base |
+| `mobius <n>` | `mobius 30` | Scientific |
+| `mod_inverse <a> <m>` | `mod_inverse 3 11` | Scientific |
+| `mod_power <base> <exponent> <modulus>` | `mod_power 2 10 7` | Scientific |
+| `next_prime <n>` | `next_prime 8` | Scientific |
+| `nth_prime <n>` | `nth_prime 8` | Scientific |
+| `partition <n>` | `partition 8` | Scientific |
+| `perfect_number <n>` | `perfect_number 28` | Scientific |
+| `permutations <n> <r>` | `permutations 6 2` | Base |
+| `prime_count <n>` | `prime_count 100` | Scientific |
+| `prime_factors <n>` | `prime_factors 84` | Base |
+| `reverse_number <n>` | `reverse_number 12345` | Base |
+| `stirling <n> <k>` | `stirling 6 2` | Scientific |
+| `totient <n>` | `totient 12` | Scientific |
+
+## Statistics
+
+| Usage | Try it | Install |
+| --- | --- | --- |
+| `correlation <n> <values> ...` | `correlation 3 1 2 3 2 4 6` | Scientific |
+| `count <numbers> ...` | `count 2 4 4 6 9` | Base |
+| `covariance <n> <values> ...` | `covariance 3 1 2 3 2 4 6` | Scientific |
+| `geometric_mean <numbers> ...` | `geometric_mean 2 4 4 6 9` | Base |
+| `harmonic_mean <numbers> ...` | `harmonic_mean 2 4 4 6 9` | Base |
+| `iqr <values> ...` | `iqr 2 4 4 6 9` | Scientific |
+| `kurtosis <values> ...` | `kurtosis 2 4 4 6 9` | Scientific |
+| `linear_regression <n> <values> ...` | `linear_regression 3 1 2 3 2 4 6` | Scientific |
+| `max <numbers> ...` | `max 2 4 4 6 9` | Base |
+| `mean <values> ...` | `mean 2 4 4 6 9` | Base |
+| `median <values> ...` | `median 2 4 4 6 9` | Base |
+| `min <numbers> ...` | `min 2 4 4 6 9` | Base |
+| `mode <values> ...` | `mode 2 4 4 6 9` | Base |
+| `normal_cdf <x> <mean> <std>` | `normal_cdf 1.96 0 1` | Scientific |
+| `normal_pdf <x> <mean> <std>` | `normal_pdf 0 0 1` | Scientific |
+| `percentile <percentile> <values> ...` | `percentile 90 2 4 7 9 12` | Scientific |
+| `pop_std_dev <numbers> ...` | `pop_std_dev 2 4 4 6 9` | Base |
+| `pop_variance <numbers> ...` | `pop_variance 2 4 4 6 9` | Base |
+| `product <numbers> ...` | `product 2 4 4 6 9` | Base |
+| `quartiles <values> ...` | `quartiles 2 4 4 6 9` | Scientific |
+| `range <values> ...` | `range 2 4 4 6 9` | Base |
+| `skewness <values> ...` | `skewness 2 4 4 6 9` | Scientific |
+| `std_dev <numbers> ...` | `std_dev 2 4 4 6 9` | Base |
+| `stdev <values> ...` | `stdev 2 4 4 6 9` | Scientific |
+| `sum <numbers> ...` | `sum 2 4 4 6 9` | Base |
+| `ttest <mu> <values> ...` | `ttest 10 7 9 10 11 14` | Scientific |
+| `variance <values> ...` | `variance 2 4 4 6 9` | Base |
+| `zscore <value> <population> ...` | `zscore 7 2 4 6 8 10` | Scientific |
+
+## Trigonometry
+
+| Usage | Try it | Install |
+| --- | --- | --- |
+| `acos <x>` | `acos 0.5` | Base |
+| `acosh <x>` | `acosh 2` | Base |
+| `asin <x>` | `asin 0.5` | Base |
+| `asinh <x>` | `asinh 0.5` | Base |
+| `atan <x>` | `atan 0.5` | Base |
+| `atan2 <y> <x>` | `atan2 1 1` | Base |
+| `atanh <x>` | `atanh 0.5` | Base |
+| `cos <angle>` | `cos pi` | Base |
+| `cosh <x>` | `cosh 0.5` | Base |
+| `sin <angle>` | `sin pi / 2` | Base |
+| `sinh <x>` | `sinh 0.5` | Base |
+| `tan <angle>` | `tan pi / 4` | Base |
+| `tanh <x>` | `tanh 0.5` | Base |
+| `to_degrees <radians>` | `to_degrees 1.5707963` | Base |
+| `to_radians <degrees>` | `to_radians 90` | Base |
+
+## Unit conversions
+
+| Usage | Try it | Install |
+| --- | --- | --- |
+| `acres_to_square_meters <acres>` | `acres_to_square_meters 10` | Base |
+| `bar_to_pascal <bar>` | `bar_to_pascal 10` | Base |
+| `bytes_to_gb <bytes>` | `bytes_to_gb 1024` | Base |
+| `bytes_to_kb <bytes>` | `bytes_to_kb 1024` | Base |
+| `bytes_to_mb <bytes>` | `bytes_to_mb 1024` | Base |
+| `bytes_to_tb <bytes>` | `bytes_to_tb 1024` | Base |
+| `calories_to_joules <calories>` | `calories_to_joules 10` | Base |
+| `celsius_to_fahrenheit <celsius>` | `celsius_to_fahrenheit 20` | Base |
+| `celsius_to_kelvin <celsius>` | `celsius_to_kelvin 10` | Base |
+| `centimeters_to_inches <centimeters>` | `centimeters_to_inches 10` | Base |
+| `days_to_hours <days>` | `days_to_hours 10` | Base |
+| `fahrenheit_to_celsius <fahrenheit>` | `fahrenheit_to_celsius 68` | Base |
+| `fahrenheit_to_kelvin <fahrenheit>` | `fahrenheit_to_kelvin 10` | Base |
+| `feet_to_meters <feet>` | `feet_to_meters 10` | Base |
+| `fluid_ounces_to_milliliters <fluid_ounces>` | `fluid_ounces_to_milliliters 10` | Base |
+| `gallons_to_liters <gallons>` | `gallons_to_liters 10` | Base |
+| `gb_to_bytes <gb>` | `gb_to_bytes 10` | Base |
+| `grams_to_ounces <grams>` | `grams_to_ounces 10` | Base |
+| `grams_to_pounds <grams>` | `grams_to_pounds 10` | Base |
+| `hours_to_seconds <hours>` | `hours_to_seconds 10` | Base |
+| `inches_to_centimeters <inches>` | `inches_to_centimeters 10` | Base |
+| `inches_to_meters <inches>` | `inches_to_meters 10` | Base |
+| `joules_to_calories <joules>` | `joules_to_calories 10` | Base |
+| `joules_to_kwh <joules>` | `joules_to_kwh 10` | Base |
+| `kb_to_bytes <kb>` | `kb_to_bytes 10` | Base |
+| `kelvin_to_celsius <kelvin>` | `kelvin_to_celsius 10` | Base |
+| `kelvin_to_fahrenheit <kelvin>` | `kelvin_to_fahrenheit 10` | Base |
+| `kilograms_to_pounds <kilograms>` | `kilograms_to_pounds 10` | Base |
+| `kilometers_to_miles <kilometers>` | `kilometers_to_miles 10` | Base |
+| `kph_to_mph <kilometers_per_hour>` | `kph_to_mph 10` | Base |
+| `kwh_to_joules <kilowatt_hours>` | `kwh_to_joules 10` | Base |
+| `liters_to_gallons <liters>` | `liters_to_gallons 10` | Base |
+| `liters_to_quarts <liters>` | `liters_to_quarts 10` | Base |
+| `mb_to_bytes <mb>` | `mb_to_bytes 10` | Base |
+| `meters_to_feet <meters>` | `meters_to_feet 10` | Base |
+| `meters_to_inches <meters>` | `meters_to_inches 10` | Base |
+| `miles_to_kilometers <miles>` | `miles_to_kilometers 10` | Base |
+| `milliliters_to_fluid_ounces <milliliters>` | `milliliters_to_fluid_ounces 10` | Base |
+| `minutes_to_seconds <minutes>` | `minutes_to_seconds 10` | Base |
+| `mph_to_kph <miles_per_hour>` | `mph_to_kph 10` | Base |
+| `mph_to_mps <miles_per_hour>` | `mph_to_mps 10` | Base |
+| `mps_to_mph <meters_per_second>` | `mps_to_mph 10` | Base |
+| `ounces_to_grams <ounces>` | `ounces_to_grams 10` | Base |
+| `pascal_to_bar <pascal>` | `pascal_to_bar 10` | Base |
+| `pascal_to_psi <pascal>` | `pascal_to_psi 10` | Base |
+| `pounds_to_grams <pounds>` | `pounds_to_grams 10` | Base |
+| `pounds_to_kilograms <pounds>` | `pounds_to_kilograms 10` | Base |
+| `psi_to_pascal <psi>` | `psi_to_pascal 10` | Base |
+| `quarts_to_liters <quarts>` | `quarts_to_liters 10` | Base |
+| `seconds_to_milliseconds <seconds>` | `seconds_to_milliseconds 10` | Base |
+| `square_feet_to_square_meters <square_feet>` | `square_feet_to_square_meters 10` | Base |
+| `square_meters_to_acres <square_meters>` | `square_meters_to_acres 10` | Base |
+| `square_meters_to_square_feet <square_meters>` | `square_meters_to_square_feet 10` | Base |
+| `tb_to_bytes <tb>` | `tb_to_bytes 10` | Base |
+| `weeks_to_days <weeks>` | `weeks_to_days 10` | Base |
+| `years_to_days <years>` | `years_to_days 10` | Base |
+
+## Variables, functions and scripts
+
+| Usage | Try it | Install |
+| --- | --- | --- |
+| `clear_vars [<persistent>]` | `clear_vars false` | Base |
+| `def <definition> ...` | `def double x = multiply $x 2` | Base |
+| `eval <script_content>` | `eval 'set x 7; multiply $x 6'` | Base |
+| `funcs` | `funcs` | Base |
+| `get <name>` | `get radius` | Base |
+| `persist <name> [<value>]` | `persist tax 0.08` | Base |
+| `run <script_path> [<verbose>]` | `run budget.mathcli` | Base |
+| `set <name> <value>` | `set radius 12` | Base |
+| `undef <name>` | `undef double` | Base |
+| `unset <name>` | `unset radius` | Base |
+| `vars` | `vars` | Base |
+
+---
+
+Rebuild with `python -m scripts.command_reference` from the checkout.

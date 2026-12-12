@@ -4,10 +4,10 @@ This module provides a variable system that allows users to store and reference
 values during interactive sessions and script execution.
 """
 
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, Optional
 from pathlib import Path
 
-from utils.serialization import atomic_write_json, load_json
+from utils.serialization import atomic_write_json, load_json, state_lock
 
 
 class VariableStore:
@@ -19,6 +19,7 @@ class VariableStore:
         self._scope_stack: list = []  # Stack of local scopes for nested contexts
         self._persistent_vars: Dict[str, Any] = {}
         self._persistence_path: Optional[Path] = None
+        self.warning = ""
 
     def set_persistence_path(self, path: str):
         """Set the path for persistent variable storage.
@@ -27,31 +28,38 @@ class VariableStore:
             path: File path for storing persistent variables
         """
         self._persistence_path = Path(path)
-        if self._persistence_path.exists():
-            self._load_persistent_vars()
+        self.warning = ""
+        try:
+            self._persistent_vars = self._read_persistent()
+            # Ignore a legacy saved answer without modifying the original file.
+            self._persistent_vars.pop("ans", None)
+        except (OSError, ValueError) as exc:
+            self.warning = f"Could not load saved variables. {exc}"
+            self._persistent_vars = {}
 
-    def _load_persistent_vars(self):
-        """Load persistent variables from file."""
+    def _read_persistent(self) -> Dict[str, Any]:
         if not self._persistence_path or not self._persistence_path.exists():
+            return {}
+        data = load_json(self._persistence_path)
+        if not isinstance(data, dict) or not all(isinstance(name, str) for name in data):
+            raise ValueError("Invalid variables file")
+        return data
+
+    def _persist(self, change):
+        """Apply a change only after the previous file is read and the new one is safe."""
+        if self._persistence_path is None:
+            change(self._persistent_vars)
             return
+        with state_lock(self._persistence_path):
+            updated = self._read_persistent()
+            change(updated)
+            atomic_write_json(self._persistence_path, updated)
+            updated.pop("ans", None)
+            self._persistent_vars = updated
+            self.warning = ""
 
-        try:
-            data = load_json(self._persistence_path)
-            for key, value in data.items():
-                self._persistent_vars[key] = value
-        except (OSError, TypeError, ValueError):
-            pass
-
-    def _save_persistent_vars(self):
-        """Save persistent variables to file."""
-        if not self._persistence_path:
-            return
-
-        try:
-            self._persistence_path.parent.mkdir(parents=True, exist_ok=True)
-            atomic_write_json(self._persistence_path, self._persistent_vars)
-        except (OSError, TypeError, ValueError):
-            pass
+    def session_values(self) -> Dict[str, Any]:
+        return {key: value for key, value in self._global_vars.items() if key != "ans"}
 
     def set(self, name: str, value: Any, persistent: bool = False):
         """Set a variable value.
@@ -65,21 +73,20 @@ class VariableStore:
         if not name or not isinstance(name, str):
             raise ValueError("Variable name must be a non-empty string")
 
-        if name.startswith('$'):
+        if name.startswith("$"):
             name = name[1:]  # Remove $ prefix if present
 
-        # Store in appropriate scope
-        if self._scope_stack:
-            # Store in current local scope
-            self._scope_stack[-1][name] = value
-        else:
-            # Store in global scope
-            self._global_vars[name] = value
-
-        # Handle persistence
+        if not name:
+            raise ValueError("Missing variable name")
         if persistent:
-            self._persistent_vars[name] = value
-            self._save_persistent_vars()
+            if name.lower() == "ans":
+                raise ValueError("ans belongs to the current session")
+            self._persist(lambda values: values.update({name: value}))
+            self._global_vars.pop(name, None)
+        if self._scope_stack:
+            self._scope_stack[-1][name] = value
+        elif not persistent:
+            self._global_vars[name] = value
 
     def get(self, name: str) -> Any:
         """Get a variable value.
@@ -93,7 +100,7 @@ class VariableStore:
         Raises:
             NameError: If variable is not defined
         """
-        if name.startswith('$'):
+        if name.startswith("$"):
             name = name[1:]  # Remove $ prefix
 
         # Search in scope stack (most recent first)
@@ -120,7 +127,7 @@ class VariableStore:
         Returns:
             True if variable exists, False otherwise
         """
-        if name.startswith('$'):
+        if name.startswith("$"):
             name = name[1:]
 
         # Check all scopes
@@ -139,7 +146,7 @@ class VariableStore:
         Raises:
             NameError: If variable is not defined
         """
-        if name.startswith('$'):
+        if name.startswith("$"):
             name = name[1:]
 
         # Try to delete from current scope
@@ -147,15 +154,12 @@ class VariableStore:
             del self._scope_stack[-1][name]
             return
 
-        # Try to delete from global scope
+        # Remove only the visible binding. A local override may shadow a saved value.
         if name in self._global_vars:
             del self._global_vars[name]
             return
-
-        # Try to delete from persistent vars
         if name in self._persistent_vars:
-            del self._persistent_vars[name]
-            self._save_persistent_vars()
+            self._persist(lambda values: values.pop(name, None))
             return
 
         raise NameError(f"Variable '${name}' is not defined")
@@ -184,12 +188,12 @@ class VariableStore:
         Args:
             include_persistent: If True, also clear persistent variables
         """
-        self._global_vars.clear()
-        self._scope_stack.clear()
-
         if include_persistent:
-            self._persistent_vars.clear()
-            self._save_persistent_vars()
+            self._persist(lambda values: values.clear())
+        if self._scope_stack:
+            self._scope_stack[-1].clear()
+        else:
+            self._global_vars.clear()
 
     def push_scope(self):
         """Create a new local scope (for functions, scripts, etc.)."""
@@ -210,19 +214,22 @@ class VariableStore:
             Formatted string representation
         """
         if isinstance(value, bool):  # Check bool before int (bool is subclass of int)
-            return 'true' if value else 'false'
+            return "true" if value else "false"
         elif isinstance(value, (int, float)):
             return str(value)
         elif isinstance(value, str):
             return f'"{value}"'
         elif isinstance(value, list):
-            return f'[{", ".join(self.format_value(v) for v in value)}]'
+            return f"[{', '.join(self.format_value(v) for v in value)}]"
         elif isinstance(value, dict):
-            return f'{{{", ".join(f"{k}: {self.format_value(v)}" for k, v in value.items())}}}'
+            return f"{{{', '.join(f'{k}: {self.format_value(v)}' for k, v in value.items())}}}"
         elif type(value).__module__.split(".", 1)[0] == "numpy" and hasattr(value, "shape"):
-            return f'Array{value.shape}'
-        elif type(value).__module__.split(".", 1)[0] == "pandas" and type(value).__name__ == "DataFrame":
-            return f'DataFrame[{value.shape[0]}×{value.shape[1]}]'
+            return f"Array{value.shape}"
+        elif (
+            type(value).__module__.split(".", 1)[0] == "pandas"
+            and type(value).__name__ == "DataFrame"
+        ):
+            return f"DataFrame[{value.shape[0]}×{value.shape[1]}]"
         else:
             return str(type(value).__name__)
 
@@ -241,6 +248,6 @@ def get_variable_store() -> VariableStore:
     if _variable_store is None:
         _variable_store = VariableStore()
         # Set default persistence path
-        config_dir = Path.home() / '.mathcli'
-        _variable_store.set_persistence_path(str(config_dir / 'variables.json'))
+        config_dir = Path.home() / ".mathcli"
+        _variable_store.set_persistence_path(str(config_dir / "variables.json"))
     return _variable_store

@@ -6,55 +6,55 @@ and sequence operations.
 """
 
 import math
-from core.base_operations import MathOperation
+from core.base_operations import NumericOperation
+from core.numbers import require_integer, validate_count
 
-class CombinationsOperation(MathOperation):
+
+def _check_trial_division(n):
+    # The lightweight installation uses trial division up to sqrt(n).
+    if n > 10**12:
+        raise ValueError(
+            "Number too large for trial division. Install math-cli[scientific] for larger integers."
+        )
+
+
+class CombinationsOperation(NumericOperation):
     name = "combinations"
+    category = "number_theory"
     args = ["n", "r"]
     help = "Calculate nCr (n choose r) - number of ways to choose r items from n items"
 
     @classmethod
     def execute(cls, n, r):
-        try:
-            n, r = int(n), int(r)
-        except (ValueError, TypeError):
-            raise ValueError("Combinations requires integer inputs")
-        if n < 0 or r < 0:
-            raise ValueError("Both n and r must be non-negative")
-        if r > n:
-            return 0
-        return math.factorial(n) // (math.factorial(r) * math.factorial(n - r))
+        n, r = validate_count(n, r, ordered=False)
+        return math.comb(n, r)
 
-class PermutationsOperation(MathOperation):
+
+class PermutationsOperation(NumericOperation):
     name = "permutations"
+    category = "number_theory"
     args = ["n", "r"]
     help = "Calculate nPr (n permute r) - number of ways to arrange r items from n items"
 
     @classmethod
     def execute(cls, n, r):
-        try:
-            n, r = int(n), int(r)
-        except (ValueError, TypeError):
-            raise ValueError("Permutations requires integer inputs")
-        if n < 0 or r < 0:
-            raise ValueError("Both n and r must be non-negative")
-        if r > n:
-            return 0
-        return math.factorial(n) // math.factorial(n - r)
+        n, r = validate_count(n, r, ordered=True)
+        return math.perm(n, r)
 
-class FibonacciOperation(MathOperation):
+
+class FibonacciOperation(NumericOperation):
     name = "fibonacci"
+    category = "number_theory"
     args = ["n"]
     help = "Calculate the nth Fibonacci number (0-indexed)"
 
     @classmethod
     def execute(cls, n):
-        try:
-            n = int(n)
-        except (ValueError, TypeError):
-            raise ValueError("Fibonacci requires an integer input")
+        n = require_integer(n, cls.name)
         if n < 0:
             raise ValueError("Fibonacci index must be non-negative")
+        if n > 25000:
+            raise ValueError("Fibonacci result is too large to display")
         if n <= 1:
             return n
 
@@ -63,113 +63,104 @@ class FibonacciOperation(MathOperation):
             a, b = b, a + b
         return b
 
-class IsPrimeOperation(MathOperation):
+
+class IsPrimeOperation(NumericOperation):
     name = "is_prime"
+    category = "number_theory"
     args = ["n"]
-    help = "Check if a number is prime (returns 1 for prime, 0 for composite)"
+    help = "Check if a number is prime"
 
     @classmethod
     def execute(cls, n):
-        try:
-            n = int(n)
-        except (ValueError, TypeError):
-            raise ValueError("Prime check requires an integer input")
+        n = require_integer(n, cls.name)
         if n < 2:
-            return 0
+            return False
         if n == 2:
-            return 1
+            return True
         if n % 2 == 0:
-            return 0
+            return False
 
-        for i in range(3, int(math.sqrt(n)) + 1, 2):
+        _check_trial_division(n)
+        for i in range(3, math.isqrt(n) + 1, 2):
             if n % i == 0:
-                return 0
-        return 1
+                return False
+        return True
 
-class PrimeFactorsOperation(MathOperation):
+
+class PrimeFactorsOperation(NumericOperation):
     name = "prime_factors"
+    category = "number_theory"
     args = ["n"]
-    help = "Find the prime factorization of a number (returns product of prime factors)"
+    help = "Return a mapping of prime factors to their multiplicities"
 
     @classmethod
     def execute(cls, n):
-        try:
-            n = int(n)
-        except (ValueError, TypeError):
-            raise ValueError("Prime factorization requires an integer input")
+        n = require_integer(n, cls.name)
         if n <= 1:
             raise ValueError("Prime factorization requires a number > 1")
 
-        factors = []
-        d = 2
-        while d * d <= n:
-            while n % d == 0:
-                factors.append(d)
-                n //= d
-            d += 1
+        _check_trial_division(n)
+        factors = {}
+        divisor = 2
+        while divisor * divisor <= n:
+            while n % divisor == 0:
+                factors[divisor] = factors.get(divisor, 0) + 1
+                n //= divisor
+            divisor = 3 if divisor == 2 else divisor + 2
         if n > 1:
-            factors.append(n)
+            factors[n] = factors.get(n, 0) + 1
+        return factors
 
-        # Return the product for now (could be modified to return the list)
-        result = 1
-        for factor in factors:
-            result *= factor
-        return result
 
-class IsEvenOperation(MathOperation):
+class IsEvenOperation(NumericOperation):
     name = "is_even"
+    category = "number_theory"
     args = ["n"]
-    help = "Check if a number is even (returns 1 for even, 0 for odd)"
+    help = "Return True for even integers"
 
     @classmethod
     def execute(cls, n):
-        try:
-            n = int(n)
-        except (ValueError, TypeError):
-            raise ValueError("Even check requires an integer input")
-        return 1 if n % 2 == 0 else 0
+        n = require_integer(n, cls.name)
+        return n % 2 == 0
 
-class IsOddOperation(MathOperation):
+
+class IsOddOperation(NumericOperation):
     name = "is_odd"
+    category = "number_theory"
     args = ["n"]
-    help = "Check if a number is odd (returns 1 for odd, 0 for even)"
+    help = "Return True for odd integers"
 
     @classmethod
     def execute(cls, n):
-        try:
-            n = int(n)
-        except (ValueError, TypeError):
-            raise ValueError("Odd check requires an integer input")
-        return 1 if n % 2 != 0 else 0
+        n = require_integer(n, cls.name)
+        return n % 2 != 0
 
-class DigitSumOperation(MathOperation):
+
+class DigitSumOperation(NumericOperation):
     name = "digit_sum"
+    category = "number_theory"
     args = ["n"]
     help = "Calculate the sum of digits in a number"
 
     @classmethod
     def execute(cls, n):
-        try:
-            n = abs(int(n))  # Work with absolute value
-        except (ValueError, TypeError):
-            raise ValueError("Digit sum requires an integer input")
+        n = abs(require_integer(n, cls.name))  # Work with absolute value
         digit_sum = 0
         while n > 0:
             digit_sum += n % 10
             n //= 10
         return digit_sum
 
-class ReverseNumberOperation(MathOperation):
+
+class ReverseNumberOperation(NumericOperation):
     name = "reverse_number"
+    category = "number_theory"
     args = ["n"]
     help = "Reverse the digits of a number"
 
     @classmethod
     def execute(cls, n):
-        try:
-            n = int(n)
-        except (ValueError, TypeError):
-            raise ValueError("Number reversal requires an integer input")
+        n = require_integer(n, cls.name)
         sign = -1 if n < 0 else 1
         n = abs(n)
 
@@ -180,19 +171,18 @@ class ReverseNumberOperation(MathOperation):
 
         return sign * reversed_n
 
-class IsPerfectSquareOperation(MathOperation):
+
+class IsPerfectSquareOperation(NumericOperation):
     name = "is_perfect_square"
+    category = "number_theory"
     args = ["n"]
-    help = "Check if a number is a perfect square (returns 1 for yes, 0 for no)"
+    help = "Return True for perfect squares"
 
     @classmethod
     def execute(cls, n):
-        try:
-            n = int(n)
-        except (ValueError, TypeError):
-            raise ValueError("Perfect square check requires an integer input")
+        n = require_integer(n, cls.name)
         if n < 0:
-            return 0
+            return False
 
-        sqrt_n = int(math.sqrt(n))
-        return 1 if sqrt_n * sqrt_n == n else 0
+        sqrt_n = math.isqrt(n)
+        return sqrt_n * sqrt_n == n

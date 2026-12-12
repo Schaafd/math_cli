@@ -1,6 +1,6 @@
 """Accessibility utilities for Math CLI to ensure WCAG 2.1 AA compliance."""
 
-from typing import Dict, Optional, Tuple
+from typing import Dict, Tuple
 import re
 
 
@@ -291,9 +291,12 @@ def check_terminal_accessibility() -> Dict[str, bool]:
     # Check terminal capabilities
     try:
         import curses
+    except ImportError:
+        return features
+    try:
         curses.setupterm()
         features['colors_supported'] = curses.tigetnum('colors') > 0
-    except:
+    except (curses.error, OSError):
         pass
 
     return features

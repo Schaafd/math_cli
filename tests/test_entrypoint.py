@@ -26,7 +26,7 @@ def run_cli(argv):
 def test_main_interactive_routes_to_full_screen_app(monkeypatch):
     called = {}
 
-    def fake_run(plugin_manager, operations_metadata):
+    def fake_run(plugin_manager, operations_metadata, **appearance):
         called["full_screen"] = len(operations_metadata)
 
     monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
@@ -42,7 +42,7 @@ def test_main_interactive_routes_to_full_screen_app(monkeypatch):
 def test_main_tui_alias_routes_to_full_screen_app(monkeypatch):
     called = {}
 
-    def fake_run(plugin_manager, operations_metadata):
+    def fake_run(plugin_manager, operations_metadata, **appearance):
         called["full_screen"] = len(operations_metadata)
 
     monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
@@ -218,3 +218,21 @@ def test_main_expression_error_is_concise_without_traceback(capsys):
     output = captured.out + captured.err
     assert "Error: division by zero" in output
     assert "Traceback" not in output
+
+
+def test_accessible_workspace_switches_apply_for_this_run(monkeypatch):
+    seen = {}
+
+    def fake_run(manager, operations, **appearance):
+        seen.update(appearance)
+
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+    monkeypatch.setattr("cli.interactive_app.run_interactive_app", fake_run)
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    assert run_cli(["math", "-i", "--high-contrast", "--no-color"]) == 0
+    assert seen == {"colors": False, "high_contrast": True}
+    monkeypatch.setenv("NO_COLOR", "1")
+    seen.clear()
+    assert run_cli(["math", "-i"]) == 0
+    assert seen == {"colors": False}

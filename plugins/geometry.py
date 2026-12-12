@@ -6,28 +6,35 @@ basic geometric operations.
 """
 
 import math
-from core.base_operations import MathOperation
+from core.base_operations import NumericOperation
+from core.numbers import require_integer
 
-class DistanceOperation(MathOperation):
+
+class DistanceOperation(NumericOperation):
     name = "distance"
+    category = "geometry"
     args = ["x1", "y1", "x2", "y2"]
     help = "Calculate the Euclidean distance between two points (x1,y1) and (x2,y2)"
 
     @classmethod
     def execute(cls, x1, y1, x2, y2):
-        return math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)
+        return math.hypot(x2 - x1, y2 - y1)
 
-class Distance3DOperation(MathOperation):
+
+class Distance3DOperation(NumericOperation):
     name = "distance3d"
+    category = "geometry"
     args = ["x1", "y1", "z1", "x2", "y2", "z2"]
     help = "Calculate the 3D Euclidean distance between two points"
 
     @classmethod
     def execute(cls, x1, y1, z1, x2, y2, z2):
-        return math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2 + (z2 - z1) ** 2)
+        return math.hypot(x2 - x1, y2 - y1, z2 - z1)
 
-class CircleAreaOperation(MathOperation):
+
+class CircleAreaOperation(NumericOperation):
     name = "area_circle"
+    category = "geometry"
     args = ["radius"]
     help = "Calculate the area of a circle given its radius"
 
@@ -35,10 +42,12 @@ class CircleAreaOperation(MathOperation):
     def execute(cls, radius):
         if radius < 0:
             raise ValueError("Radius must be non-negative")
-        return math.pi * radius ** 2
+        return math.pi * radius**2
 
-class CircleCircumferenceOperation(MathOperation):
+
+class CircleCircumferenceOperation(NumericOperation):
     name = "circumference"
+    category = "geometry"
     args = ["radius"]
     help = "Calculate the circumference of a circle given its radius"
 
@@ -48,8 +57,10 @@ class CircleCircumferenceOperation(MathOperation):
             raise ValueError("Radius must be non-negative")
         return 2 * math.pi * radius
 
-class TriangleAreaOperation(MathOperation):
+
+class TriangleAreaOperation(NumericOperation):
     name = "area_triangle"
+    category = "geometry"
     args = ["base", "height"]
     help = "Calculate the area of a triangle given base and height"
 
@@ -59,8 +70,10 @@ class TriangleAreaOperation(MathOperation):
             raise ValueError("Base and height must be non-negative")
         return 0.5 * base * height
 
-class TriangleAreaHeronsOperation(MathOperation):
+
+class TriangleAreaHeronsOperation(NumericOperation):
     name = "area_triangle_heron"
+    category = "geometry"
     args = ["a", "b", "c"]
     help = "Calculate triangle area using Heron's formula given three sides"
 
@@ -69,13 +82,17 @@ class TriangleAreaHeronsOperation(MathOperation):
         if a <= 0 or b <= 0 or c <= 0:
             raise ValueError("All sides must be positive")
         if a + b <= c or a + c <= b or b + c <= a:
-            raise ValueError("Invalid triangle: sum of any two sides must be greater than the third")
+            raise ValueError(
+                "Invalid triangle: sum of any two sides must be greater than the third"
+            )
 
         s = (a + b + c) / 2  # semi-perimeter
         return math.sqrt(s * (s - a) * (s - b) * (s - c))
 
-class RectangleAreaOperation(MathOperation):
+
+class RectangleAreaOperation(NumericOperation):
     name = "area_rectangle"
+    category = "geometry"
     args = ["length", "width"]
     help = "Calculate the area of a rectangle"
 
@@ -85,8 +102,10 @@ class RectangleAreaOperation(MathOperation):
             raise ValueError("Length and width must be non-negative")
         return length * width
 
-class RectanglePerimeterOperation(MathOperation):
+
+class RectanglePerimeterOperation(NumericOperation):
     name = "perimeter_rectangle"
+    category = "geometry"
     args = ["length", "width"]
     help = "Calculate the perimeter of a rectangle"
 
@@ -96,8 +115,10 @@ class RectanglePerimeterOperation(MathOperation):
             raise ValueError("Length and width must be non-negative")
         return 2 * (length + width)
 
-class SquareAreaOperation(MathOperation):
+
+class SquareAreaOperation(NumericOperation):
     name = "area_square"
+    category = "geometry"
     args = ["side"]
     help = "Calculate the area of a square"
 
@@ -105,10 +126,12 @@ class SquareAreaOperation(MathOperation):
     def execute(cls, side):
         if side < 0:
             raise ValueError("Side length must be non-negative")
-        return side ** 2
+        return side**2
 
-class SphereVolumeOperation(MathOperation):
+
+class SphereVolumeOperation(NumericOperation):
     name = "volume_sphere"
+    category = "geometry"
     args = ["radius"]
     help = "Calculate the volume of a sphere"
 
@@ -116,10 +139,12 @@ class SphereVolumeOperation(MathOperation):
     def execute(cls, radius):
         if radius < 0:
             raise ValueError("Radius must be non-negative")
-        return (4/3) * math.pi * radius ** 3
+        return (4 / 3) * math.pi * radius**3
 
-class SphereSurfaceAreaOperation(MathOperation):
+
+class SphereSurfaceAreaOperation(NumericOperation):
     name = "surface_area_sphere"
+    category = "geometry"
     args = ["radius"]
     help = "Calculate the surface area of a sphere"
 
@@ -127,10 +152,12 @@ class SphereSurfaceAreaOperation(MathOperation):
     def execute(cls, radius):
         if radius < 0:
             raise ValueError("Radius must be non-negative")
-        return 4 * math.pi * radius ** 2
+        return 4 * math.pi * radius**2
 
-class CylinderVolumeOperation(MathOperation):
+
+class CylinderVolumeOperation(NumericOperation):
     name = "volume_cylinder"
+    category = "geometry"
     args = ["radius", "height"]
     help = "Calculate the volume of a cylinder"
 
@@ -138,10 +165,12 @@ class CylinderVolumeOperation(MathOperation):
     def execute(cls, radius, height):
         if radius < 0 or height < 0:
             raise ValueError("Radius and height must be non-negative")
-        return math.pi * radius ** 2 * height
+        return math.pi * radius**2 * height
 
-class PythagoreanOperation(MathOperation):
+
+class PythagoreanOperation(NumericOperation):
     name = "pythagorean"
+    category = "geometry"
     args = ["a", "b"]
     help = "Calculate the hypotenuse of a right triangle using Pythagorean theorem"
 
@@ -149,10 +178,12 @@ class PythagoreanOperation(MathOperation):
     def execute(cls, a, b):
         if a < 0 or b < 0:
             raise ValueError("Both sides must be non-negative")
-        return math.sqrt(a ** 2 + b ** 2)
+        return math.hypot(a, b)
 
-class PythagoreanSideOperation(MathOperation):
+
+class PythagoreanSideOperation(NumericOperation):
     name = "pythagorean_side"
+    category = "geometry"
     args = ["hypotenuse", "side"]
     help = "Calculate the unknown side of a right triangle given hypotenuse and one side"
 
@@ -162,19 +193,21 @@ class PythagoreanSideOperation(MathOperation):
             raise ValueError("Hypotenuse and side must be positive")
         if side >= hypotenuse:
             raise ValueError("Side must be less than hypotenuse")
-        return math.sqrt(hypotenuse ** 2 - side ** 2)
+        return math.sqrt(hypotenuse**2 - side**2)
 
-class RegularPolygonAreaOperation(MathOperation):
+
+class RegularPolygonAreaOperation(NumericOperation):
     name = "area_regular_polygon"
+    category = "geometry"
     args = ["sides", "length"]
     help = "Calculate the area of a regular polygon given number of sides and side length"
 
     @classmethod
     def execute(cls, sides, length):
-        if not isinstance(sides, int) or sides < 3:
+        sides = require_integer(sides, "Number of sides")
+        if sides < 3:
             raise ValueError("Number of sides must be an integer >= 3")
         if length <= 0:
             raise ValueError("Side length must be positive")
 
-        sides = int(sides)
-        return (sides * length ** 2) / (4 * math.tan(math.pi / sides))
+        return (sides * length**2) / (4 * math.tan(math.pi / sides))

@@ -11,7 +11,9 @@ This plugin provides data manipulation and transformation capabilities including
 from __future__ import annotations
 
 from core.base_operations import MathOperation
-from typing import Union, List, Any
+from plugins import inline_values
+from core.numbers import require_integer
+from typing import Union
 from utils.data_io import get_data_manager
 from utils.lazy_import import LazyModule
 
@@ -21,7 +23,7 @@ np = LazyModule("numpy")
 pd = LazyModule("pandas")
 
 
-class FilterDataOperation(MathOperation):
+class FilterDataOperation(inline_values.InlineValues, MathOperation):
     """Filter rows based on a condition."""
 
     name = "filter_data"
@@ -29,8 +31,11 @@ class FilterDataOperation(MathOperation):
     help = "Filter data: filter_data mydata price > 100 filtered"
     category = "data_transform"
 
+    alternate_args = [["threshold", "*values"]]
+    from_values = staticmethod(inline_values.above)
+
     @classmethod
-    def execute(cls, dataset: str, column: str, operator: str,
+    def from_dataset(cls, dataset: str, column: str, operator: str,
                 value: Union[float, str], result_name: str = None) -> str:
         """Filter dataset rows.
 
@@ -50,28 +55,18 @@ class FilterDataOperation(MathOperation):
         if column not in df.columns:
             raise ValueError(f"Column '{column}' not found")
 
-        # Apply filter based on operator
-        if operator == '>':
-            filtered_df = df[df[column] > float(value)]
-        elif operator == '<':
-            filtered_df = df[df[column] < float(value)]
-        elif operator == '>=':
-            filtered_df = df[df[column] >= float(value)]
-        elif operator == '<=':
-            filtered_df = df[df[column] <= float(value)]
-        elif operator == '==':
-            # Try numeric comparison first, fall back to string
-            try:
-                filtered_df = df[df[column] == float(value)]
-            except (ValueError, TypeError):
-                filtered_df = df[df[column] == value]
-        elif operator == '!=':
-            try:
-                filtered_df = df[df[column] != float(value)]
-            except (ValueError, TypeError):
-                filtered_df = df[df[column] != value]
-        else:
+        import operator as ops
+        compare = {">": ops.gt, "<": ops.lt, ">=": ops.ge, "<=": ops.le,
+                   "==": ops.eq, "!=": ops.ne}.get(operator)
+        if compare is None:
             raise ValueError(f"Unknown operator: {operator}")
+        target = df[column]
+        if pd.api.types.is_numeric_dtype(target):
+            if isinstance(value, str):
+                value = float(value)
+        else:
+            value = str(value)
+        filtered_df = df[compare(target, value)]
 
         # Save if name provided
         if result_name:
@@ -80,7 +75,7 @@ class FilterDataOperation(MathOperation):
         return f"Filtered to {len(filtered_df)} rows (from {len(df)} rows)"
 
 
-class SortDataOperation(MathOperation):
+class SortDataOperation(inline_values.InlineValues, MathOperation):
     """Sort dataset by column(s)."""
 
     name = "sort_data"
@@ -88,8 +83,11 @@ class SortDataOperation(MathOperation):
     help = "Sort data: sort_data mydata price false sorted"
     category = "data_transform"
 
+    alternate_args = [["ascending", "*values"]]
+    from_values = staticmethod(inline_values.sort)
+
     @classmethod
-    def execute(cls, dataset: str, column: str,
+    def from_dataset(cls, dataset: str, column: str,
                 ascending: Union[bool, str] = True, result_name: str = None) -> str:
         """Sort dataset.
 
@@ -110,7 +108,12 @@ class SortDataOperation(MathOperation):
 
         # Convert string to bool if needed
         if isinstance(ascending, str):
-            ascending = ascending.lower() in ('true', '1', 'yes')
+            if ascending.lower() not in ("true", "false", "1", "0", "yes", "no"):
+                raise ValueError("Sort direction must be true or false")
+            ascending = ascending.lower() in ("true", "1", "yes")
+        if ascending not in (True, False):
+            raise ValueError("Sort direction must be true or false")
+        ascending = bool(ascending)
 
         sorted_df = df.sort_values(by=column, ascending=ascending)
 
@@ -151,7 +154,7 @@ class SelectColumnsOperation(MathOperation):
         return df[list(columns)]
 
 
-class NormalizeDataOperation(MathOperation):
+class NormalizeDataOperation(inline_values.InlineValues, MathOperation):
     """Normalize numeric columns to 0-1 range."""
 
     name = "normalize_data"
@@ -159,8 +162,11 @@ class NormalizeDataOperation(MathOperation):
     help = "Normalize: normalize_data mydata minmax normalized"
     category = "data_transform"
 
+    alternate_args = [["*values"]]
+    from_values = staticmethod(inline_values.normalize)
+
     @classmethod
-    def execute(cls, dataset: str, method: str = 'minmax',
+    def from_dataset(cls, dataset: str, method: str = 'minmax',
                 result_name: str = None) -> str:
         """Normalize numeric columns.
 
@@ -233,7 +239,10 @@ class BinDataOperation(MathOperation):
             raise ValueError(f"Column '{column}' not found")
 
         # Create bins
-        df[f'{column}_binned'] = pd.cut(df[column], bins=int(bins))
+        bins = require_integer(bins, "Bins")
+        if not 1 <= bins <= 1000:
+            raise ValueError("Choose between 1 and 1000 bins")
+        df[f'{column}_binned'] = pd.cut(df[column], bins=bins)
 
         # Save if name provided
         if result_name:
@@ -242,7 +251,7 @@ class BinDataOperation(MathOperation):
         return f"Created {bins} bins for column '{column}'"
 
 
-class AggregateDataOperation(MathOperation):
+class AggregateDataOperation(inline_values.InlineValues, MathOperation):
     """Aggregate all rows using a function."""
 
     name = "aggregate_data"
@@ -250,8 +259,11 @@ class AggregateDataOperation(MathOperation):
     help = "Aggregate: aggregate_data mydata mean"
     category = "data_transform"
 
+    alternate_args = [["function", "*values"]]
+    from_values = staticmethod(inline_values.aggregate)
+
     @classmethod
-    def execute(cls, dataset: str, function: str) -> pd.Series:
+    def from_dataset(cls, dataset: str, function: str) -> pd.Series:
         """Aggregate all numeric columns.
 
         Args:
@@ -287,7 +299,7 @@ class AggregateDataOperation(MathOperation):
         return numeric_df.agg(agg_funcs[function])
 
 
-class DropNullOperation(MathOperation):
+class DropNullOperation(inline_values.InlineValues, MathOperation):
     """Drop rows with null values."""
 
     name = "drop_nulls"
@@ -295,8 +307,11 @@ class DropNullOperation(MathOperation):
     help = "Drop nulls: drop_nulls mydata cleaned"
     category = "data_transform"
 
+    alternate_args = [["*values"]]
+    from_values = staticmethod(inline_values.drop)
+
     @classmethod
-    def execute(cls, dataset: str, result_name: str = None) -> str:
+    def from_dataset(cls, dataset: str, result_name: str = None) -> str:
         """Drop rows with any null values.
 
         Args:
@@ -320,7 +335,7 @@ class DropNullOperation(MathOperation):
         return f"Dropped {dropped} rows with null values ({len(cleaned_df)} rows remain)"
 
 
-class FillNullOperation(MathOperation):
+class FillNullOperation(inline_values.InlineValues, MathOperation):
     """Fill null values with a specified value or method."""
 
     name = "fill_nulls"
@@ -328,8 +343,11 @@ class FillNullOperation(MathOperation):
     help = "Fill nulls: fill_nulls mydata mean filled"
     category = "data_transform"
 
+    alternate_args = [["replacement", "*values"]]
+    from_values = staticmethod(inline_values.fill)
+
     @classmethod
-    def execute(cls, dataset: str, value_or_method: str,
+    def from_dataset(cls, dataset: str, value_or_method: str,
                 result_name: str = None) -> str:
         """Fill null values.
 
@@ -352,7 +370,9 @@ class FillNullOperation(MathOperation):
         elif value_or_method == 'median':
             df = df.fillna(df.median(numeric_only=True))
         elif value_or_method == 'mode':
-            df = df.fillna(df.mode().iloc[0])
+            modes = df.mode()
+            if not modes.empty:
+                df = df.fillna(modes.iloc[0])
         else:
             # Try as numeric value
             try:
@@ -365,6 +385,7 @@ class FillNullOperation(MathOperation):
         if result_name:
             manager.loaded_datasets[result_name] = df
 
+        null_count -= df.isnull().sum().sum()
         return f"Filled {null_count} null values with {value_or_method}"
 
 
@@ -405,7 +426,7 @@ class RenameColumnOperation(MathOperation):
         return f"Renamed '{old_name}' to '{new_name}'"
 
 
-class AddColumnOperation(MathOperation):
+class AddColumnOperation(inline_values.InlineValues, MathOperation):
     """Add a new column with constant value."""
 
     name = "add_column"
@@ -413,8 +434,11 @@ class AddColumnOperation(MathOperation):
     help = "Add column: add_column mydata status active modified"
     category = "data_transform"
 
+    alternate_args = [["constant", "*values"]]
+    from_values = staticmethod(inline_values.offset)
+
     @classmethod
-    def execute(cls, dataset: str, column_name: str, value: Union[str, float],
+    def from_dataset(cls, dataset: str, column_name: str, value: Union[str, float],
                 result_name: str = None) -> str:
         """Add a new column.
 
@@ -445,7 +469,7 @@ class AddColumnOperation(MathOperation):
         return f"Added column '{column_name}' with value '{value}'"
 
 
-class SampleDataOperation(MathOperation):
+class SampleDataOperation(inline_values.InlineValues, MathOperation):
     """Randomly sample rows from dataset."""
 
     name = "sample_data"
@@ -453,8 +477,20 @@ class SampleDataOperation(MathOperation):
     help = "Sample data: sample_data mydata 100 sample"
     category = "data_transform"
 
+    alternate_args = [["n", "*values"]]
+
+    @staticmethod
+    def from_values(n, *values):
+        from random import SystemRandom
+
+        n = require_integer(n, "Sample size")
+        population = inline_values._sample(values)
+        if not 1 <= n <= len(population):
+            raise ValueError(f"Sample size must be between 1 and {len(population)}")
+        return SystemRandom().sample(population, n)
+
     @classmethod
-    def execute(cls, dataset: str, n: int, result_name: str = None) -> str:
+    def from_dataset(cls, dataset: str, n: int, result_name: str = None) -> str:
         """Randomly sample rows.
 
         Args:
@@ -468,7 +504,9 @@ class SampleDataOperation(MathOperation):
         manager = get_data_manager()
         df = manager.get_dataset(dataset)
 
-        n = int(n)
+        n = require_integer(n, "Sample size")
+        if n < 0:
+            raise ValueError("Sample size must be non-negative")
         if n > len(df):
             n = len(df)
 

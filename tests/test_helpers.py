@@ -35,5 +35,5 @@ def test_format_plugin_list_hides_private_internal_operations():
 
     out = format_plugin_list(metadata)
 
-    assert "Total: 1 operations" in out
+    assert "Total: 1 operation across 1 category" in out
     assert "_internal" not in out

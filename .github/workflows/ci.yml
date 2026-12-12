@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
 
     steps:
       - uses: actions/checkout@v4
@@ -52,4 +52,10 @@ jobs:
           /tmp/math-cli-smoke/bin/pip install dist/*.whl
           /tmp/math-cli-smoke/bin/math add 2 3
           /tmp/math-cli-smoke/bin/math-cli "7 + 9 * 2"
+          test "$(/tmp/math-cli-smoke/bin/math --plain 'sqrt(9)! + 1')" = 7
+          /tmp/math-cli-smoke/bin/math derivative --help | grep -F 'math-cli[scientific]'
           /tmp/math-cli-smoke/bin/math --list-plugins
+          tar -tzf dist/*.tar.gz > /tmp/math-cli-contents.txt
+          grep -F 'tests/fixtures/swift_samples.json' /tmp/math-cli-contents.txt
+          grep -F '/.github/workflows/ci.yml' /tmp/math-cli-contents.txt
+          grep -F '/uv.lock' /tmp/math-cli-contents.txt

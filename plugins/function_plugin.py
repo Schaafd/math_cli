@@ -3,7 +3,6 @@
 from core.base_operations import MathOperation
 from core.user_functions import get_function_registry
 from core.variables import get_variable_store
-from core.plugin_manager import PluginManager
 from typing import Any
 
 

@@ -1,464 +1,358 @@
-"""Calculus operations plugin for Math CLI using SymPy."""
+"""Symbolic calculus and the numeric polynomial forms used on the phone."""
+
 from __future__ import annotations
 
-from typing import Iterable, Set
+import math
+from numbers import Real
 
+from cli.expression import Expression
 from core.base_operations import MathOperation
+from core.numbers import power, require_integer, require_number
+from plugins.sequences import gradient
 from utils.lazy_import import LazyModule
-
 
 REQUIRED_DEPENDENCIES = ("scipy", "sympy")
 sp = LazyModule("sympy")
-sympy_parser = LazyModule("sympy.parsing.sympy_parser")
 integrate = LazyModule("scipy.integrate")
 
 
-def _allowed_functions():
-    return {
-        "sin": sp.sin,
-        "cos": sp.cos,
-        "tan": sp.tan,
-        "asin": sp.asin,
-        "acos": sp.acos,
-        "atan": sp.atan,
-        "sinh": sp.sinh,
-        "cosh": sp.cosh,
-        "tanh": sp.tanh,
-        "asinh": sp.asinh,
-        "acosh": sp.acosh,
-        "atanh": sp.atanh,
-        "exp": sp.exp,
-        "log": sp.log,
-        "ln": sp.log,
-        "sqrt": sp.sqrt,
-        "abs": sp.Abs,
-        "Abs": sp.Abs,
-    }
+def _symbol(name):
+    if not isinstance(name, str) or not name.isidentifier() or name.startswith("_"):
+        raise ValueError(f"Invalid variable name: {name}")
+    return sp.Symbol(name)
 
 
-def _allowed_constants():
-    return {
-        "pi": sp.pi,
-        "E": sp.E,
-        "I": sp.I,
-        "oo": sp.oo,
-    }
+class _SymbolicExpression(Expression):
+    """Build a SymPy expression using the same calculator grammar as numeric input."""
+
+    @staticmethod
+    def literal(lexeme):
+        if lexeme[-1] in "jJ":
+            raise ValueError("Use I for the imaginary unit")
+        return sp.Float(lexeme) if any(c in lexeme for c in ".eE") else sp.Integer(lexeme)
+
+    @staticmethod
+    def check(value, label="Value"):
+        if not isinstance(value, sp.Expr):
+            raise ValueError(f"{label} must be a scalar expression")
+        if value.is_Integer and value.p.bit_length() > 15_000:
+            raise ValueError("Symbolic integer is too large")
+        if value.is_finite is False:
+            raise ValueError("Expression is undefined")
+        return value
+
+    @staticmethod
+    def power(base, exponent):
+        if exponent.is_Integer and abs(exponent) > 10000:
+            raise ValueError("Symbolic exponent is too large")
+        return base**exponent
+
+    @staticmethod
+    def factorial(value):
+        if value.is_number and (not value.is_Integer or not 0 <= value <= 170):
+            raise ValueError("Expected a factorial argument between 0 and 170")
+        return sp.factorial(value)
+
+    def implicit_product(self, lexeme):
+        return lexeme.isidentifier() or lexeme == "("
 
 
-def _transformations():
-    return sympy_parser.standard_transformations + (
-        sympy_parser.implicit_multiplication_application,
-    )
-
-
-def _is_safe_symbol_name(name: str) -> bool:
-    """Return True if the symbol name is safe to construct."""
-    if not name or name.startswith("_"):
-        return False
-    first = name[0]
-    if not first.isalpha():
-        return False
-    return all(ch.isalnum() or ch == "_" for ch in name)
-
-
-def _build_symbol_factory(allowed_symbols: Set[str]):
-    """Create a Symbol factory that only allows safe symbol names."""
-
-    def _symbol(name: str, *args, **kwargs):
-        if args or kwargs:
-            raise ValueError("Direct Symbol construction is not allowed")
-        if name in allowed_symbols or _is_safe_symbol_name(name):
-            allowed_symbols.add(name)
-            return sp.Symbol(name)
-        raise ValueError(f"Unknown symbol '{name}' in expression")
-
-    return _symbol
-
-
-def _parse_expression(expression: str, allowed_symbols: Iterable[str] | None = None) -> sp.Expr:
-    """Parse a mathematical expression using a restricted SymPy parser."""
-
-    allowed_set: Set[str] = set(allowed_symbols or [])
-    local_dict = {name: sp.Symbol(name) for name in allowed_set}
-    local_dict.update(_allowed_functions())
-    local_dict.update(_allowed_constants())
-    local_dict["Symbol"] = _build_symbol_factory(allowed_set)
-    local_dict["Integer"] = sp.Integer
-    local_dict["Float"] = sp.Float
-    local_dict["Rational"] = sp.Rational
-
-    try:
-        expr = sympy_parser.parse_expr(
-            expression,
-            local_dict=local_dict,
-            global_dict={"__builtins__": {}},
-            transformations=_transformations(),
+def _parse_expression(expression, allowed_symbols=()):
+    text = str(expression).strip()
+    if len(text) > 1024:
+        raise ValueError("Formula is too long")
+    symbols = {name: _symbol(name) for name in allowed_symbols}
+    constants = {"pi": sp.pi, "E": sp.E, "e": sp.E, "I": sp.I}
+    functions = {
+        name: getattr(sp, name)
+        for name in (
+            "sin",
+            "cos",
+            "tan",
+            "asin",
+            "acos",
+            "atan",
+            "sinh",
+            "cosh",
+            "tanh",
+            "asinh",
+            "acosh",
+            "atanh",
+            "exp",
+            "log",
+            "sqrt",
+            "Abs",
         )
-    except Exception as exc:  # pragma: no cover - parse_expr raises varied exceptions
+    }
+    functions.update(ln=sp.log, abs=sp.Abs)
+
+    def lookup(name):
+        if name in symbols:
+            return symbols[name]
+        if name in constants:
+            return constants[name]
+        if name in functions:
+            raise ValueError(f"Use {name}(x) inside a formula")
+        if len(name) > 1 and all(c in symbols for c in name):
+            return math.prod(symbols[c] for c in name)
+        return _symbol(name)
+
+    def call(name, args):
+        if name in functions:
+            return functions[name](*args)
+        if name in symbols and len(args) == 1:
+            return symbols[name] * args[0]
+        raise ValueError(f"Unknown symbolic function: {name}")
+
+    parser = _SymbolicExpression(text, lookup, call)
+    try:
+        return parser.check(parser.evaluate())
+    except (ArithmeticError, TypeError, ValueError, AttributeError) as exc:
         raise ValueError(f"Invalid expression: {exc}") from exc
 
-    for symbol in expr.free_symbols:
-        name = str(symbol)
-        if name not in allowed_set and not _is_safe_symbol_name(name):
-            raise ValueError(f"Expression uses disallowed symbol '{name}'")
 
-    return expr
+def _numeric(value):
+    return isinstance(value, Real) and not isinstance(value, bool)
+
+
+def _derivative(expression, variable, point=None, order=1, others=()):
+    if _numeric(expression) and _numeric(variable):
+        coefficient = expression
+        for degree in range(order):
+            coefficient *= variable - degree
+        if coefficient == 0:
+            return 0
+        x = 0 if point is None else require_number(point)
+        return require_number(coefficient * power(x, variable - order))
+    if point is not None:
+        raise ValueError("For a numeric derivative use coefficient, exponent, and evaluation point")
+    expr = _parse_expression(expression, [variable, *others])
+    return str(sp.diff(expr, _symbol(variable), order))
 
 
 class DerivativeOperation(MathOperation):
-    """Calculate symbolic derivative of an expression."""
-
     name = "derivative"
+    category = "calculus"
     args = ["expression", "variable"]
-    help = "Calculate derivative: derivative 'x**2' x -> 2*x"
-    category = "calculus"
+    alternate_args = (("coefficient", "exponent", "x"),)
+    help = "Differentiate a formula or evaluate the derivative of a*x^n at x"
 
     @classmethod
-    def execute(cls, expression: str, variable: str) -> str:
-        """Calculate derivative.
-
-        Args:
-            expression: Mathematical expression as string
-            variable: Variable to differentiate with respect to
-
-        Returns:
-            Derivative as string
-
-        Example:
-            derivative 'x**2 + 3*x' x -> 2*x + 3
-        """
-        try:
-            var = sp.Symbol(variable)
-            expr = _parse_expression(expression, [variable])
-            derivative = sp.diff(expr, var)
-            return str(derivative)
-        except Exception as e:
-            raise ValueError(f"Error computing derivative: {e}")
-
-
-class IntegrateSymbolicOperation(MathOperation):
-    """Calculate symbolic indefinite integral."""
-
-    name = "integrate_symbolic"
-    args = ["expression", "variable"]
-    help = "Symbolic integral: integrate_symbolic 'x**2' x"
-    category = "calculus"
-
-    @classmethod
-    def execute(cls, expression: str, variable: str) -> str:
-        """Calculate indefinite integral.
-
-        Args:
-            expression: Mathematical expression
-            variable: Variable to integrate
-
-        Returns:
-            Integral as string (+ C implied)
-        """
-        try:
-            var = sp.Symbol(variable)
-            expr = _parse_expression(expression, [variable])
-            integral = sp.integrate(expr, var)
-            return str(integral)
-        except Exception as e:
-            raise ValueError(f"Error computing integral: {e}")
-
-
-class IntegrateDefiniteOperation(MathOperation):
-    """Calculate definite integral numerically."""
-
-    name = "integrate"
-    args = ["function", "lower", "upper"]
-    help = "Definite integral: integrate 'x**2' 0 1"
-    category = "calculus"
-
-    @classmethod
-    def execute(cls, function: str, lower: float, upper: float) -> float:
-        """Calculate definite integral.
-
-        Args:
-            function: Function as string (use 'x' as variable)
-            lower: Lower bound
-            upper: Upper bound
-
-        Returns:
-            Numerical result of integral
-        """
-        try:
-            # Create a lambda function from the string
-            x = sp.Symbol('x')
-            expr = _parse_expression(function, ['x'])
-            f = sp.lambdify(x, expr, 'numpy')
-
-            result, error = integrate.quad(f, lower, upper)
-            return float(result)
-        except Exception as e:
-            raise ValueError(f"Error computing integral: {e}")
-
-
-class LimitOperation(MathOperation):
-    """Calculate limit of an expression."""
-
-    name = "limit"
-    args = ["expression", "variable", "point"]
-    help = "Calculate limit: limit 'sin(x)/x' x 0 -> 1"
-    category = "calculus"
-
-    @classmethod
-    def execute(cls, expression: str, variable: str, point: float) -> str:
-        """Calculate limit.
-
-        Args:
-            expression: Mathematical expression
-            variable: Variable
-            point: Point to approach
-
-        Returns:
-            Limit value as string
-        """
-        try:
-            var = sp.Symbol(variable)
-            expr = _parse_expression(expression, [variable])
-            lim = sp.limit(expr, var, point)
-            return str(lim)
-        except Exception as e:
-            raise ValueError(f"Error computing limit: {e}")
-
-
-class TaylorSeriesOperation(MathOperation):
-    """Calculate Taylor series expansion."""
-
-    name = "taylor"
-    args = ["expression", "variable", "point", "order"]
-    help = "Taylor series: taylor 'exp(x)' x 0 5"
-    category = "calculus"
-
-    @classmethod
-    def execute(cls, expression: str, variable: str, point: float, order: int) -> str:
-        """Calculate Taylor series.
-
-        Args:
-            expression: Function to expand
-            variable: Variable
-            point: Point to expand around
-            order: Number of terms
-
-        Returns:
-            Taylor series as string
-        """
-        try:
-            var = sp.Symbol(variable)
-            expr = _parse_expression(expression, [variable])
-            series = sp.series(expr, var, point, order)
-            # Remove O() term
-            series = series.removeO()
-            return str(series)
-        except Exception as e:
-            raise ValueError(f"Error computing Taylor series: {e}")
-
-
-class PartialDerivativeOperation(MathOperation):
-    """Calculate partial derivative."""
-
-    name = "partial"
-    args = ["expression", "variable", "*other_vars"]
-    help = "Partial derivative: partial 'x**2 + y**2' x y"
-    category = "calculus"
-
-    @classmethod
-    def execute(cls, expression: str, variable: str, *other_vars) -> str:
-        """Calculate partial derivative.
-
-        Args:
-            expression: Expression with multiple variables
-            variable: Variable to differentiate with respect to
-            *other_vars: Other variables in the expression
-
-        Returns:
-            Partial derivative as string
-        """
-        try:
-            var = sp.Symbol(variable)
-            symbols = [variable, *other_vars]
-            expr = _parse_expression(expression, symbols)
-            partial = sp.diff(expr, var)
-            return str(partial)
-        except Exception as e:
-            raise ValueError(f"Error computing partial derivative: {e}")
-
-
-class GradientOperation(MathOperation):
-    """Calculate gradient vector."""
-
-    name = "gradient"
-    args = ["expression", "*variables"]
-    help = "Gradient: gradient 'x**2 + y**2' x y"
-    category = "calculus"
-
-    @classmethod
-    def execute(cls, expression: str, *variables) -> list:
-        """Calculate gradient.
-
-        Args:
-            expression: Scalar function
-            *variables: Variables (x, y, z, etc.)
-
-        Returns:
-            List of partial derivatives
-        """
-        if len(variables) == 0:
-            raise ValueError("Need at least one variable")
-
-        try:
-            expr = _parse_expression(expression, variables)
-            gradient = []
-            for var_name in variables:
-                var = sp.Symbol(var_name)
-                partial = sp.diff(expr, var)
-                gradient.append(str(partial))
-            return gradient
-        except Exception as e:
-            raise ValueError(f"Error computing gradient: {e}")
+    def execute(cls, expression, variable, x=None):
+        return _derivative(expression, variable, x)
 
 
 class SecondDerivativeOperation(MathOperation):
-    """Calculate second derivative."""
-
     name = "derivative2"
-    args = ["expression", "variable"]
-    help = "Second derivative: derivative2 'x**3' x -> 6*x"
     category = "calculus"
+    args = ["expression", "variable"]
+    alternate_args = DerivativeOperation.alternate_args
+    help = "Find the second derivative symbolically or evaluate it for a*x^n"
 
     @classmethod
-    def execute(cls, expression: str, variable: str) -> str:
-        """Calculate second derivative.
+    def execute(cls, expression, variable, x=None):
+        return _derivative(expression, variable, x, order=2)
 
-        Args:
-            expression: Mathematical expression
-            variable: Variable
 
-        Returns:
-            Second derivative as string
-        """
-        try:
-            var = sp.Symbol(variable)
-            expr = _parse_expression(expression, [variable])
-            derivative = sp.diff(expr, var, 2)
-            return str(derivative)
-        except Exception as e:
-            raise ValueError(f"Error computing second derivative: {e}")
+class PartialDerivativeOperation(MathOperation):
+    name = "partial"
+    category = "calculus"
+    args = ["expression", "variable", "?*other_vars"]
+    alternate_args = DerivativeOperation.alternate_args
+    help = "Differentiate with respect to one variable, e.g. partial 'x*y' x"
+
+    @classmethod
+    def execute(cls, expression, variable, *others):
+        if _numeric(expression) and _numeric(variable):
+            if len(others) > 1:
+                raise ValueError("Provide only one evaluation point")
+            return _derivative(expression, variable, *others)
+        return _derivative(expression, variable, others=others)
+
+
+class GradientOperation(MathOperation):
+    name = "gradient"
+    category = "calculus"
+    args = ["expression", "*variables"]
+    help = "Symbolic gradient or unit-spaced differences, e.g. gradient 0 1 4 9"
+
+    @classmethod
+    def execute(cls, expression, *variables):
+        values = (expression, *variables)
+        if all(map(_numeric, values)):
+            return gradient(values)
+        if not variables:
+            raise ValueError("Need at least one variable")
+        expr = _parse_expression(expression, variables)
+        return [str(sp.diff(expr, _symbol(var))) for var in variables]
 
 
 class LaplacianOperation(MathOperation):
-    """Calculate Laplacian (sum of second partial derivatives)."""
-
     name = "laplacian"
-    args = ["expression", "*variables"]
-    help = "Laplacian: laplacian 'x**2 + y**2' x y"
     category = "calculus"
+    args = ["expression", "*variables"]
+    help = "Sum second partial derivatives, or return second differences of samples"
 
     @classmethod
-    def execute(cls, expression: str, *variables) -> str:
-        """Calculate Laplacian.
-
-        Args:
-            expression: Scalar function
-            *variables: Variables
-
-        Returns:
-            Laplacian as string
-        """
-        if len(variables) == 0:
+    def execute(cls, expression, *variables):
+        values = (expression, *variables)
+        if all(map(_numeric, values)):
+            if len(values) < 3:
+                raise ValueError("Need at least three values")
+            return [c - 2 * b + a for a, b, c in zip(values, values[1:], values[2:])]
+        if not variables:
             raise ValueError("Need at least one variable")
+        expr = _parse_expression(expression, variables)
+        return str(sum(sp.diff(expr, _symbol(var), 2) for var in variables))
 
+
+class IntegrateSymbolicOperation(MathOperation):
+    name = "integrate_symbolic"
+    category = "calculus"
+    args = ["expression", "variable"]
+    alternate_args = (("coefficient", "exponent"),)
+    help = "Return an antiderivative, omitting the arbitrary integration constant"
+
+    @classmethod
+    def execute(cls, expression, variable):
+        if _numeric(expression) and _numeric(variable):
+            x = sp.Symbol("x")
+            return str(sp.integrate(expression * x**variable, x))
+        expr = _parse_expression(expression, [variable])
+        return str(sp.integrate(expr, _symbol(variable)))
+
+
+class IntegrateDefiniteOperation(MathOperation):
+    name = "integrate"
+    category = "calculus"
+    args = ["function", "lower", "upper"]
+    alternate_args = (("coefficient", "exponent", "a", "b"),)
+    help = "Integrate a function of x between two bounds, e.g. integrate 'x^2' 0 1"
+
+    @classmethod
+    def execute(cls, function, lower, upper, end=None):
         try:
-            expr = _parse_expression(expression, variables)
-            laplacian = 0
-            for var_name in variables:
-                var = sp.Symbol(var_name)
-                second_partial = sp.diff(expr, var, 2)
-                laplacian += second_partial
-            return str(laplacian)
-        except Exception as e:
-            raise ValueError(f"Error computing Laplacian: {e}")
+            if end is not None:
+                coefficient, exponent, lower, upper = function, lower, upper, end
+                if not all(map(_numeric, (coefficient, exponent, lower, upper))):
+                    raise ValueError("Expected coefficient, exponent, lower and upper bounds")
+                if exponent <= -1 and min(lower, upper) <= 0 <= max(lower, upper):
+                    raise ValueError("Integral diverges at zero")
+                if exponent == -1:
+                    return coefficient * (math.log(abs(upper)) - math.log(abs(lower)))
+                n = exponent + 1
+                return require_number(coefficient * (power(upper, n) - power(lower, n)) / n)
+            x = sp.Symbol("x")
+            expr = _parse_expression(function, ["x"])
+            if expr.free_symbols - {x}:
+                raise ValueError("Use only x in the formula")
+            f = sp.lambdify(x, expr, "math")
+            result = integrate.quad(f, require_number(lower), require_number(upper), full_output=1)
+            if len(result) > 3:
+                raise ValueError("Numerical integration did not converge")
+            return require_number(float(result[0]))
+        except (TypeError, ArithmeticError, ValueError) as exc:
+            raise ValueError(f"Error computing integral: {exc}") from exc
+
+
+class LimitOperation(MathOperation):
+    name = "limit"
+    category = "calculus"
+    args = ["expression", "variable", "point"]
+    alternate_args = (("coefficient", "exponent", "point"),)
+    help = "Find a limit, e.g. limit 'sin(x)/x' x 0"
+
+    @classmethod
+    def execute(cls, expression, variable, point):
+        if _numeric(expression) and _numeric(variable):
+            return require_number(expression * power(point, variable))
+        expr = _parse_expression(expression, [variable])
+        if isinstance(point, str) and point in ("oo", "-oo", "inf", "-inf"):
+            point = -sp.oo if point.startswith("-") else sp.oo
+        else:
+            require_number(point)
+        return str(sp.limit(expr, _symbol(variable), point))
+
+
+class TaylorSeriesOperation(MathOperation):
+    name = "taylor"
+    category = "calculus"
+    args = ["expression", "variable", "point", "order"]
+    alternate_args = (("function", "point", "terms"),)
+    help = "Symbolic Taylor expansion, or approximate exp, sin or cos with a Maclaurin series"
+
+    @classmethod
+    def execute(cls, expression, variable, point, order=None):
+        if order is None:
+            terms = require_integer(point, "Terms")
+            if not 1 <= terms <= 20:
+                raise ValueError("Choose 1 to 20 terms")
+            x = require_number(variable, "Evaluation point")
+            if expression in ("exp", "e"):
+                return math.fsum(x**i / math.factorial(i) for i in range(terms))
+            if expression not in ("sin", "cos"):
+                raise ValueError("Choose exp, sin or cos")
+            degrees = (2 * i + int(expression == "sin") for i in range(terms))
+            return math.fsum((-1) ** i * x**d / math.factorial(d) for i, d in enumerate(degrees))
+        order = require_integer(order, "Taylor order")
+        if not 1 <= order <= 170:
+            raise ValueError("Choose an order from 1 to 170")
+        expr = _parse_expression(expression, [variable])
+        return str(sp.series(expr, _symbol(variable), require_number(point), order).removeO())
 
 
 class SimplifyOperation(MathOperation):
-    """Simplify a mathematical expression."""
-
     name = "simplify"
-    args = ["expression"]
-    help = "Simplify: simplify '(x+1)**2 - (x**2 + 2*x + 1)'"
     category = "calculus"
+    args = ["expression"]
+    help = "Simplify a formula, e.g. simplify 'sin(x)^2 + cos(x)^2'"
 
     @classmethod
-    def execute(cls, expression: str) -> str:
-        """Simplify expression.
+    def execute(cls, expression):
+        return str(sp.simplify(_parse_expression(expression)))
 
-        Args:
-            expression: Expression to simplify
 
-        Returns:
-            Simplified expression
-        """
-        try:
-            expr = _parse_expression(expression)
-            simplified = sp.simplify(expr)
-            return str(simplified)
-        except Exception as e:
-            raise ValueError(f"Error simplifying: {e}")
+def _expansion_size(expr):
+    """Conservative term count before SymPy distributes products over sums."""
+    if not expr.args:
+        return 1
+    sizes = [_expansion_size(child) for child in expr.args]
+    if expr.is_Add:
+        terms = sum(sizes)
+    elif expr.is_Mul:
+        terms = math.prod(sizes)
+    elif expr.is_Pow and expr.exp.is_Integer and sizes[0] > 1:
+        # Number of multisets of this degree over the terms in the base.
+        degree = abs(int(expr.exp))
+        if degree > 2048:
+            raise ValueError("Expansion too large. Reduce the exponent.")
+        terms = math.comb(sizes[0] + degree - 1, degree)
+    else:
+        terms = 1
+    if terms > 2048:
+        raise ValueError("Expansion too large. Reduce the number of terms or the exponent.")
+    return terms
 
 
 class ExpandOperation(MathOperation):
-    """Expand a mathematical expression."""
-
     name = "expand"
-    args = ["expression"]
-    help = "Expand: expand '(x+1)**3'"
     category = "calculus"
+    args = ["expression"]
+    help = "Expand a polynomial, e.g. expand '(x+1)^3'"
 
     @classmethod
-    def execute(cls, expression: str) -> str:
-        """Expand expression.
-
-        Args:
-            expression: Expression to expand
-
-        Returns:
-            Expanded expression
-        """
-        try:
-            expr = _parse_expression(expression)
-            expanded = sp.expand(expr)
-            return str(expanded)
-        except Exception as e:
-            raise ValueError(f"Error expanding: {e}")
+    def execute(cls, expression):
+        expr = _parse_expression(expression)
+        _expansion_size(expr)
+        return str(sp.expand(expr))
 
 
 class FactorOperation(MathOperation):
-    """Factor a mathematical expression."""
-
     name = "factor"
-    args = ["expression"]
-    help = "Factor: factor 'x**2 - 1'"
     category = "calculus"
+    args = ["expression"]
+    help = "Factor a polynomial, e.g. factor 'x^2-1'"
 
     @classmethod
-    def execute(cls, expression: str) -> str:
-        """Factor expression.
-
-        Args:
-            expression: Expression to factor
-
-        Returns:
-            Factored expression
-        """
-        try:
-            expr = _parse_expression(expression)
-            factored = sp.factor(expr)
-            return str(factored)
-        except Exception as e:
-            raise ValueError(f"Error factoring: {e}")
-
-
-# All operations are automatically discovered by the plugin manager
+    def execute(cls, expression):
+        return str(sp.factor(_parse_expression(expression)))

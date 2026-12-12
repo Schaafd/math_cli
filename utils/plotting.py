@@ -1,430 +1,244 @@
-"""ASCII graph plotting utilities for Math CLI."""
+"""Plots that can be returned, saved and copied as ordinary terminal text."""
+
+from __future__ import annotations
 
 import math
-from typing import List, Callable, Tuple, Optional
+import shutil
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Callable
+
+from core.numbers import require_number
+
+
+_area: ContextVar[tuple[int, int] | None] = ContextVar("plot_area", default=None)
+
+
+@contextmanager
+def plot_area(columns: int, rows: int):
+    """Constrain plots to the tape while a full-screen command is running."""
+    token = _area.set((columns, rows))
+    try:
+        yield
+    finally:
+        _area.reset(token)
+
+
+def chart_dimensions() -> tuple[int, int]:
+    if _area.get() is None:
+        size = shutil.get_terminal_size()
+        columns, rows = size.columns - 2, size.lines - 6
+    else:
+        columns, rows = _area.get()
+    return max(20, min(88, columns)), max(4, min(17, rows))
+
+
+def chart_result(summary: str, chart: str) -> str:
+    """Plugins return one result. Only the active interface writes to stdout."""
+    if chart.startswith("Error"):
+        raise ValueError(chart.removeprefix("Error: "))
+    return f"{summary}\n{chart}"
+
+
+def _real(value) -> float:
+    if isinstance(value, complex):
+        raise ValueError("A plot requires real numbers")
+    return float(require_number(value))
+
+
+def _label(value: float) -> str:
+    return f"{value:.4g}" if value else "0"
 
 
 class ASCIIPlotter:
-    """Generate ASCII-based plots for functions and data."""
+    """Text chart with two horizontal and four vertical samples per cell."""
 
-    def __init__(self, width: int = 60, height: int = 20):
-        """Initialize the ASCII plotter.
+    def __init__(self, width: int = 60, height: int = 15):
+        self.width = max(10, width)
+        self.height = max(3, height)
+        self.canvas: list[list[str]] = []
+        self.x_min = self.y_min = 0.0
+        self.x_max = self.y_max = 1.0
 
-        Args:
-            width: Width of the plot in characters
-            height: Height of the plot in characters
-        """
-        self.width = width
-        self.height = height
-        self.canvas = []
-        self.x_min = 0
-        self.x_max = 1
-        self.y_min = 0
-        self.y_max = 1
-
-    def _init_canvas(self):
-        """Initialize the plotting canvas."""
-        self.canvas = [[' ' for _ in range(self.width)] for _ in range(self.height)]
-
-    def _scale_x(self, x: float) -> int:
-        """Scale x coordinate to canvas position.
-
-        Args:
-            x: Real x coordinate
-
-        Returns:
-            Canvas x position
-        """
-        if self.x_max == self.x_min:
-            return self.width // 2
-        scaled = (x - self.x_min) / (self.x_max - self.x_min) * (self.width - 1)
-        return int(scaled)
-
-    def _scale_y(self, y: float) -> int:
-        """Scale y coordinate to canvas position.
-
-        Args:
-            y: Real y coordinate
-
-        Returns:
-            Canvas y position (inverted for display)
-        """
-        if self.y_max == self.y_min:
-            return self.height // 2
-        scaled = (y - self.y_min) / (self.y_max - self.y_min) * (self.height - 1)
-        return self.height - 1 - int(scaled)
-
-    def _set_pixel(self, x: int, y: int, char: str = '●'):
-        """Set a pixel on the canvas.
-
-        Args:
-            x: Canvas x position
-            y: Canvas y position
-            char: Character to draw
-        """
-        if 0 <= x < self.width and 0 <= y < self.height:
-            self.canvas[y][x] = char
-
-    def _draw_axes(self):
-        """Draw x and y axes."""
-        # Find zero positions
-        zero_x = self._scale_x(0)
-        zero_y = self._scale_y(0)
-
-        # Draw y-axis
-        if 0 <= zero_x < self.width:
-            for y in range(self.height):
-                if self.canvas[y][zero_x] == ' ':
-                    self.canvas[y][zero_x] = '│'
-
-        # Draw x-axis
-        if 0 <= zero_y < self.height:
-            for x in range(self.width):
-                if self.canvas[zero_y][x] == ' ':
-                    self.canvas[zero_y][x] = '─'
-
-        # Draw origin
-        if 0 <= zero_x < self.width and 0 <= zero_y < self.height:
-            self.canvas[zero_y][zero_x] = '┼'
-
-    def _auto_scale(self, x_values: List[float], y_values: List[float]):
-        """Automatically scale the plot based on data.
-
-        Args:
-            x_values: List of x coordinates
-            y_values: List of y coordinates
-        """
-        if not x_values or not y_values:
-            return
-
-        self.x_min = min(x_values)
-        self.x_max = max(x_values)
-        self.y_min = min(y_values)
-        self.y_max = max(y_values)
-
-        # Add padding (10%)
-        x_range = self.x_max - self.x_min
-        y_range = self.y_max - self.y_min
-
-        if x_range > 0:
-            padding_x = x_range * 0.1
-            self.x_min -= padding_x
-            self.x_max += padding_x
-
-        if y_range > 0:
-            padding_y = y_range * 0.1
-            self.y_min -= padding_y
-            self.y_max += padding_y
-
-        # Handle constant values
-        if x_range == 0:
-            self.x_min -= 1
-            self.x_max += 1
-        if y_range == 0:
-            self.y_min -= 1
-            self.y_max += 1
-
-    def plot_function(self, func: Callable[[float], float], x_start: float,
-                     x_end: float, samples: int = 200, style: str = 'line') -> str:
-        """Plot a mathematical function.
-
-        Args:
-            func: Function to plot (takes x, returns y)
-            x_start: Start of x range
-            x_end: End of x range
-            samples: Number of sample points
-            style: Plot style ('line', 'scatter', 'dots')
-
-        Returns:
-            ASCII art string of the plot
-        """
-        # Generate data points
-        x_values = []
-        y_values = []
-
-        step = (x_end - x_start) / samples
+    def plot_function(
+        self,
+        func: Callable[[float], float],
+        x_start: float,
+        x_end: float,
+        samples: int = 200,
+        style: str = "line",
+    ) -> str:
+        start, end = _real(x_start), _real(x_end)
+        if start == end:
+            raise ValueError("Plot start and end must be different")
+        if not math.isfinite(end - start):
+            raise ValueError("The requested plot range is too large")
+        start, end = sorted((start, end))
+        points = []
+        samples = max(2, samples, self.width * 2)
         for i in range(samples + 1):
-            x = x_start + i * step
+            x = start + (end - start) * (i / samples)
             try:
                 y = func(x)
-                if math.isfinite(y):  # Skip inf and nan
-                    x_values.append(x)
-                    y_values.append(y)
-            except (ValueError, ZeroDivisionError, OverflowError):
-                # Skip invalid points
-                pass
+                points.append((x, float(y) if math.isfinite(y) else None))
+            except (ValueError, ArithmeticError, TypeError):
+                # Exclude invalid points, breaking the curve across gaps.
+                points.append((x, None))
+        if not any(y is not None for _, y in points):
+            return "Error: No valid points to plot in this range"
+        return self._draw(points, style)
 
-        if not x_values:
-            return "Error: No valid points to plot"
-
-        # Auto-scale
-        self._auto_scale(x_values, y_values)
-
-        # Initialize canvas
-        self._init_canvas()
-
-        # Draw axes
-        self._draw_axes()
-
-        # Plot points
-        if style == 'line':
-            self._plot_line(x_values, y_values)
-        elif style == 'scatter':
-            self._plot_scatter(x_values, y_values, '●')
-        elif style == 'dots':
-            self._plot_scatter(x_values, y_values, '·')
-        else:
-            self._plot_line(x_values, y_values)
-
-        # Convert to string with labels
-        return self._render_with_labels()
-
-    def plot_data(self, y_values: List[float], x_values: Optional[List[float]] = None,
-                  style: str = 'scatter') -> str:
-        """Plot data points.
-
-        Args:
-            y_values: List of y coordinates
-            x_values: Optional list of x coordinates (defaults to indices)
-            style: Plot style ('scatter', 'line', 'bar')
-
-        Returns:
-            ASCII art string of the plot
-        """
-        if not y_values:
+    def plot_data(self, y_values, x_values=None, style: str = "scatter") -> str:
+        if len(y_values) == 0:
             return "Error: No data to plot"
-
-        # Generate x values if not provided
         if x_values is None:
-            x_values = list(range(1, len(y_values) + 1))
-
+            x_values = range(1, len(y_values) + 1)
         if len(x_values) != len(y_values):
             return "Error: x and y must have the same length"
+        return self._draw([(_real(x), _real(y)) for x, y in zip(x_values, y_values)], style)
 
-        # Auto-scale
-        self._auto_scale(x_values, y_values)
+    @staticmethod
+    def _bounds(values):
+        lo, hi = min(values), max(values)
+        if lo == hi:
+            padding = max(1.0, abs(lo) * 0.05)
+            lo, hi = lo - padding, hi + padding
+        if not math.isfinite(hi - lo):
+            raise ValueError("Plot values span too large a range")
+        return lo, hi
 
-        # Initialize canvas
-        self._init_canvas()
+    def _draw(self, points, style: str) -> str:
+        self.x_min, self.x_max = self._bounds([x for x, _ in points])
+        values = [y for _, y in points if y is not None]
+        if style == "bar":
+            values.append(0.0)
+        self.y_min, self.y_max = self._bounds(values)
+        # Count the actual labels. Scientific notation can use 11 columns.
+        if area := _area.get():
+            margin = max(len(_label(self.y_min)), len(_label(self.y_max))) + 3
+            self.width = min(self.width, max(6, area[0] - margin))
 
-        # Draw axes
-        self._draw_axes()
+        def px(x):
+            return round((x - self.x_min) / (self.x_max - self.x_min) * (2 * self.width - 1))
 
-        # Plot based on style
-        if style == 'bar':
-            self._plot_bars(x_values, y_values)
-        elif style == 'line':
-            self._plot_line(x_values, y_values)
-        else:  # scatter
-            self._plot_scatter(x_values, y_values, '●')
+        def py(y):
+            return round((self.y_max - y) / (self.y_max - self.y_min) * (4 * self.height - 1))
 
-        # Convert to string with labels
+        self.canvas = [[" "] * self.width for _ in range(self.height)]
+        zero_x = px(0) // 2 if self.x_min <= 0 <= self.x_max else None
+        zero_y = py(0) // 4 if self.y_min <= 0 <= self.y_max else None
+        if zero_x == 0:
+            zero_x = None
+        if zero_x is not None:
+            for row in self.canvas:
+                row[zero_x] = "│"
+        if zero_y is not None:
+            self.canvas[zero_y] = ["─"] * self.width
+            if zero_x is not None:
+                self.canvas[zero_y][zero_x] = "┼"
+
+        def dot(x, y):
+            # Unicode braille encodes a 2×4 grid. OR preserves earlier samples.
+            row, col = y // 4, x // 2
+            flag = ((1, 2, 4, 64), (8, 16, 32, 128))[x % 2][y % 4]
+            prev = ord(self.canvas[row][col])
+            self.canvas[row][col] = chr((prev if 0x2800 <= prev <= 0x28FF else 0x2800) | flag)
+
+        previous = None
+        for x, y in points:
+            if y is None:
+                previous = None
+                continue
+            cx, cy = px(x), py(y)
+            if style == "bar":
+                if y:
+                    for row in range(min(zero_y, cy // 4), max(zero_y, cy // 4) + 1):
+                        self.canvas[row][cx // 2] = "█"
+            elif style in {"scatter", "dots"}:
+                self.canvas[cy // 4][cx // 2] = "●" if style == "scatter" else "·"
+            else:
+                dot(cx, cy)
+                if previous is not None:
+                    ax, ay = previous
+                    steps = max(abs(cx - ax), abs(cy - ay))
+                    for step in range(1, steps):
+                        dot(
+                            round(ax + (cx - ax) * step / steps),
+                            round(ay + (cy - ay) * step / steps),
+                        )
+                previous = cx, cy
         return self._render_with_labels()
 
-    def _plot_line(self, x_values: List[float], y_values: List[float]):
-        """Plot data as a connected line.
-
-        Args:
-            x_values: List of x coordinates
-            y_values: List of y coordinates
-        """
-        prev_x = None
-        prev_y = None
-
-        for x, y in zip(x_values, y_values):
-            canvas_x = self._scale_x(x)
-            canvas_y = self._scale_y(y)
-
-            if prev_x is not None:
-                # Draw line between points
-                self._draw_line(prev_x, prev_y, canvas_x, canvas_y)
-
-            prev_x = canvas_x
-            prev_y = canvas_y
-
-    def _plot_scatter(self, x_values: List[float], y_values: List[float], char: str = '●'):
-        """Plot data as scatter points.
-
-        Args:
-            x_values: List of x coordinates
-            y_values: List of y coordinates
-            char: Character to use for points
-        """
-        for x, y in zip(x_values, y_values):
-            canvas_x = self._scale_x(x)
-            canvas_y = self._scale_y(y)
-            self._set_pixel(canvas_x, canvas_y, char)
-
-    def _plot_bars(self, x_values: List[float], y_values: List[float]):
-        """Plot data as vertical bars.
-
-        Args:
-            x_values: List of x coordinates
-            y_values: List of y coordinates
-        """
-        zero_y = self._scale_y(0)
-
-        for x, y in zip(x_values, y_values):
-            canvas_x = self._scale_x(x)
-            canvas_y = self._scale_y(y)
-
-            # Draw vertical bar
-            start_y = min(zero_y, canvas_y)
-            end_y = max(zero_y, canvas_y)
-
-            for y_pos in range(start_y, end_y + 1):
-                if 0 <= y_pos < self.height:
-                    self._set_pixel(canvas_x, y_pos, '█')
-
-    def _draw_line(self, x1: int, y1: int, x2: int, y2: int):
-        """Draw a line between two points using Bresenham's algorithm.
-
-        Args:
-            x1, y1: Start point
-            x2, y2: End point
-        """
-        dx = abs(x2 - x1)
-        dy = abs(y2 - y1)
-        sx = 1 if x1 < x2 else -1
-        sy = 1 if y1 < y2 else -1
-        err = dx - dy
-
-        x, y = x1, y1
-
-        while True:
-            # Choose character based on direction
-            if dx > dy:
-                char = '─'
-            elif dy > dx:
-                char = '│'
-            else:
-                char = '·'
-
-            self._set_pixel(x, y, char)
-
-            if x == x2 and y == y2:
-                break
-
-            e2 = 2 * err
-            if e2 > -dy:
-                err -= dy
-                x += sx
-            if e2 < dx:
-                err += dx
-                y += sy
-
     def _render_with_labels(self) -> str:
-        """Render the canvas with axis labels.
-
-        Returns:
-            Complete plot as string with labels
-        """
-        lines = []
-
-        # Format numbers for labels
-        def fmt(val: float) -> str:
-            if abs(val) >= 1000 or (abs(val) < 0.01 and val != 0):
-                return f"{val:.1e}"
-            elif abs(val) < 1:
-                return f"{val:.3f}"
-            else:
-                return f"{val:.2f}"
-
-        # Y-axis labels and canvas
-        y_label_width = max(len(fmt(self.y_max)), len(fmt(self.y_min)), len(fmt(0))) + 1
-
-        for i, row in enumerate(self.canvas):
-            # Calculate y value for this row
-            y_val = self.y_max - (i / (self.height - 1)) * (self.y_max - self.y_min)
-
-            # Add y-axis label every few rows
-            if i == 0:
-                label = fmt(self.y_max)
-            elif i == self.height - 1:
-                label = fmt(self.y_min)
-            elif i == self.height // 2:
-                label = fmt((self.y_max + self.y_min) / 2)
-            else:
-                label = ""
-
-            # Pad label
-            label = label.rjust(y_label_width)
-            lines.append(f"{label}│{''.join(row)}")
-
-        # X-axis labels
-        x_axis = " " * (y_label_width + 1) + "└" + "─" * self.width
-        lines.append(x_axis)
-
-        # X-axis values
-        x_label_line = " " * (y_label_width + 2)
-        x_label_line += fmt(self.x_min).ljust(self.width // 3)
-        x_label_line += fmt((self.x_min + self.x_max) / 2).center(self.width // 3)
-        x_label_line += fmt(self.x_max).rjust(self.width // 3)
-        lines.append(x_label_line)
-
+        labels = {0: _label(self.y_max), self.height - 1: _label(self.y_min)}
+        if self.y_min < 0 < self.y_max:
+            center = round(self.y_max / (self.y_max - self.y_min) * (self.height * 4 - 1)) // 4
+            labels.setdefault(center, "0")
+        label_width = max(map(len, labels.values())) + 1
+        lines = [
+            f"{labels.get(i, '').rjust(label_width)} │{''.join(row).rstrip()}"
+            for i, row in enumerate(self.canvas)
+        ]
+        lines.append(" " * (label_width + 1) + "└" + "─" * self.width)
+        left, right = _label(self.x_min), _label(self.x_max)
+        lines.append(" " * (label_width + 2) + left + right.rjust(max(1, self.width - len(left))))
         return "\n".join(lines)
 
 
-def plot_function_string(func_name: str, x_start: float, x_end: float,
-                        width: int = 60, height: int = 20, style: str = 'line') -> str:
-    """Plot a mathematical function by name.
+_FUNCTIONS = {
+    "sin": math.sin,
+    "cos": math.cos,
+    "tan": math.tan,
+    "exp": math.exp,
+    "log": math.log,
+    "ln": math.log,
+    "log10": math.log10,
+    "sqrt": math.sqrt,
+    "abs": abs,
+    "square": lambda x: x**2,
+    "cube": lambda x: x**3,
+    "inv": lambda x: 1 / x,
+}
 
-    Args:
-        func_name: Name of function (sin, cos, tan, exp, log, sqrt, etc.)
-        x_start: Start of x range
-        x_end: End of x range
-        width: Plot width
-        height: Plot height
-        style: Plot style
 
-    Returns:
-        ASCII art plot
-    """
-    # Map function names to implementations
-    functions = {
-        'sin': math.sin,
-        'cos': math.cos,
-        'tan': math.tan,
-        'exp': math.exp,
-        'log': math.log,
-        'sqrt': lambda x: math.sqrt(x) if x >= 0 else float('nan'),
-        'abs': abs,
-        'square': lambda x: x ** 2,
-        'cube': lambda x: x ** 3,
-        'inv': lambda x: 1 / x if x != 0 else float('nan'),
+def plot_function_string(
+    func_name: str, x_start: float, x_end: float, width=60, height=15, style="line"
+) -> str:
+    function = _FUNCTIONS.get(func_name)
+    if function is None:
+        if func_name.isidentifier() and func_name != "x":
+            return f"Error: Unknown function '{func_name}'"
+        return plot_expression(func_name, x_start, x_end, width, height)
+    return ASCIIPlotter(width, height).plot_function(function, x_start, x_end, style=style)
+
+
+def plot_expression(expression: str, x_start: float, x_end: float, width=60, height=15) -> str:
+    """Allow numeric coefficients and elementary functions, with x bound to the axis."""
+    from cli.expression import Expression
+    from core.variables import get_variable_store
+
+    if len(expression) > 512:
+        return "Error evaluating expression: expression too long"
+
+    constants = {
+        name: value
+        for name, value in get_variable_store().list_all().items()
+        if type(value) in (int, float)
     }
+    constants.update(pi=math.pi, tau=math.tau, e=math.e)
 
-    if func_name not in functions:
-        return f"Error: Unknown function '{func_name}'"
+    def evaluate(x):
+        constants["x"] = x
+        return Expression(
+            expression,
+            lambda name: constants[name.removeprefix("$")],
+            lambda name, args: _FUNCTIONS[name](*args),
+        ).evaluate()
 
-    plotter = ASCIIPlotter(width=width, height=height)
-    return plotter.plot_function(functions[func_name], x_start, x_end, style=style)
-
-
-def plot_expression(expression: str, x_start: float, x_end: float,
-                   width: int = 60, height: int = 20) -> str:
-    """Plot a mathematical expression.
-
-    Args:
-        expression: Expression string with 'x' as variable
-        x_start: Start of x range
-        x_end: End of x range
-        width: Plot width
-        height: Plot height
-
-    Returns:
-        ASCII art plot or error message
-    """
     try:
-        from plugins.calculus_plugin import _parse_expression
-        import sympy as sp
-
-        x = sp.Symbol('x')
-        parsed_expression = _parse_expression(expression, ['x'])
-        test_func = sp.lambdify(x, parsed_expression, 'math')
-        test_func(0)
-
-        plotter = ASCIIPlotter(width=width, height=height)
-        return plotter.plot_function(test_func, x_start, x_end)
-    except Exception as e:
-        return f"Error evaluating expression: {str(e)}"
+        output = ASCIIPlotter(width, height).plot_function(evaluate, x_start, x_end)
+        if output.startswith("Error: "):
+            return "Error evaluating expression: " + output.removeprefix("Error: ")
+        return output
+    except KeyError as exc:
+        return f"Error evaluating expression: unknown name {exc}"

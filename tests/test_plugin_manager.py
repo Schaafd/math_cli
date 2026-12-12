@@ -118,7 +118,7 @@ class DuplicateAddOperation(MathOperation):
     pm.discover_plugins()
 
     assert pm.execute_operation("add", 2, 3) == 5
-    assert "already registered" in capsys.readouterr().out
+    assert "already registered" in capsys.readouterr().err
 
 
 def test_external_plugin_import_error_is_reported(tmp_path, capsys):
@@ -130,4 +130,4 @@ def test_external_plugin_import_error_is_reported(tmp_path, capsys):
     pm.add_plugin_directory(str(plugin_dir))
     pm.discover_plugins()
 
-    assert "Error importing plugin broken_plugin.py" in capsys.readouterr().out
+    assert "Error importing plugin broken_plugin.py" in capsys.readouterr().err

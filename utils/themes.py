@@ -1,6 +1,6 @@
 """Theme system for Math CLI with multiple color schemes."""
 
-from typing import Dict, Any
+from typing import Dict
 
 
 class Theme:

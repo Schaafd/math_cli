@@ -6,7 +6,6 @@ and all export operations.
 
 import json
 import pytest
-from pathlib import Path
 import tempfile
 import os
 

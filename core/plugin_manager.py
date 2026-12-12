@@ -4,8 +4,10 @@ import inspect
 import pkgutil
 import sys
 from pathlib import Path
-from typing import Dict, List, Type, Any, Tuple
-from core.base_operations import MathOperation
+from typing import Dict, List, Type, Any
+from core.arguments import coerce_argument_value
+from core.numbers import require_number
+from core.base_operations import MathOperation, NumericOperation
 
 
 BUILTIN_OPERATION_OWNERS = {
@@ -25,11 +27,9 @@ BUILTIN_OPERATION_OWNERS = {
 }
 
 OPTIONAL_DEPENDENCY_NAMES = {
-    "matplotlib",
     "numpy",
     "pandas",
     "scipy",
-    "seaborn",
     "sympy",
 }
 
@@ -42,7 +42,8 @@ class PluginManager:
         self.plugin_dirs: List[Path] = []
         self.duplicate_operations: Dict[str, List[str]] = {}
         self.unavailable_plugins: Dict[str, str] = {}
-        self._variable_substitution_enabled = True
+        self._optional_operations: dict[str, tuple[dict, str]] = {}
+        self._function_calls: list[str] = []
 
     def register_operation(self, operation_class: Type[MathOperation]) -> None:
         """Register a math operation."""
@@ -107,14 +108,15 @@ class PluginManager:
 
             if self._is_name_conflicting(module_name):
                 print(
-                    f"Skipping plugin {module_path.name}: name collides with existing module"
+                    f"Skipping plugin {module_path.name}: name collides with existing module",
+                    file=sys.stderr,
                 )
                 continue
 
             try:
                 module = self._import_module_from_path(module_path)
             except ImportError as e:
-                print(f"Error importing plugin {module_path.name}: {e}")
+                print(f"Error importing plugin {module_path.name}: {e}", file=sys.stderr)
                 continue
 
             self._register_operations_from_module(module)
@@ -169,11 +171,11 @@ class PluginManager:
         try:
             module = importlib.import_module(module_name)
             discovered_modules = sorted(
-                pkgutil.iter_modules(module.__path__, module.__name__ + '.'),
+                pkgutil.iter_modules(module.__path__, module.__name__ + "."),
                 key=lambda item: item.name,
             )
             for _, submodule_name, ispkg in discovered_modules:
-                if submodule_name.endswith('.plugin_template'):
+                if submodule_name.endswith(".plugin_template"):
                     continue
                 if not ispkg:  # Only process modules, not packages
                     try:
@@ -186,6 +188,10 @@ class PluginManager:
                         ]
                         if missing:
                             self.unavailable_plugins[submodule_name] = ", ".join(missing)
+                            extra = "data" if "pandas" in requirements else "scientific"
+                            for cls in self._operation_classes(submodule):
+                                hint = f"{cls.name} requires {', '.join(missing)}. Install math-cli[{extra}] or math-cli[all]."
+                                self._optional_operations[cls.name] = (cls.get_metadata(), hint)
                             continue
                         self._register_operations_from_module(submodule)
                     except ModuleNotFoundError as e:
@@ -199,15 +205,22 @@ class PluginManager:
         except Exception as e:
             print(f"Error importing {module_name}: {e}", file=sys.stderr)
 
+    @staticmethod
+    def _operation_classes(module):
+        for _, cls in inspect.getmembers(module, inspect.isclass):
+            if issubclass(cls, MathOperation) and cls not in (MathOperation, NumericOperation):
+                yield cls
+
     def _register_operations_from_module(self, module) -> None:
-        """Register all MathOperation subclasses from a module."""
-        for _, obj in inspect.getmembers(module):
-            if (inspect.isclass(obj) and issubclass(obj, MathOperation)
-                    and obj is not MathOperation and hasattr(obj, 'name')):
-                try:
-                    self.register_operation(obj)
-                except (TypeError, ValueError) as e:
-                    print(f"Error registering operation from {module.__name__}: {e}")
+        for operation in self._operation_classes(module):
+            try:
+                self.register_operation(operation)
+            except (TypeError, ValueError) as exc:
+                print(f"Error registering operation from {module.__name__}: {exc}", file=sys.stderr)
+
+    def unavailable_operation(self, name: str) -> tuple[dict, str] | None:
+        """Expose the help for optional commands without hiding fallback implementations."""
+        return None if name in self.operations else self._optional_operations.get(name)
 
     def get_operations_metadata(self) -> Dict:
         """Return metadata for all registered operations."""
@@ -222,155 +235,74 @@ class PluginManager:
 
         return dict(self.unavailable_plugins)
 
-    def _convert_string_to_type(self, value: str) -> Any:
-        """Convert string to appropriate type (number or boolean).
-
-        Args:
-            value: String value to convert
-
-        Returns:
-            Converted value or original string
-        """
-        # Try to convert to number
-        try:
-            if '.' not in value and 'e' not in value.lower():
-                return int(value)
-            else:
-                return float(value)
-        except ValueError:
-            # Check for boolean (only 'true' and 'false', not 'yes' and 'no')
-            if value.lower() == 'true':
-                return True
-            elif value.lower() == 'false':
-                return False
-            # Otherwise keep as string
-            return value
-
-    def _substitute_variables(self, args: Tuple, kwargs: Dict) -> Tuple[Tuple, Dict]:
-        """Substitute variable references with their values and convert types.
-
-        Args:
-            args: Positional arguments
-            kwargs: Keyword arguments
-
-        Returns:
-            Tuple of (substituted_args, substituted_kwargs)
-        """
-        if not self._variable_substitution_enabled:
-            return args, kwargs
-
-        try:
+    @staticmethod
+    def _resolve(value: Any) -> Any:
+        if isinstance(value, str) and value.startswith("$") and value[1:].isidentifier():
             from core.variables import get_variable_store
-            store = get_variable_store()
 
-            # Substitute in args
-            substituted_args = []
-            for arg in args:
-                if isinstance(arg, str) and arg.startswith('$'):
-                    # Variable reference
-                    try:
-                        substituted_args.append(store.get(arg))
-                    except NameError:
-                        # Variable not found, keep as-is (might be literal $)
-                        substituted_args.append(arg)
-                elif isinstance(arg, str):
-                    # Try to convert string literals to appropriate types
-                    substituted_args.append(self._convert_string_to_type(arg))
-                else:
-                    substituted_args.append(arg)
-
-            # Substitute in kwargs
-            substituted_kwargs = {}
-            for key, value in kwargs.items():
-                if isinstance(value, str) and value.startswith('$'):
-                    # Variable reference
-                    try:
-                        substituted_kwargs[key] = store.get(value)
-                    except NameError:
-                        # Variable not found, keep as-is
-                        substituted_kwargs[key] = value
-                elif isinstance(value, str):
-                    # Try to convert string literals to appropriate types
-                    substituted_kwargs[key] = self._convert_string_to_type(value)
-                else:
-                    substituted_kwargs[key] = value
-
-            return tuple(substituted_args), substituted_kwargs
-
-        except ImportError:
-            # Variable system not available, skip substitution
-            return args, kwargs
+            try:
+                return get_variable_store().get(value)
+            except NameError as exc:
+                raise ValueError(f"Unknown variable: {value}") from exc
+        return coerce_argument_value(value)
 
     def execute_operation(self, operation_name: str, *args, **kwargs):
-        """Execute a registered operation or user-defined function with variable substitution.
+        """Resolve values at call time, preserving names and unevaluated function bodies."""
+        if operation_name == "def" and args:
+            if args[0] in self.operations:
+                raise ValueError(f"Cannot redefine built-in operation '{args[0]}'")
+        else:
+            literal_name = operation_name in {"get", "unset", "set", "persist", "undef"}
+            args = tuple(
+                arg if literal_name and i == 0 else self._resolve(arg) for i, arg in enumerate(args)
+            )
+            kwargs = {
+                key: value if literal_name and key == "name" else self._resolve(value)
+                for key, value in kwargs.items()
+            }
 
-        Args:
-            operation_name: Name of the operation to execute
-            *args: Positional arguments (may include variable references like $x)
-            **kwargs: Keyword arguments (may include variable references)
+        operation = self.operations.get(operation_name)
+        if operation is not None:
+            numeric = issubclass(operation, NumericOperation)
+            if numeric:
+                variadic = operation.variadic or any(arg.startswith("*") for arg in operation.args)
+                if variadic and args and isinstance(args[-1], (list, tuple)):
+                    args = (*args[:-1], *args[-1])
+                operation.validate(*args, *kwargs.values())
+            if operation.__module__ == "plugins.script_plugin":
+                kwargs["manager"] = self
+            result = operation.execute(*args, **kwargs)
+            if numeric and type(result) in (int, float, complex):
+                require_number(result, "Result")
+            return result
 
-        Returns:
-            Operation result
+        return self._call_function(operation_name, args)
 
-        Raises:
-            ValueError: If operation is unknown
-        """
-        # Check if it's a built-in operation
-        if operation_name in self.operations:
-            # Substitute variables in arguments
-            substituted_args, substituted_kwargs = self._substitute_variables(args, kwargs)
+    def _call_function(self, name: str, args: tuple) -> Any:
+        from cli.command_engine import MathCommandEngine
+        from core.user_functions import get_function_registry
+        from core.variables import get_variable_store
 
-            operation_class = self.operations[operation_name]
-            return operation_class.execute(*substituted_args, **substituted_kwargs)
+        function = get_function_registry().get(name)
+        if function is None:
+            missing = self.unavailable_operation(name)
+            if missing:
+                raise ValueError(missing[1])
+            raise ValueError(f"Unknown operation: {name}")
+        if name in self._function_calls:
+            raise ValueError(f"Recursive call to '{name}'")
+        expected = len(function.parameters)
+        if len(args) != expected:
+            raise ValueError(f"Function '{name}' expects {expected} argument(s), got {len(args)}")
 
-        # Check if it's a user-defined function
+        store = get_variable_store()
+        store.push_scope()
+        self._function_calls.append(name)
         try:
-            from core.user_functions import get_function_registry
-            registry = get_function_registry()
-
-            if registry.exists(operation_name):
-                # Substitute variables in arguments
-                substituted_args, substituted_kwargs = self._substitute_variables(args, kwargs)
-
-                # Call the user function
-                func = registry.get(operation_name)
-
-                # Check argument count
-                if len(substituted_args) != len(func.parameters):
-                    expected = len(func.parameters)
-                    got = len(substituted_args)
-                    raise ValueError(
-                        f"Function '{operation_name}' expects {expected} argument(s), got {got}"
-                    )
-
-                # Create new variable scope
-                from core.variables import get_variable_store
-                store = get_variable_store()
-                store.push_scope()
-
-                try:
-                    # Bind parameters to arguments
-                    for param, arg in zip(func.parameters, substituted_args):
-                        store.set(param, arg)
-
-                    # Execute function body
-                    tokens = func.body.split()
-                    if not tokens:
-                        raise ValueError(f"Function '{operation_name}' has empty body")
-
-                    body_operation = tokens[0]
-                    body_args = tokens[1:] if len(tokens) > 1 else []
-
-                    # Recursively execute the operation
-                    result = self.execute_operation(body_operation, *body_args)
-                    return result
-
-                finally:
-                    # Always pop the scope
-                    store.pop_scope()
-
-        except ImportError:
-            pass  # User functions not available
-
-        # Operation not found
-        raise ValueError(f"Unknown operation: {operation_name}")
+            for param, arg in zip(function.parameters, args):
+                store.set(param, arg)
+            engine = MathCommandEngine(self, self.get_operations_metadata(), record_history=False)
+            return engine.execute(function.body).result
+        finally:
+            self._function_calls.pop()
+            store.pop_scope()

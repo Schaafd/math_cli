@@ -1,11 +1,10 @@
 """Complex number operations plugin for Math CLI."""
 
-from core.base_operations import MathOperation
+from core.base_operations import NumericOperation
 import cmath
-import math
 
 
-class ComplexNumberOperation(MathOperation):
+class ComplexNumberOperation(NumericOperation):
     """Create a complex number from real and imaginary parts."""
 
     name = "complex"
@@ -27,7 +26,7 @@ class ComplexNumberOperation(MathOperation):
         return complex(real, imaginary)
 
 
-class ComplexAddOperation(MathOperation):
+class ComplexAddOperation(NumericOperation):
     """Add two complex numbers."""
 
     name = "cadd"
@@ -53,7 +52,7 @@ class ComplexAddOperation(MathOperation):
         return z1 + z2
 
 
-class ComplexSubtractOperation(MathOperation):
+class ComplexSubtractOperation(NumericOperation):
     """Subtract two complex numbers."""
 
     name = "csub"
@@ -79,7 +78,7 @@ class ComplexSubtractOperation(MathOperation):
         return z1 - z2
 
 
-class ComplexMultiplyOperation(MathOperation):
+class ComplexMultiplyOperation(NumericOperation):
     """Multiply two complex numbers."""
 
     name = "cmul"
@@ -105,7 +104,7 @@ class ComplexMultiplyOperation(MathOperation):
         return z1 * z2
 
 
-class ComplexDivideOperation(MathOperation):
+class ComplexDivideOperation(NumericOperation):
     """Divide two complex numbers."""
 
     name = "cdiv"
@@ -138,7 +137,7 @@ class ComplexDivideOperation(MathOperation):
         return z1 / z2
 
 
-class ComplexMagnitudeOperation(MathOperation):
+class ComplexMagnitudeOperation(NumericOperation):
     """Calculate the magnitude (absolute value) of a complex number."""
 
     name = "magnitude"
@@ -161,7 +160,7 @@ class ComplexMagnitudeOperation(MathOperation):
         return abs(z)
 
 
-class ComplexPhaseOperation(MathOperation):
+class ComplexPhaseOperation(NumericOperation):
     """Calculate the phase (argument) of a complex number."""
 
     name = "phase"
@@ -184,7 +183,7 @@ class ComplexPhaseOperation(MathOperation):
         return cmath.phase(z)
 
 
-class ComplexConjugateOperation(MathOperation):
+class ComplexConjugateOperation(NumericOperation):
     """Calculate the complex conjugate."""
 
     name = "conjugate"
@@ -207,7 +206,7 @@ class ComplexConjugateOperation(MathOperation):
         return z.conjugate()
 
 
-class ComplexPolarOperation(MathOperation):
+class ComplexPolarOperation(NumericOperation):
     """Convert complex number to polar form."""
 
     name = "polar"
@@ -230,7 +229,7 @@ class ComplexPolarOperation(MathOperation):
         return cmath.polar(z)
 
 
-class ComplexFromPolarOperation(MathOperation):
+class ComplexFromPolarOperation(NumericOperation):
     """Create complex number from polar coordinates."""
 
     name = "from_polar"
@@ -252,7 +251,7 @@ class ComplexFromPolarOperation(MathOperation):
         return cmath.rect(magnitude, phase)
 
 
-class ComplexRealPartOperation(MathOperation):
+class ComplexRealPartOperation(NumericOperation):
     """Extract real part of a complex number."""
 
     name = "real_part"
@@ -275,7 +274,7 @@ class ComplexRealPartOperation(MathOperation):
         return z.real
 
 
-class ComplexImaginaryPartOperation(MathOperation):
+class ComplexImaginaryPartOperation(NumericOperation):
     """Extract imaginary part of a complex number."""
 
     name = "imag_part"
@@ -298,7 +297,7 @@ class ComplexImaginaryPartOperation(MathOperation):
         return z.imag
 
 
-class ComplexExpOperation(MathOperation):
+class ComplexExpOperation(NumericOperation):
     """Calculate e^z for complex number."""
 
     name = "cexp"
@@ -321,7 +320,7 @@ class ComplexExpOperation(MathOperation):
         return cmath.exp(z)
 
 
-class ComplexLogOperation(MathOperation):
+class ComplexLogOperation(NumericOperation):
     """Calculate natural logarithm of complex number."""
 
     name = "clog"
@@ -349,7 +348,7 @@ class ComplexLogOperation(MathOperation):
         return cmath.log(z)
 
 
-class ComplexSqrtOperation(MathOperation):
+class ComplexSqrtOperation(NumericOperation):
     """Calculate square root of complex number."""
 
     name = "csqrt"
@@ -372,7 +371,7 @@ class ComplexSqrtOperation(MathOperation):
         return cmath.sqrt(z)
 
 
-class ComplexPowerOperation(MathOperation):
+class ComplexPowerOperation(NumericOperation):
     """Raise complex number to a power."""
 
     name = "cpow"
@@ -398,7 +397,7 @@ class ComplexPowerOperation(MathOperation):
         return z ** n
 
 
-class ComplexSinOperation(MathOperation):
+class ComplexSinOperation(NumericOperation):
     """Calculate sine of complex number."""
 
     name = "csin"
@@ -421,7 +420,7 @@ class ComplexSinOperation(MathOperation):
         return cmath.sin(z)
 
 
-class ComplexCosOperation(MathOperation):
+class ComplexCosOperation(NumericOperation):
     """Calculate cosine of complex number."""
 
     name = "ccos"
@@ -445,3 +444,47 @@ class ComplexCosOperation(MathOperation):
 
 
 # All operations are automatically discovered by the plugin manager
+
+
+class RectangularOperation(NumericOperation):
+    name = "rectangular"
+    args = ["real", "imag"]
+    help = "Return [magnitude, phase in radians] for a rectangular complex number"
+    category = "complex"
+
+    @classmethod
+    def execute(cls, real, imag):
+        return list(cmath.polar(complex(real, imag)))
+
+
+class ComplexTangentOperation(NumericOperation):
+    name = "ctan"
+    args = ["real", "imag"]
+    help = "Calculate the tangent of a complex number"
+    category = "complex"
+
+    @classmethod
+    def execute(cls, real, imag):
+        return cmath.tan(complex(real, imag))
+
+
+class ComplexExponentOperation(NumericOperation):
+    name = "cpower"
+    args = ["real1", "imag1", "real2", "imag2"]
+    help = "Raise one complex number to a complex power"
+    category = "complex"
+
+    @classmethod
+    def execute(cls, real1, imag1, real2, imag2):
+        return complex(real1, imag1) ** complex(real2, imag2)
+
+
+class CisOperation(NumericOperation):
+    name = "cis"
+    args = ["theta"]
+    help = "Return cos(theta) + i sin(theta), with theta in radians"
+    category = "complex"
+
+    @classmethod
+    def execute(cls, theta):
+        return cmath.rect(1.0, theta)

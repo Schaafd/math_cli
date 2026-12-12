@@ -1,5 +1,6 @@
 """Autocompletion engine for math_cli using prompt_toolkit."""
 
+import re
 from typing import Dict, Iterable, List
 from prompt_toolkit.completion import Completer, Completion
 from prompt_toolkit.document import Document
@@ -9,47 +10,59 @@ class MathOperationCompleter(Completer):
     """Custom completer for math operations with parameter hints."""
 
     app_commands = {
-        '/help': 'Show help and shortcuts',
-        '/operations': 'Browse math operations',
-        '/history': 'Show or manage history',
-        '/settings': 'Open settings',
-        '/themes': 'Open theme settings',
-        '/sessions': 'Manage sessions',
-        '/session': 'Session actions',
-        '/bookmark': 'Bookmark actions',
-        '/export': 'Export history',
-        '/clear': 'Clear workspace',
-        '/quit': 'Exit interactive mode',
-        '/exit': 'Exit interactive mode',
+        "/help": "Show help and shortcuts",
+        "/operations": "Browse math operations",
+        "/history": "Show or manage history",
+        "/variables": "Inspect saved values",
+        "/focus": "Toggle a full-width calculation tape",
+        "/settings": "Open settings",
+        "/themes": "Open theme settings",
+        "/sessions": "Manage sessions",
+        "/session": "Session actions",
+        "/bookmark": "Bookmark actions",
+        "/export": "Export history",
+        "/clear": "Clear workspace",
+        "/quit": "Exit interactive mode",
+        "/exit": "Exit interactive mode",
     }
     slash_arguments = {
-        '/bookmark': {
-            'list': 'Show bookmarks',
-            'save': 'Save a history entry as a bookmark',
-            'get': 'Insert a saved bookmark',
-            'delete': 'Delete a bookmark',
+        "/settings": {
+            "themes": "Choose a palette",
+            "layout": "Adjust panel width and hints",
+            "keys": "Review shortcuts",
+            "behavior": "Check workspace preferences",
+            "about": "Workspace overview",
+            "reload": "Reread tui.json",
         },
-        '/export': {
-            'markdown': 'Export history as Markdown',
-            'json': 'Export history as JSON',
-            'csv': 'Export history as CSV',
+        "/bookmark": {
+            "list": "Show bookmarks",
+            "save": "Save a history entry as a bookmark",
+            "get": "Insert a saved bookmark",
+            "delete": "Delete a bookmark",
         },
-        '/history': {
-            'clear': 'Clear history',
+        "/export": {
+            "markdown": "Export history as Markdown",
+            "json": "Export history as JSON",
+            "csv": "Export history as CSV",
         },
-        '/session': {
-            'current': 'Show current session',
-            'new': 'Create a session',
-            'open': 'Open a session',
-            'next': 'Open next session',
-            'prev': 'Open previous session',
-            'rename': 'Rename current session',
-            'delete': 'Delete a session',
-            'clear': 'Clear current session',
+        "/history": {
+            "clear": "Clear history",
+        },
+        "/session": {
+            "current": "Show current session",
+            "new": "Create a session",
+            "open": "Open a session",
+            "next": "Open next session",
+            "prev": "Open previous session",
+            "rename": "Rename current session",
+            "delete": "Delete a session",
+            "clear": "Clear current session",
         },
     }
 
-    def __init__(self, operations_metadata: Dict, session_manager=None):
+    def __init__(
+        self, operations_metadata: Dict, session_manager=None, *, classic=False, themes=None
+    ):
         """Initialize the completer with operations metadata.
 
         Args:
@@ -57,9 +70,32 @@ class MathOperationCompleter(Completer):
             session_manager: Optional SessionManager for session name completion
         """
         self.operations_metadata = operations_metadata
-        self.operation_names = sorted(name for name in operations_metadata if not name.startswith("_"))
+        self.operation_names = sorted(
+            name for name in operations_metadata if not name.startswith("_")
+        )
         self.session_manager = session_manager
 
+        self.classic = classic
+        self.themes = themes or {}
+        if classic:
+            shared = (
+                "help",
+                "history",
+                "session",
+                "sessions",
+                "bookmark",
+                "export",
+                "quit",
+                "exit",
+            )
+            self.app_commands = {"/" + name: self.app_commands["/" + name] for name in shared}
+            self.app_commands.update(
+                {
+                    "/config": "View or change preferences",
+                    "/theme": "Set or preview classic colors",
+                    "/perf": "Review performance",
+                }
+            )
         self.special_commands = sorted(self.app_commands.keys())
 
     def get_completions(self, document: Document, complete_event) -> Iterable[Completion]:
@@ -84,61 +120,59 @@ class MathOperationCompleter(Completer):
         current_word = "" if ends_with_space else words[-1].lower()
 
         # Slash commands are reserved for app/control actions.
-        if words[0].startswith('/'):
+        if words[0].startswith("/"):
             yield from self._slash_completions(words, current_word, ends_with_space)
             return
 
-        if len(words) == 1:
-            if current_word.startswith('/'):
-                for cmd, help_text in self.app_commands.items():
-                    if cmd.startswith(current_word):
-                        yield Completion(
-                            cmd,
-                            start_position=-len(current_word),
-                            display=cmd,
-                            display_meta=help_text
-                        )
+        if self.classic:
+            if "/" + words[0] in self.app_commands and (ends_with_space or len(words) > 1):
+                yield from self._slash_completions(
+                    ["/" + words[0], *words[1:]], current_word, ends_with_space
+                )
                 return
+            if len(words) == 1 and current_word:
+                for cmd, help_text in self.app_commands.items():
+                    if cmd[1:].startswith(current_word):
+                        yield Completion(
+                            cmd[1:], start_position=-len(current_word), display_meta=help_text
+                        )
 
-            # Suggest operations
-            for op_name in self.operation_names:
-                if op_name.lower().startswith(current_word):
-                    op_info = self.operations_metadata[op_name]
-                    args_str = ' '.join(f'<{arg}>' for arg in op_info['args'])
+        from cli.command_parser import format_operation_usage
+        from core.user_functions import get_function_registry
+        from core.variables import get_variable_store
 
-                    # Add variadic indicator
-                    if op_info.get('variadic', False):
-                        args_str += ' ...'
+        segment = text_before_cursor.rsplit("|", 1)[-1].lstrip()
+        if segment.startswith("chain "):
+            segment = segment[6:].lstrip()
+        if not segment or ends_with_space:
+            return
+        match = re.search(r"\$?[^\W\d]\w*$|\$$", segment)
+        if not match:
+            return
+        word = match[0]
+        prefix = segment[: match.start()].rstrip()
+        if word.startswith("$"):
+            for name in sorted(get_variable_store().list_all()):
+                if name.startswith(word[1:]):
+                    yield Completion("$" + name, start_position=-len(word), display_meta="variable")
+            return
+        if prefix and prefix[-1] not in "-+*/×÷^%=,(":
+            return
+        for name, fn in get_function_registry().list_all().items():
+            if name.startswith(word):
+                yield Completion(
+                    name, start_position=-len(word), display_meta=" ".join(fn.parameters)
+                )
+        for name in self.operation_names:
+            if name.startswith(word.lower()):
+                info = self.operations_metadata[name]
+                usage = format_operation_usage(name, info).removeprefix(name).strip()
+                meta = "  ·  ".join(filter(None, [usage, info.get("help", "")]))
+                yield Completion(name, start_position=-len(word), display_meta=meta)
 
-                    display_meta = f"{args_str} - {op_info['help']}"
-
-                    yield Completion(
-                        op_name,
-                        start_position=-len(current_word),
-                        display=op_name,
-                        display_meta=display_meta
-                    )
-
-        else:
-            # Check if they're typing a new operation (for chain commands)
-            for op_name in self.operation_names:
-                if op_name.lower().startswith(current_word):
-                    op_info = self.operations_metadata[op_name]
-                    args_str = ' '.join(f'<{arg}>' for arg in op_info['args'])
-
-                    if op_info.get('variadic', False):
-                        args_str += ' ...'
-
-                    display_meta = f"{args_str}"
-
-                    yield Completion(
-                        op_name,
-                        start_position=-len(current_word),
-                        display=op_name,
-                        display_meta=display_meta
-                    )
-
-    def _slash_completions(self, words: List[str], current_word: str, ends_with_space: bool) -> Iterable[Completion]:
+    def _slash_completions(
+        self, words: List[str], current_word: str, ends_with_space: bool
+    ) -> Iterable[Completion]:
         command = words[0].lower()
         token_index = len(words) if ends_with_space else len(words) - 1
         start_position = -len(current_word)
@@ -146,25 +180,60 @@ class MathOperationCompleter(Completer):
         if token_index == 0:
             for cmd, help_text in self.app_commands.items():
                 if cmd.startswith(current_word):
-                    yield Completion(cmd, start_position=start_position, display=cmd, display_meta=help_text)
+                    yield Completion(
+                        cmd, start_position=start_position, display=cmd, display_meta=help_text
+                    )
             return
 
         if token_index == 1:
+            if command in {"/help", "/operations"}:
+                for name in self.operation_names:
+                    if name.startswith(current_word):
+                        yield Completion(
+                            name,
+                            start_position=start_position,
+                            display_meta=self.operations_metadata[name].get("help", ""),
+                        )
+                return
+            if command == "/themes":
+                for name, theme in self.themes.items():
+                    if name.startswith(current_word):
+                        yield Completion(
+                            name,
+                            start_position=start_position,
+                            display_meta=theme.get("description", ""),
+                        )
+                return
             for argument, help_text in self.slash_arguments.get(command, {}).items():
                 if argument.startswith(current_word):
-                    yield Completion(argument, start_position=start_position, display=argument, display_meta=help_text)
+                    yield Completion(
+                        argument,
+                        start_position=start_position,
+                        display=argument,
+                        display_meta=help_text,
+                    )
             return
 
-        if command == '/session' and len(words) >= 2 and words[1].lower() in {'open', 'delete'}:
+        if command == "/session" and len(words) >= 2 and words[1].lower() in {"open", "delete"}:
             for session_name in self._session_names():
                 if session_name.lower().startswith(current_word.lower()):
-                    yield Completion(session_name, start_position=start_position, display=session_name, display_meta='session')
+                    yield Completion(
+                        session_name,
+                        start_position=start_position,
+                        display=session_name,
+                        display_meta="session",
+                    )
             return
 
-        if command == '/bookmark' and len(words) >= 2 and words[1].lower() in {'get', 'delete'}:
+        if command == "/bookmark" and len(words) >= 2 and words[1].lower() in {"get", "delete"}:
             for bookmark_name in self._bookmark_names():
                 if bookmark_name.lower().startswith(current_word.lower()):
-                    yield Completion(bookmark_name, start_position=start_position, display=bookmark_name, display_meta='bookmark')
+                    yield Completion(
+                        bookmark_name,
+                        start_position=start_position,
+                        display=bookmark_name,
+                        display_meta="bookmark",
+                    )
 
     def _session_names(self) -> List[str]:
         if not self.session_manager:
@@ -196,9 +265,9 @@ class MathOperationCompleter(Completer):
         """
         help_texts = {
             **self.app_commands,
-            'chain': 'Execute chained calculations',
+            "chain": "Execute chained calculations",
         }
-        return help_texts.get(command, '')
+        return help_texts.get(command, "")
 
 
 def get_fuzzy_matches(word: str, candidates: List[str], max_distance: int = 2) -> List[tuple]:
@@ -212,6 +281,7 @@ def get_fuzzy_matches(word: str, candidates: List[str], max_distance: int = 2) -
     Returns:
         List of (candidate, distance) tuples, sorted by distance
     """
+
     def levenshtein_distance(s1: str, s2: str) -> int:
         """Calculate Levenshtein distance between two strings."""
         if len(s1) < len(s2):
@@ -247,7 +317,9 @@ def get_fuzzy_matches(word: str, candidates: List[str], max_distance: int = 2) -
     return matches
 
 
-def suggest_corrections(unknown_op: str, operations_metadata: Dict, max_suggestions: int = 3) -> List[str]:
+def suggest_corrections(
+    unknown_op: str, operations_metadata: Dict, max_suggestions: int = 3
+) -> List[str]:
     """Suggest corrections for an unknown operation.
 
     Args:
@@ -260,17 +332,21 @@ def suggest_corrections(unknown_op: str, operations_metadata: Dict, max_suggesti
     """
     # Get fuzzy matches with a reasonable max distance
     max_distance = min(3, max(1, len(unknown_op) // 3))
-    matches = get_fuzzy_matches(unknown_op, list(operations_metadata.keys()), max_distance=max_distance)
+    matches = get_fuzzy_matches(
+        unknown_op, list(operations_metadata.keys()), max_distance=max_distance
+    )
 
     # Also check for prefix matches (higher priority)
     prefix_matches = [
-        op for op in operations_metadata.keys()
+        op
+        for op in operations_metadata.keys()
         if op.lower().startswith(unknown_op[:3].lower()) and len(unknown_op) >= 3
     ]
 
     # Check for substring matches (also useful)
     substring_matches = [
-        op for op in operations_metadata.keys()
+        op
+        for op in operations_metadata.keys()
         if unknown_op.lower() in op.lower() and op not in prefix_matches
     ]
 
@@ -314,14 +390,14 @@ def get_parameter_hint(operation: str, operations_metadata: Dict) -> str:
         return ""
 
     op_info = operations_metadata[operation]
-    args = op_info['args']
+    args = op_info["args"]
 
     if not args:
         return f"{operation} - {op_info['help']}"
 
-    args_str = ' '.join(f'<{arg}>' for arg in args)
+    args_str = " ".join(f"<{arg}>" for arg in args)
 
-    if op_info.get('variadic', False):
-        args_str += ' ...'
+    if op_info.get("variadic", False):
+        args_str += " ..."
 
     return f"{operation} {args_str} - {op_info['help']}"

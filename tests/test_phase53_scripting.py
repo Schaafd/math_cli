@@ -3,12 +3,9 @@
 import pytest
 import tempfile
 import os
-from pathlib import Path
 
 from core.plugin_manager import PluginManager
 from core.variables import get_variable_store, VariableStore
-import numpy as np
-import pandas as pd
 
 
 class TestVariableStore:

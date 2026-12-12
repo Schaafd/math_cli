@@ -1,69 +1,97 @@
-## 5. Interactive Mode State Diagram
+# The calculation tape
 
-This state diagram illustrates the different states and transitions within the interactive mode, showing how the application responds to different types of user input.
+Start `math -i`. The session name and number of calculations appear at the top. Type in the editor at the bottom. Plain expressions show a live preview when the calculator can evaluate them without running a script, plugin or file command. Press Enter to calculate and record the result.
 
-```mermaid
-stateDiagram-v2
-    [*] --> WaitingForCommand
+![Tide with a plotted signal and a preview in the editor](images/workspace.png)
 
-    WaitingForCommand --> ProcessingHelp: help command
-    ProcessingHelp --> WaitingForCommand
+## Move around
 
-    WaitingForCommand --> ProcessingHistory: history command
-    ProcessingHistory --> WaitingForCommand
+| Keys | Action |
+| --- | --- |
+| Up / Down in the editor | Recall inputs in this session. Down past the newest input restores the draft. |
+| Tab | Complete a command. In an empty editor, move to the next area. |
+| Shift+Tab | Toggle argument hints. |
+| Ctrl+F | Search operations by name, category or description. |
+| Up / Down in search | Select a match. |
+| Enter in operation search | Insert the name. Inside a formula, put the cursor between the parentheses. |
+| Tab in operation search | Place the worked example in the editor for review. |
+| Ctrl+R | Search recent history across sessions by input or answer. Enter brings a calculation back to the editor. |
+| Ctrl+G | Return to the editor. |
+| Ctrl+C | Clear the current draft. |
+| Esc then M | Toggle full-width mode. |
+| Ctrl+D or Esc then Q | Quit. |
 
-    WaitingForCommand --> ProcessingChain: chain command
-    ProcessingChain --> WaitingForCommand: success/update last_result
-    ProcessingChain --> WaitingForCommand: error/restore last_result
+Click a tab to open it. Use `/variables` to browse the last answer, local variables, saved values and functions. Select one with the arrows and press Enter to insert it at the cursor. The sidebar becomes a separate panel when the window is narrower than 76 columns. Press Ctrl+G to switch back to the tape.
 
-    WaitingForCommand --> ProcessingOperation: standard operation
-    ProcessingOperation --> WaitingForCommand
+If a result is wrong, press Up, edit the expression and press Enter. A calculation that fails stays editable and leaves the last successful answer available.
 
-    WaitingForCommand --> [*]: exit/quit command
+## Organize calculations
 
-    state ProcessingChain {
-        [*] --> SaveOriginalResult
-        SaveOriginalResult --> ExecutingStep
-        ExecutingStep --> UpdateLastResult: step succeeds
-        UpdateLastResult --> NextStep
-        NextStep --> ExecutingStep: more steps
-        ExecutingStep --> ChainError: step fails
-        NextStep --> FinalizeChain: all steps done
-        ChainError --> RestoreOriginalResult
-        FinalizeChain --> [*]: update session last_result
-        RestoreOriginalResult --> [*]
-    }
+| Command | Action |
+| --- | --- |
+| `/session new Travel` | Open a blank tape called Travel. |
+| `/sessions` | Browse named sessions. Press Enter to open the selected one. |
+| `/session open Travel` | Restore a tape, its last answer, local variables and functions. Use its short ID if names repeat. |
+| `/session next` or `/session prev` | Cycle through sessions. |
+| `/session rename Lisbon` | Rename the active session. |
+| `/bookmark save 1 Fare` | Save the most recent shared history entry under a name. Entry numbers start at 1. |
+| `/bookmark get Fare` | Insert the bookmarked command. |
+| `/bookmark list` | List bookmarks. |
+| `/history 2` | Insert the second most recent command. |
+| `/clear` | Hide the current transcript. Reopening the session shows saved calculations again. |
+| `/history clear` | Empty recent history. Session tapes and bookmarks remain. |
+| `/session clear` | Remove this tape's calculations, local variables, functions and last answer. |
+| `/session delete Lisbon` | Delete a saved session. |
+
+`radius = 12` creates a session variable. `persist radius` shares the current value with other sessions. A new local value of the same name takes precedence. `unset radius` removes the visible binding, revealing any saved value underneath. `clear_vars` removes session variables. `clear_vars true` also deletes shared variables.
+
+## Choose a layout
+
+Run `math -i --theme tide` to preview the palette for one launch. `/themes` shows swatches. Choose with the arrows and press Enter to save. `/themes nord` saves a named theme directly.
+
+Open `/settings` for an overview. Left and Right select a tab. Enter opens it. In a list, Up at the first item returns to the tabs. These shortcuts open individual sections directly.
+
+| Command | Contents |
+| --- | --- |
+| `/settings themes` | Palette list |
+| `/settings layout` | Panel width, gap, footer and hint controls |
+| `/settings keys` | Keyboard shortcuts |
+| `/settings behavior` | History limit, export location, focus order and grouping |
+| `/settings reload` | Reread the full-screen configuration |
+
+`/focus` hides or restores the sidebar for this launch. For a permanently simpler interface, start `math --classic-interactive`. Use `help` in the classic prompt to see its commands. Both prompts share the calculator and local tapes.
+
+## Export the right scope
+
+```text
+export_session travel.json
+export_session travel.md markdown
+export_session travel.tex latex
+import_session travel.json
 ```
 
-### Interactive Mode States
+Use JSON for a round trip. Session exports include the current tape, functions and visible variables, including persistent values. Importing a tape creates a separate session and restores the saved results without re-executing commands. A variables-only or functions-only import updates the current workspace.
 
-#### WaitingForCommand
-The default state where the application is waiting for user input. From this state, the application can transition to:
-- **ProcessingHelp**: When the user enters the "help" command
-- **ProcessingHistory**: When the user enters a history-related command
-- **ProcessingChain**: When the user enters a chain command
-- **ProcessingOperation**: When the user enters a standard operation
-- **Exit**: When the user enters "exit" or "quit"
+```text
+/export markdown ~/calculations.md
+/export csv "recent calculations.csv"
+/export json recent.json
+```
 
-#### ProcessingHelp
-Handles the display of help information, then returns to the WaitingForCommand state.
+`/export` covers recent history across sessions. The JSON and Markdown versions include bookmarks. Review the path and file contents before sharing. An existing destination can be replaced.
 
-#### ProcessingHistory
-Processes history commands (view, get specific entry, clear), then returns to the WaitingForCommand state.
+## Local storage
 
-#### ProcessingChain
-A complex state that handles chained calculations, with its own internal states:
-- **SaveOriginalResult**: Stores the current last_result to enable proper error handling
-- **ExecutingStep**: Executes a single step in the chain
-- **UpdateLastResult**: Updates the temporary last_result with the current step's result
-- **NextStep**: Prepares for the next operation in the chain
-- **ChainError**: Handles errors that occur during chain execution
-- **FinalizeChain**: Finalizes successful chain execution, updates session's last_result
-- **RestoreOriginalResult**: Restores the original last_result if chain execution fails
+On macOS and Linux, settings and history live under `$XDG_CONFIG_HOME/math_cli`, normally `~/.config/math_cli`. Windows uses `%APPDATA%\math_cli`.
 
-The chain processing now has two distinct exit paths:
-1. Success path: Finalizes the chain and updates the session's last_result
-2. Error path: Restores the original last_result to maintain consistency
+| File | Contents |
+| --- | --- |
+| `tui.json` | Full-screen settings and palettes |
+| `config.json` | Classic prompt preferences |
+| `history.json` | Shared recent calculations and bookmarks |
+| `sessions/index.json` and `sessions/<id>.json` | Session list and individual tapes |
+| `~/.mathcli/variables.json` | Shared variables, stored separately in the home directory |
 
-#### ProcessingOperation
-Executes a single mathematical operation, then returns to the WaitingForCommand state.
+Keep secrets out of saved input. Loaded datasets are process-local. Export them separately if you need the rows later. A save warning means the answer was calculated but some state could not be written. Check free space and the file path before quitting. If another terminal changed the same variable, reopen the session to see its saved value before editing again.
+
+[Back to Math CLI](../README.md) · [Examples](user-interaction.md) · [Command reference](Core_Plugins.md)

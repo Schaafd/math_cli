@@ -9,8 +9,12 @@ This plugin provides advanced data analysis capabilities including:
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 from core.base_operations import MathOperation
-from typing import Union, List, Dict, Any
+from plugins import inline_values
+from core.numbers import require_number
+from typing import List, Dict, Any
 from utils.data_io import get_data_manager
 from utils.lazy_import import LazyModule
 
@@ -42,27 +46,28 @@ class LoadDataOperation(MathOperation):
         """
         manager = get_data_manager()
 
+        name = name or Path(filepath).stem
         # Auto-detect format if not provided
         if format is None:
-            if filepath.endswith('.csv'):
+            if str(filepath).lower().endswith('.csv'):
                 format = 'csv'
-            elif filepath.endswith('.json'):
+            elif str(filepath).lower().endswith('.json'):
                 format = 'json'
             else:
                 raise ValueError("Cannot detect format. Please specify 'csv' or 'json'")
 
         # Load based on format
-        if format.lower() == 'csv':
+        if str(format).lower() == 'csv':
             df = manager.load_csv(filepath, name=name)
-        elif format.lower() == 'json':
+        elif str(format).lower() == 'json':
             df = manager.load_json(filepath, name=name)
         else:
             raise ValueError(f"Unsupported format: {format}")
 
-        return f"Loaded {df.shape[0]} rows × {df.shape[1]} columns"
+        return f"Loaded {df.shape[0]} rows × {df.shape[1]} columns as {name}"
 
 
-class DataDescribeOperation(MathOperation):
+class DataDescribeOperation(inline_values.InlineValues, MathOperation):
     """Generate statistical summary of a dataset."""
 
     name = "describe_data"
@@ -70,8 +75,11 @@ class DataDescribeOperation(MathOperation):
     help = "Statistical summary: describe_data mydata"
     category = "data_analysis"
 
+    alternate_args = [["*values"]]
+    from_values = staticmethod(inline_values.describe)
+
     @classmethod
-    def execute(cls, dataset: str) -> pd.DataFrame:
+    def from_dataset(cls, dataset: str) -> pd.DataFrame:
         """Get statistical summary.
 
         Args:
@@ -84,7 +92,7 @@ class DataDescribeOperation(MathOperation):
         return manager.describe(dataset)
 
 
-class CorrelationMatrixOperation(MathOperation):
+class CorrelationMatrixOperation(inline_values.InlineValues, MathOperation):
     """Calculate correlation matrix for a dataset."""
 
     name = "correlation_matrix"
@@ -92,8 +100,11 @@ class CorrelationMatrixOperation(MathOperation):
     help = "Correlation matrix: correlation_matrix mydata pearson"
     category = "data_analysis"
 
+    alternate_args = [["x_values", "y_values"]]
+    from_values = staticmethod(inline_values.correlate)
+
     @classmethod
-    def execute(cls, dataset: str, method: str = 'pearson') -> pd.DataFrame:
+    def from_dataset(cls, dataset: str, method: str = 'pearson') -> pd.DataFrame:
         """Calculate correlation matrix.
 
         Args:
@@ -155,10 +166,16 @@ class GroupByOperation(MathOperation):
         if agg_func not in agg_funcs:
             raise ValueError(f"Unknown aggregation function: {agg_func}")
 
-        return df.groupby(column).agg(agg_funcs[agg_func])
+        groups = df.groupby(column)
+        if agg_func in {"mean", "sum", "std", "median"}:
+            numeric = [key for key in df.select_dtypes(include="number") if key != column]
+            if not numeric:
+                raise ValueError("No numerical columns to aggregate")
+            groups = groups[numeric]
+        return groups.agg(agg_funcs[agg_func])
 
 
-class OutlierDetectionOperation(MathOperation):
+class OutlierDetectionOperation(inline_values.InlineValues, MathOperation):
     """Detect outliers using IQR method."""
 
     name = "detect_outliers"
@@ -166,8 +183,11 @@ class OutlierDetectionOperation(MathOperation):
     help = "Detect outliers: detect_outliers mydata price 1.5"
     category = "data_analysis"
 
+    alternate_args = [["*values"]]
+    from_values = staticmethod(inline_values.outliers)
+
     @classmethod
-    def execute(cls, dataset: str, column: str, threshold: float = 1.5) -> Dict[str, Any]:
+    def from_dataset(cls, dataset: str, column: str, threshold: float = 1.5) -> Dict[str, Any]:
         """Detect outliers using IQR method.
 
         Args:
@@ -186,7 +206,11 @@ class OutlierDetectionOperation(MathOperation):
 
         data = df[column].dropna()
 
-        if not np.issubdtype(data.dtype, np.number):
+        if data.empty:
+            raise ValueError(f"Column '{column}' has no data")
+        if isinstance(threshold, complex) or require_number(threshold) < 0:
+            raise ValueError("Outlier threshold must be non-negative")
+        if not pd.api.types.is_numeric_dtype(data):
             raise ValueError(f"Column '{column}' must be numeric")
 
         # Calculate IQR
@@ -210,7 +234,7 @@ class OutlierDetectionOperation(MathOperation):
         }
 
 
-class MissingValuesOperation(MathOperation):
+class MissingValuesOperation(inline_values.InlineValues, MathOperation):
     """Analyze missing values in a dataset."""
 
     name = "missing_values"
@@ -218,8 +242,11 @@ class MissingValuesOperation(MathOperation):
     help = "Missing values analysis: missing_values mydata"
     category = "data_analysis"
 
+    alternate_args = [["*values"]]
+    from_values = staticmethod(inline_values.missing_count)
+
     @classmethod
-    def execute(cls, dataset: str) -> pd.DataFrame:
+    def from_dataset(cls, dataset: str) -> pd.DataFrame:
         """Analyze missing values.
 
         Args:
@@ -242,7 +269,7 @@ class MissingValuesOperation(MathOperation):
         return result[result['missing_count'] > 0].sort_values('missing_count', ascending=False)
 
 
-class UniqueValuesOperation(MathOperation):
+class UniqueValuesOperation(inline_values.InlineValues, MathOperation):
     """Count unique values in a column."""
 
     name = "unique_values"
@@ -250,8 +277,11 @@ class UniqueValuesOperation(MathOperation):
     help = "Count unique: unique_values mydata category"
     category = "data_analysis"
 
+    alternate_args = [["*values"]]
+    from_values = staticmethod(inline_values.unique)
+
     @classmethod
-    def execute(cls, dataset: str, column: str) -> Dict[str, Any]:
+    def from_dataset(cls, dataset: str, column: str) -> Dict[str, Any]:
         """Count unique values in a column.
 
         Args:
@@ -344,7 +374,7 @@ class PivotTableOperation(MathOperation):
         return pd.pivot_table(df, **kwargs)
 
 
-class DataInfoOperation(MathOperation):
+class DataInfoOperation(inline_values.InlineValues, MathOperation):
     """Get detailed information about a dataset."""
 
     name = "data_info"
@@ -352,8 +382,11 @@ class DataInfoOperation(MathOperation):
     help = "Dataset info: data_info mydata"
     category = "data_analysis"
 
+    alternate_args = [["*values"]]
+    from_values = staticmethod(inline_values.summary)
+
     @classmethod
-    def execute(cls, dataset: str) -> Dict[str, Any]:
+    def from_dataset(cls, dataset: str) -> Dict[str, Any]:
         """Get dataset information.
 
         Args:
@@ -390,7 +423,7 @@ class ListDatasetsOperation(MathOperation):
         return datasets
 
 
-class SaveDataOperation(MathOperation):
+class SaveDataOperation(inline_values.InlineValues, MathOperation):
     """Save a dataset to a file."""
 
     name = "save_data"
@@ -398,8 +431,24 @@ class SaveDataOperation(MathOperation):
     help = "Save data: save_data mydata 'output.csv' csv"
     category = "data_analysis"
 
+    alternate_args = [["filepath", "*values"]]
+
     @classmethod
-    def execute(cls, dataset: str, filepath: str, format: str = None) -> str:
+    def accepts_values(cls, args):
+        return (
+            len(args) >= 2 and isinstance(args[0], str)
+            and args[0] not in get_data_manager().list_datasets()
+            and args[0].lower().endswith((".csv", ".json"))
+            and not isinstance(args[1], str)
+        )
+
+    @classmethod
+    def from_values(cls, filepath, *values):
+        # A header keeps the first value intact when load_data reads this back.
+        return cls._save(pd.DataFrame({"value": inline_values._sample(values)}), filepath)
+
+    @classmethod
+    def from_dataset(cls, dataset: str, filepath: str, format: str = None) -> str:
         """Save dataset to file.
 
         Args:
@@ -410,22 +459,24 @@ class SaveDataOperation(MathOperation):
         Returns:
             Success message
         """
-        manager = get_data_manager()
-        df = manager.get_dataset(dataset)
+        return cls._save(get_data_manager().get_dataset(dataset), filepath, format)
 
+    @staticmethod
+    def _save(df, filepath, format=None):
+        manager = get_data_manager()
         # Auto-detect format if not provided
         if format is None:
-            if filepath.endswith('.csv'):
+            if str(filepath).lower().endswith('.csv'):
                 format = 'csv'
-            elif filepath.endswith('.json'):
+            elif str(filepath).lower().endswith('.json'):
                 format = 'json'
             else:
                 raise ValueError("Cannot detect format. Please specify 'csv' or 'json'")
 
         # Save based on format
-        if format.lower() == 'csv':
+        if str(format).lower() == 'csv':
             manager.save_csv(df, filepath)
-        elif format.lower() == 'json':
+        elif str(format).lower() == 'json':
             manager.save_json(df, filepath)
         else:
             raise ValueError(f"Unsupported format: {format}")

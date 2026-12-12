@@ -1,8 +1,9 @@
 """Statistical operations plugin for Math CLI using SciPy."""
 from __future__ import annotations
 
-from core.base_operations import MathOperation
-import math
+from core.base_operations import NumericOperation
+import statistics
+from core.numbers import require_integer
 from utils.lazy_import import LazyModule
 
 
@@ -11,7 +12,7 @@ np = LazyModule("numpy")
 stats = LazyModule("scipy.stats")
 
 
-class MeanOperation(MathOperation):
+class MeanOperation(NumericOperation):
     """Calculate arithmetic mean of numbers."""
 
     name = "mean"
@@ -31,10 +32,10 @@ class MeanOperation(MathOperation):
         """
         if len(values) == 0:
             raise ValueError("Need at least one value")
-        return float(np.mean(values))
+        return statistics.mean(values)
 
 
-class MedianOperation(MathOperation):
+class MedianOperation(NumericOperation):
     """Calculate median of numbers."""
 
     name = "median"
@@ -54,10 +55,10 @@ class MedianOperation(MathOperation):
         """
         if len(values) == 0:
             raise ValueError("Need at least one value")
-        return float(np.median(values))
+        return statistics.median(values)
 
 
-class ModeOperation(MathOperation):
+class ModeOperation(NumericOperation):
     """Calculate mode (most common value) of numbers."""
 
     name = "mode"
@@ -77,11 +78,10 @@ class ModeOperation(MathOperation):
         """
         if len(values) == 0:
             raise ValueError("Need at least one value")
-        mode_result = stats.mode(values, keepdims=True)
-        return float(mode_result.mode[0])
+        return min(statistics.multimode(values))
 
 
-class StandardDeviationOperation(MathOperation):
+class StandardDeviationOperation(NumericOperation):
     """Calculate standard deviation."""
 
     name = "stdev"
@@ -101,10 +101,10 @@ class StandardDeviationOperation(MathOperation):
         """
         if len(values) < 2:
             raise ValueError("Need at least two values")
-        return float(np.std(values, ddof=1))  # Sample std dev
+        return statistics.stdev(values)  # Sample std dev
 
 
-class VarianceOperation(MathOperation):
+class VarianceOperation(NumericOperation):
     """Calculate variance."""
 
     name = "variance"
@@ -124,10 +124,10 @@ class VarianceOperation(MathOperation):
         """
         if len(values) < 2:
             raise ValueError("Need at least two values")
-        return float(np.var(values, ddof=1))  # Sample variance
+        return statistics.variance(values)  # Sample variance
 
 
-class RangeOperation(MathOperation):
+class RangeOperation(NumericOperation):
     """Calculate range (max - min)."""
 
     name = "range"
@@ -147,10 +147,10 @@ class RangeOperation(MathOperation):
         """
         if len(values) == 0:
             raise ValueError("Need at least one value")
-        return float(max(values) - min(values))
+        return max(values) - min(values)
 
 
-class PercentileOperation(MathOperation):
+class PercentileOperation(NumericOperation):
     """Calculate percentile."""
 
     name = "percentile"
@@ -176,7 +176,7 @@ class PercentileOperation(MathOperation):
         return float(np.percentile(values, percentile))
 
 
-class CorrelationOperation(MathOperation):
+class CorrelationOperation(NumericOperation):
     """Calculate Pearson correlation coefficient between two datasets."""
 
     name = "correlation"
@@ -195,6 +195,7 @@ class CorrelationOperation(MathOperation):
         Returns:
             Pearson correlation coefficient
         """
+        n = require_integer(n, "Number of pairs")
         if len(values) != 2 * n:
             raise ValueError(f"Expected {2*n} values (n x values and n y values)")
         if n < 2:
@@ -203,11 +204,13 @@ class CorrelationOperation(MathOperation):
         x = np.array(values[:n])
         y = np.array(values[n:])
 
+        if min(x) == max(x) or min(y) == max(y):
+            raise ValueError("Correlation is undefined for a constant series")
         corr, _ = stats.pearsonr(x, y)
         return float(corr)
 
 
-class CovarianceOperation(MathOperation):
+class CovarianceOperation(NumericOperation):
     """Calculate covariance between two datasets."""
 
     name = "covariance"
@@ -226,6 +229,7 @@ class CovarianceOperation(MathOperation):
         Returns:
             Covariance
         """
+        n = require_integer(n, "Number of pairs")
         if len(values) != 2 * n:
             raise ValueError(f"Expected {2*n} values")
         if n < 2:
@@ -237,7 +241,7 @@ class CovarianceOperation(MathOperation):
         return float(np.cov(x, y)[0, 1])
 
 
-class ZScoreOperation(MathOperation):
+class ZScoreOperation(NumericOperation):
     """Calculate z-score for a value."""
 
     name = "zscore"
@@ -268,7 +272,7 @@ class ZScoreOperation(MathOperation):
         return float((value - mean) / std)
 
 
-class QuartileOperation(MathOperation):
+class QuartileOperation(NumericOperation):
     """Calculate quartiles (Q1, Q2/median, Q3)."""
 
     name = "quartiles"
@@ -296,7 +300,7 @@ class QuartileOperation(MathOperation):
         return (float(q1), float(q2), float(q3))
 
 
-class IQROperation(MathOperation):
+class IQROperation(NumericOperation):
     """Calculate interquartile range (IQR)."""
 
     name = "iqr"
@@ -320,7 +324,7 @@ class IQROperation(MathOperation):
         return float(stats.iqr(values))
 
 
-class SkewnessOperation(MathOperation):
+class SkewnessOperation(NumericOperation):
     """Calculate skewness of a dataset."""
 
     name = "skewness"
@@ -341,10 +345,12 @@ class SkewnessOperation(MathOperation):
         if len(values) < 3:
             raise ValueError("Need at least 3 values")
 
+        if min(values) == max(values):
+            raise ValueError(f"{cls.name} is undefined for a constant sample")
         return float(stats.skew(values))
 
 
-class KurtosisOperation(MathOperation):
+class KurtosisOperation(NumericOperation):
     """Calculate kurtosis of a dataset."""
 
     name = "kurtosis"
@@ -365,10 +371,12 @@ class KurtosisOperation(MathOperation):
         if len(values) < 4:
             raise ValueError("Need at least 4 values")
 
+        if min(values) == max(values):
+            raise ValueError(f"{cls.name} is undefined for a constant sample")
         return float(stats.kurtosis(values))
 
 
-class NormalCDFOperation(MathOperation):
+class NormalCDFOperation(NumericOperation):
     """Calculate normal distribution CDF."""
 
     name = "normal_cdf"
@@ -394,7 +402,7 @@ class NormalCDFOperation(MathOperation):
         return float(stats.norm.cdf(x, mean, std))
 
 
-class NormalPDFOperation(MathOperation):
+class NormalPDFOperation(NumericOperation):
     """Calculate normal distribution PDF."""
 
     name = "normal_pdf"
@@ -420,7 +428,7 @@ class NormalPDFOperation(MathOperation):
         return float(stats.norm.pdf(x, mean, std))
 
 
-class TTestOperation(MathOperation):
+class TTestOperation(NumericOperation):
     """Perform one-sample t-test."""
 
     name = "ttest"
@@ -442,11 +450,13 @@ class TTestOperation(MathOperation):
         if len(values) < 2:
             raise ValueError("Need at least 2 sample values")
 
+        if min(values) == max(values):
+            raise ValueError(f"{cls.name} is undefined for a constant sample")
         t_stat, p_value = stats.ttest_1samp(values, mu)
         return (float(t_stat), float(p_value))
 
 
-class LinearRegressionOperation(MathOperation):
+class LinearRegressionOperation(NumericOperation):
     """Calculate linear regression (y = mx + b)."""
 
     name = "linear_regression"
@@ -465,6 +475,7 @@ class LinearRegressionOperation(MathOperation):
         Returns:
             Tuple of (slope, intercept, r_value, p_value, std_err)
         """
+        n = require_integer(n, "Number of pairs")
         if len(values) != 2 * n:
             raise ValueError(f"Expected {2*n} values")
         if n < 2:

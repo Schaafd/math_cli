@@ -7,10 +7,11 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any, Dict, List
 
+from cli.workspace_style import TIDE
 from utils.serialization import atomic_write_json, load_json
 
 
-DEFAULT_THEME_NAME = "dark-plus"
+DEFAULT_THEME_NAME = "tide"
 
 
 DEFAULT_TUI_CONFIG: Dict[str, Any] = {
@@ -48,6 +49,7 @@ DEFAULT_TUI_CONFIG: Dict[str, Any] = {
         "clear_input": "escape c",
     },
     "themes": {
+        "tide": TIDE,
         "dark-plus": {
             "description": "VS Code Dark+ inspired neutral dark theme.",
             "background": "#1e1e1e",
@@ -352,6 +354,7 @@ class TUIConfig:
     """Load and write the user-editable full-screen TUI config."""
 
     def __init__(self, config_file: Path | None = None) -> None:
+        self.warning = ""
         self.config_file = config_file or self.default_config_file()
         self.config_file.parent.mkdir(parents=True, exist_ok=True)
         if not self.config_file.exists():
@@ -367,6 +370,8 @@ class TUIConfig:
         return base_dir / "math_cli" / "tui.json"
 
     def save(self, config: Dict[str, Any] | None = None) -> bool:
+        if self.warning:
+            raise ValueError(self.warning)
         data = config if config is not None else self.config
         atomic_write_json(self.config_file, data)
         return True
@@ -374,11 +379,11 @@ class TUIConfig:
     def get(self, key: str, default: Any = None) -> Any:
         return self.config.get(key, default)
 
-    def theme(self) -> Dict[str, str]:
-        theme_name = str(self.config.get("theme", DEFAULT_THEME_NAME))
+    def theme(self, name: str | None = None) -> Dict[str, str]:
+        theme_name = name or str(self.config.get("theme", DEFAULT_THEME_NAME))
         themes = self.config.get("themes", {})
         theme = themes.get(theme_name) or themes.get(DEFAULT_THEME_NAME) or DEFAULT_TUI_CONFIG["themes"][DEFAULT_THEME_NAME]
-        return self._merge_theme(DEFAULT_TUI_CONFIG["themes"][DEFAULT_THEME_NAME], theme)
+        return self._merge_theme(DEFAULT_TUI_CONFIG["themes"]["dark-plus"], theme)
 
     def keybinding(self, action: str) -> str:
         configured = self.config.get("keybindings", {})
@@ -395,12 +400,48 @@ class TUIConfig:
         return valid_commands or list(DEFAULT_TUI_CONFIG["quick_commands"])
 
     def _load(self) -> Dict[str, Any]:
-        user_config = load_json(self.config_file)
+        try:
+            user_config = load_json(self.config_file)
+            self._validate(user_config)
+        except (ValueError, TypeError, OSError, KeyError) as exc:
+            self.warning = f"Check {self.config_file.name}: {exc}. Using defaults."
+            return deepcopy(DEFAULT_TUI_CONFIG)
         migrated = self._migrate_config(user_config)
         config = self._merge_config(DEFAULT_TUI_CONFIG, migrated)
         if migrated != user_config:
             self.save(config)
         return config
+
+    @staticmethod
+    def _validate(config: Any) -> None:
+        """Reject malformed settings before migrating or writing any files."""
+        from prompt_toolkit.key_binding import KeyBindings
+        from prompt_toolkit.styles import parse_color
+
+        if not isinstance(config, dict):
+            raise ValueError("Expected a settings object")
+        for key, value in config.items():
+            default = DEFAULT_TUI_CONFIG.get(key)
+            if default is None:
+                continue
+            if type(value) is not type(default):
+                raise ValueError(f"Invalid type for {key}")
+            if type(value) is int and not 1 <= value <= 100_000:
+                raise ValueError(f"Invalid size for {key}")
+            if isinstance(value, list) and not all(isinstance(item, str) for item in value):
+                raise ValueError(f"Expected text items in {key}")
+        for theme in config.get("themes", {}).values():
+            if not isinstance(theme, dict):
+                raise ValueError("Invalid theme")
+            for name, color in theme.items():
+                if not isinstance(color, str):
+                    raise ValueError(f"Invalid value for {name}")
+                if name != "description":
+                    parse_color(color)
+        for keys in config.get("keybindings", {}).values():
+            if not isinstance(keys, str) or not keys.strip():
+                raise ValueError("Invalid shortcut")
+            KeyBindings().add(*keys.split())
 
     def _merge_config(self, defaults: Dict[str, Any], user_config: Dict[str, Any]) -> Dict[str, Any]:
         merged = deepcopy(defaults)
@@ -444,7 +485,7 @@ class TUIConfig:
             for theme_name in LEGACY_BUILT_IN_THEMES:
                 configured_themes.pop(theme_name, None)
             if config.get("theme") in LEGACY_BUILT_IN_THEMES:
-                config["theme"] = DEFAULT_THEME_NAME
+                config["theme"] = "dark-plus"
 
         if config_version < 5:
             config.setdefault("panel_gap", DEFAULT_TUI_CONFIG["panel_gap"])

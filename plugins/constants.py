@@ -10,6 +10,7 @@ from core.base_operations import MathOperation
 class PiOperation(MathOperation):
     name = "pi"
     args = []
+    category = "constants"
     help = "Return the mathematical constant π (pi)"
 
     @classmethod
@@ -19,6 +20,7 @@ class PiOperation(MathOperation):
 class EulerOperation(MathOperation):
     name = "e"
     args = []
+    category = "constants"
     help = "Return Euler's number (e)"
 
     @classmethod
@@ -28,6 +30,7 @@ class EulerOperation(MathOperation):
 class TauOperation(MathOperation):
     name = "tau"
     args = []
+    category = "constants"
     help = "Return the mathematical constant τ (tau = 2π)"
 
     @classmethod
@@ -37,6 +40,7 @@ class TauOperation(MathOperation):
 class GoldenRatioOperation(MathOperation):
     name = "golden_ratio"
     args = []
+    category = "constants"
     help = "Return the golden ratio φ (phi) ≈ 1.618"
 
     @classmethod
@@ -46,6 +50,7 @@ class GoldenRatioOperation(MathOperation):
 class NaturalLogOf2Operation(MathOperation):
     name = "ln2"
     args = []
+    category = "constants"
     help = "Return the natural logarithm of 2"
 
     @classmethod
@@ -55,6 +60,7 @@ class NaturalLogOf2Operation(MathOperation):
 class NaturalLogOf10Operation(MathOperation):
     name = "ln10"
     args = []
+    category = "constants"
     help = "Return the natural logarithm of 10"
 
     @classmethod
@@ -64,6 +70,7 @@ class NaturalLogOf10Operation(MathOperation):
 class SquareRootOf2Operation(MathOperation):
     name = "sqrt2"
     args = []
+    category = "constants"
     help = "Return the square root of 2"
 
     @classmethod
@@ -73,6 +80,7 @@ class SquareRootOf2Operation(MathOperation):
 class SquareRootOf3Operation(MathOperation):
     name = "sqrt3"
     args = []
+    category = "constants"
     help = "Return the square root of 3"
 
     @classmethod
@@ -82,6 +90,7 @@ class SquareRootOf3Operation(MathOperation):
 class EulerMascheroniConstantOperation(MathOperation):
     name = "euler_gamma"
     args = []
+    category = "constants"
     help = "Return the Euler-Mascheroni constant γ ≈ 0.5772"
 
     @classmethod
@@ -92,6 +101,7 @@ class EulerMascheroniConstantOperation(MathOperation):
 class PlanckConstantOperation(MathOperation):
     name = "planck"
     args = []
+    category = "constants"
     help = "Return Planck's constant in J⋅s"
 
     @classmethod
@@ -101,6 +111,7 @@ class PlanckConstantOperation(MathOperation):
 class SpeedOfLightOperation(MathOperation):
     name = "speed_of_light"
     args = []
+    category = "constants"
     help = "Return the speed of light in vacuum (m/s)"
 
     @classmethod
@@ -110,6 +121,7 @@ class SpeedOfLightOperation(MathOperation):
 class GravitationalConstantOperation(MathOperation):
     name = "gravitational_constant"
     args = []
+    category = "constants"
     help = "Return the gravitational constant G (m³/kg⋅s²)"
 
     @classmethod
@@ -119,6 +131,7 @@ class GravitationalConstantOperation(MathOperation):
 class AvogadroNumberOperation(MathOperation):
     name = "avogadro"
     args = []
+    category = "constants"
     help = "Return Avogadro's number (mol⁻¹)"
 
     @classmethod
@@ -128,6 +141,7 @@ class AvogadroNumberOperation(MathOperation):
 class BoltzmannConstantOperation(MathOperation):
     name = "boltzmann"
     args = []
+    category = "constants"
     help = "Return Boltzmann constant (J/K)"
 
     @classmethod
@@ -137,6 +151,7 @@ class BoltzmannConstantOperation(MathOperation):
 class ElementaryChargeOperation(MathOperation):
     name = "elementary_charge"
     args = []
+    category = "constants"
     help = "Return elementary charge (C)"
 
     @classmethod
@@ -146,6 +161,7 @@ class ElementaryChargeOperation(MathOperation):
 class ElectronMassOperation(MathOperation):
     name = "electron_mass"
     args = []
+    category = "constants"
     help = "Return electron rest mass (kg)"
 
     @classmethod
@@ -155,6 +171,7 @@ class ElectronMassOperation(MathOperation):
 class ProtonMassOperation(MathOperation):
     name = "proton_mass"
     args = []
+    category = "constants"
     help = "Return proton rest mass (kg)"
 
     @classmethod
@@ -164,6 +181,7 @@ class ProtonMassOperation(MathOperation):
 class NeutronMassOperation(MathOperation):
     name = "neutron_mass"
     args = []
+    category = "constants"
     help = "Return neutron rest mass (kg)"
 
     @classmethod

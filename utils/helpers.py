@@ -1,139 +1,112 @@
-def format_plugin_list(operations_metadata):
-    """Format the list of available operations for display, organized by category."""
-    operations_metadata = {
-        name: metadata
-        for name, metadata in operations_metadata.items()
-        if not name.startswith("_")
-    }
+"""Plain-text help for shell use, including narrow and redirected terminals."""
 
-    if not operations_metadata:
-        return "No operations available."
+import shutil
+import textwrap
 
-    # Define category display order and friendly names
-    category_info = {
-        'arithmetic': ('Basic Arithmetic', 1),
-        'trigonometry': ('Trigonometry', 2),
-        'algebra': ('Algebra', 3),
-        'calculus': ('Calculus', 4),
-        'statistics': ('Statistics', 5),
-        'matrix': ('Matrix Operations', 6),
-        'complex': ('Complex Numbers', 7),
-        'number_theory': ('Number Theory & Combinatorics', 8),
-        'geometry': ('Geometry', 9),
-        'data_analysis': ('Data Analysis', 10),
-        'data_transform': ('Data Transformation', 11),
-        'conversion': ('Unit Conversions', 12),
-        'constants': ('Mathematical & Physical Constants', 13),
-        'general': ('Other Operations', 99),
-    }
+from cli.command_parser import CATEGORY_NAMES, format_operation_usage, search_operations
 
-    # Group operations by category
-    categorized = {}
-    for name, metadata in operations_metadata.items():
-        category = metadata.get('category', 'general')
 
-        # Auto-categorize if still in 'general'
-        if category == 'general':
-            category = _auto_categorize(name)
+def format_quick_start(prog: str) -> str:
+    width = max(26, min(90, shutil.get_terminal_size().columns))
+    lines = ["Math CLI   ·   Terminal calculator", ""]
+    for command in ("<operation> [arguments...]", "'<expression>'", "-i"):
+        label = "Usage: " if command[0] == "<" else "       "
+        lines.append(
+            textwrap.fill(f"{label}{prog} [options] {command}", width, subsequent_indent="       ")
+        )
+    lines.extend(["", "Try a calculation"])
+    examples = [("add 2 3", "5"), ("'sqrt(16) + 2^3'", "12"), ("'add 7 2 | multiply 4'", "36")]
+    for expression, answer in examples:
+        command = f"  {prog} {expression}"
+        row = f"{command:<{min(width - 5, 38)}} → {answer}"
+        lines.append(textwrap.fill(row, width, subsequent_indent="    "))
 
-        if category not in categorized:
-            categorized[category] = []
-        categorized[category].append((name, metadata))
+    def option(flag: str, description: str):
+        if width >= 56:
+            lines.append(
+                textwrap.fill(f"  {flag:<24} {description}", width, subsequent_indent=" " * 27)
+            )
+        else:
+            lines.extend(
+                [
+                    f"  {flag}",
+                    textwrap.fill(
+                        description, width, initial_indent="    ", subsequent_indent="    "
+                    ),
+                ]
+            )
 
-    # Sort categories by priority, then alphabetically
-    sorted_categories = sorted(
-        categorized.keys(),
-        key=lambda c: (category_info.get(c, (c, 50))[1], c)
+    lines.extend(["", "Explore"])
+    option("-i, --interactive", "Open the calculator (--tui, --full-screen-tui)")
+    option("--classic-interactive", "Start a line-by-line session")
+    option("--list-plugins [query]", "Find operations by name or topic")
+    option("<operation> --help", f"See arguments, e.g. {prog} log --help")
+    lines.extend(["", "Options"])
+    option("--plain", "Print just the result for a pipeline")
+    option("--version", "Show the installed version")
+    option("--plugin-dir PATH", "Load trusted plugins from a directory")
+    option("--theme NAME", "Try a palette, e.g. " + prog + " -i --theme tide")
+    lines.append(
+        textwrap.fill(
+            "--no-color  --no-animations  --screen-reader  --high-contrast",
+            width,
+            initial_indent="  ",
+            subsequent_indent="  ",
+            break_on_hyphens=False,
+        )
     )
+    return "\n".join(lines)
 
-    # Build output
-    output = []
-    output.append("=" * 80)
-    output.append("MATH CLI - AVAILABLE OPERATIONS")
-    output.append("=" * 80)
-    output.append("")
-    output.append(f"Total: {len(operations_metadata)} operations across {len(categorized)} categories")
-    output.append("Use --help with any operation for detailed information")
-    output.append("")
 
-    for category in sorted_categories:
-        if category not in categorized:
+def format_operation_help(prog: str, name: str, info: dict) -> str:
+    import shlex
+    from cli.examples import example_for
+
+    example = example_for(name, info)
+    sample = (
+        f"\n\n  {prog} {shlex.join(shlex.split(example))}" if example and example != name else ""
+    )
+    return f"Usage: {prog} {format_operation_usage(name, info)}\n\n{info['help']}{sample}"
+
+
+def format_plugin_list(operations_metadata, query=""):
+    """Show full signatures and descriptions, grouped by declared category."""
+    groups = {}
+    names = (
+        search_operations(operations_metadata, query)
+        if query.strip()
+        else sorted(operations_metadata)
+    )
+    for name in names:
+        info = operations_metadata[name]
+        if name.startswith("_"):
             continue
+        category = info.get("category", "general")
+        title = CATEGORY_NAMES.get(category, category.replace("_", " ").title())
+        groups.setdefault(title, []).append((name, info))
+    if not groups:
+        return f"No operations match '{query}'." if query else "No operations available."
 
-        # Get friendly category name
-        friendly_name = category_info.get(category, (category.replace('_', ' ').title(), 50))[0]
-
-        operations = sorted(categorized[category], key=lambda x: x[0])  # Sort alphabetically
-
-        output.append("-" * 80)
-        output.append(f"{friendly_name} ({len(operations)} operations)")
-        output.append("-" * 80)
-
-        for name, metadata in operations:
-            # Format arguments
-            if metadata['args']:
-                args_display = ' '.join(f'<{arg}>' for arg in metadata['args'])
-                if metadata.get('variadic', False):
-                    args_display += ' ...'
-            else:
-                args_display = ''
-
-            # Create operation line
-            op_line = f"  {name}"
-            if args_display:
-                op_line += f" {args_display}"
-
-            output.append(op_line)
-
-            # Add description with indentation
-            help_text = metadata['help']
-            if len(help_text) > 70:
-                # Wrap long descriptions
-                help_text = help_text[:67] + "..."
-            output.append(f"      {help_text}")
-
-        output.append("")
-
-    output.append("=" * 80)
-    output.append("For more information:")
-    output.append("  • Interactive mode: math_cli --interactive")
-    output.append("  • Operation help: math_cli <operation> --help")
-    output.append("  • Documentation: See README.md")
-    output.append("=" * 80)
-
-    return "\n".join(output)
-
-
-def _auto_categorize(operation_name):
-    """Automatically categorize an operation based on its name."""
-    name_lower = operation_name.lower()
-
-    # Arithmetic
-    if any(x in name_lower for x in ['add', 'subtract', 'multiply', 'divide', 'power', 'sqrt', 'abs', 'negate', 'reciprocal']):
-        return 'arithmetic'
-
-    # Trigonometry
-    if any(x in name_lower for x in ['sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'atan2']):
-        return 'trigonometry'
-
-    # Algebra
-    if any(x in name_lower for x in ['root', 'log', 'ln', 'exp', 'floor', 'ceil', 'round', 'mod', 'gcd', 'lcm']):
-        return 'algebra'
-
-    # Geometry
-    if any(x in name_lower for x in ['area_', 'volume_', 'circumference', 'perimeter', 'distance', 'hypotenuse']):
-        return 'geometry'
-
-    # Conversion
-    if '_to_' in name_lower or any(x in name_lower for x in ['celsius', 'fahrenheit', 'kelvin', 'meters', 'feet', 'miles', 'pounds', 'kilograms']):
-        return 'conversion'
-
-    # Constants
-    if any(x in name_lower for x in ['pi', 'euler', 'golden_ratio', 'speed_of_light', 'gravity', 'planck', 'avogadro', 'boltzmann', 'gas_constant']):
-        return 'constants'
-
-    # Statistics (if not already categorized by plugin)
-    if any(x in name_lower for x in ['mean', 'median', 'mode', 'stdev', 'variance', 'max', 'min']):
-        return 'statistics'
-
-    return 'general'
+    width = max(25, min(100, shutil.get_terminal_size().columns))
+    count = sum(len(items) for items in groups.values())
+    lines = [
+        "MATH CLI - AVAILABLE OPERATIONS",
+        f"Total: {count} operation{'s' if count != 1 else ''} across "
+        f"{len(groups)} {'category' if len(groups) == 1 else 'categories'}",
+        "Use math <operation> --help for details.",
+    ]
+    for title in sorted(groups, key=lambda title: (title != "Basic Arithmetic", title)):
+        lines.extend(["", f"{title} ({len(groups[title])})"])
+        for name, info in groups[title]:
+            lines.append(
+                textwrap.fill(
+                    format_operation_usage(name, info),
+                    width,
+                    initial_indent="  ",
+                    subsequent_indent="    ",
+                )
+            )
+            lines.append(
+                textwrap.fill(info["help"], width, initial_indent="    ", subsequent_indent="    ")
+            )
+    return "\n".join(lines)

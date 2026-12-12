@@ -6,10 +6,13 @@ GCD, LCM, modulo, and exponential functions.
 """
 
 import math
-from core.base_operations import MathOperation
+from core.base_operations import NumericOperation
+from core.numbers import require_integer
 
-class CeilingOperation(MathOperation):
+
+class CeilingOperation(NumericOperation):
     name = "ceil"
+    category = "algebra"
     args = ["x"]
     help = "Return the ceiling of x (smallest integer >= x)"
 
@@ -17,8 +20,10 @@ class CeilingOperation(MathOperation):
     def execute(cls, x):
         return math.ceil(x)
 
-class FloorOperation(MathOperation):
+
+class FloorOperation(NumericOperation):
     name = "floor"
+    category = "algebra"
     args = ["x"]
     help = "Return the floor of x (largest integer <= x)"
 
@@ -26,43 +31,47 @@ class FloorOperation(MathOperation):
     def execute(cls, x):
         return math.floor(x)
 
-class RoundOperation(MathOperation):
+
+class RoundOperation(NumericOperation):
     name = "round"
-    args = ["x", "digits"]
+    category = "algebra"
+    args = ["x", "?digits"]
     help = "Round x to the given number of decimal places"
 
     @classmethod
     def execute(cls, x, digits=0):
-        return round(x, int(digits))
+        return round(x, require_integer(digits, "Decimal places"))
 
-class GreatestCommonDivisorOperation(MathOperation):
+
+class GreatestCommonDivisorOperation(NumericOperation):
     name = "gcd"
-    args = ["a", "b"]
-    help = "Calculate the greatest common divisor of two integers"
+    category = "algebra"
+    args = ["*numbers"]
+    help = "Calculate the greatest common divisor of integers"
 
     @classmethod
-    def execute(cls, a, b):
-        try:
-            a, b = int(a), int(b)
-        except (ValueError, TypeError):
-            raise ValueError("GCD requires integer inputs")
-        return math.gcd(a, b)
+    def execute(cls, *numbers):
+        if not numbers:
+            raise ValueError("Need at least one number")
+        return math.gcd(*(require_integer(n, cls.name) for n in numbers))
 
-class LeastCommonMultipleOperation(MathOperation):
+
+class LeastCommonMultipleOperation(NumericOperation):
     name = "lcm"
-    args = ["a", "b"]
-    help = "Calculate the least common multiple of two integers"
+    category = "algebra"
+    args = ["*numbers"]
+    help = "Calculate the least common multiple of integers"
 
     @classmethod
-    def execute(cls, a, b):
-        try:
-            a, b = int(a), int(b)
-        except (ValueError, TypeError):
-            raise ValueError("LCM requires integer inputs")
-        return abs(a * b) // math.gcd(a, b) if a != 0 and b != 0 else 0
+    def execute(cls, *numbers):
+        if not numbers:
+            raise ValueError("Need at least one number")
+        return math.lcm(*(require_integer(n, cls.name) for n in numbers))
 
-class ModuloOperation(MathOperation):
+
+class ModuloOperation(NumericOperation):
     name = "mod"
+    category = "algebra"
     args = ["a", "b"]
     help = "Calculate a modulo b (remainder of a divided by b)"
 
@@ -72,8 +81,10 @@ class ModuloOperation(MathOperation):
             raise ValueError("Cannot calculate modulo with zero divisor")
         return a % b
 
-class ExponentialOperation(MathOperation):
+
+class ExponentialOperation(NumericOperation):
     name = "exp"
+    category = "algebra"
     args = ["x"]
     help = "Calculate e raised to the power of x"
 
@@ -81,8 +92,10 @@ class ExponentialOperation(MathOperation):
     def execute(cls, x):
         return math.exp(x)
 
-class RemainderOperation(MathOperation):
+
+class RemainderOperation(NumericOperation):
     name = "remainder"
+    category = "algebra"
     args = ["a", "b"]
     help = "Calculate the IEEE remainder of a divided by b"
 
@@ -92,8 +105,10 @@ class RemainderOperation(MathOperation):
             raise ValueError("Cannot calculate remainder with zero divisor")
         return math.remainder(a, b)
 
-class TruncateOperation(MathOperation):
+
+class TruncateOperation(NumericOperation):
     name = "trunc"
+    category = "algebra"
     args = ["x"]
     help = "Truncate x to an integer (remove fractional part)"
 

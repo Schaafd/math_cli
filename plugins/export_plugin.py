@@ -3,6 +3,8 @@
 from core.base_operations import MathOperation
 from utils.exporters import get_session_manager
 from pathlib import Path
+from core.workspace import restore, snapshot
+from utils.serialization import load_json
 
 
 class ExportSessionOperation(MathOperation):
@@ -14,7 +16,7 @@ class ExportSessionOperation(MathOperation):
     category = "integration"
 
     @classmethod
-    def execute(cls, filepath: str, format: str = "json") -> str:
+    def execute(cls, filepath: str, format: str = "json", *, session=None) -> str:
         """Export current session.
 
         Args:
@@ -24,10 +26,11 @@ class ExportSessionOperation(MathOperation):
         Returns:
             Confirmation message
         """
+        filepath = str(Path(filepath).expanduser())
         manager = get_session_manager()
 
         # Get current session data
-        session_data = manager.get_session_data()
+        session_data = manager.get_session_data(session)
 
         # Export to file
         manager.export_session(session_data, filepath, format)
@@ -48,7 +51,7 @@ class ImportSessionOperation(MathOperation):
     category = "integration"
 
     @classmethod
-    def execute(cls, filepath: str) -> str:
+    def execute(cls, filepath: str, *, session=None) -> str:
         """Import session from file.
 
         Args:
@@ -57,17 +60,18 @@ class ImportSessionOperation(MathOperation):
         Returns:
             Confirmation message
         """
+        filepath = str(Path(filepath).expanduser())
         manager = get_session_manager()
 
         # Import session data
         session_data = manager.import_session(filepath)
 
         # Restore session
-        manager.restore_session(session_data)
+        manager.restore_session(session_data, session)
 
         # Count restored items
-        var_count = len(session_data.get('variables', {}))
-        func_count = len(session_data.get('functions', {}))
+        var_count = len(session_data.get("variables", {}))
+        func_count = len(session_data.get("functions", {}))
 
         return f"✓ Session imported: {var_count} variables, {func_count} functions"
 
@@ -90,6 +94,7 @@ class ExportVariablesOperation(MathOperation):
         Returns:
             Confirmation message
         """
+        filepath = str(Path(filepath).expanduser())
         from core.variables import get_variable_store
         from utils.exporters import JSONExporter
 
@@ -120,15 +125,9 @@ class ImportVariablesOperation(MathOperation):
         Returns:
             Confirmation message
         """
-        import json
-        from core.variables import get_variable_store
-
-        with open(filepath, 'r') as f:
-            variables = json.load(f)
-
-        var_store = get_variable_store()
-        for name, value in variables.items():
-            var_store.set(name, value)
+        filepath = str(Path(filepath).expanduser())
+        variables = load_json(Path(filepath))
+        restore({"variables": variables})
 
         return f"✓ Imported {len(variables)} variables from {filepath}"
 
@@ -151,26 +150,14 @@ class ExportFunctionsOperation(MathOperation):
         Returns:
             Confirmation message
         """
-        from core.user_functions import get_function_registry
+        filepath = str(Path(filepath).expanduser())
         from utils.exporters import JSONExporter
 
-        func_registry = get_function_registry()
-        functions = func_registry.list_all()
-
-        # Convert to serializable format
-        func_data = {
-            name: {
-                'parameters': func.parameters,
-                'body': func.body,
-                'description': func.description
-            }
-            for name, func in functions.items()
-        }
-
+        func_data = snapshot()["functions"]
         exporter = JSONExporter()
         exporter.export(func_data, filepath)
 
-        return f"✓ Exported {len(functions)} functions to {filepath}"
+        return f"✓ Exported {len(func_data)} functions to {filepath}"
 
 
 class ImportFunctionsOperation(MathOperation):
@@ -191,19 +178,8 @@ class ImportFunctionsOperation(MathOperation):
         Returns:
             Confirmation message
         """
-        import json
-        from core.user_functions import get_function_registry
-
-        with open(filepath, 'r') as f:
-            func_data = json.load(f)
-
-        func_registry = get_function_registry()
-        for name, func_info in func_data.items():
-            func_registry.define(
-                name,
-                func_info.get('parameters', []),
-                func_info.get('body', ''),
-                func_info.get('description')
-            )
+        filepath = str(Path(filepath).expanduser())
+        func_data = load_json(Path(filepath))
+        restore({"functions": func_data})
 
         return f"✓ Imported {len(func_data)} functions from {filepath}"

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from utils.serialization import atomic_text_file
 from typing import Union, Dict, List, Any, Optional
 from rich.console import Console
 from rich.table import Table
@@ -48,7 +49,6 @@ class DataManager:
             # Store dataset if name provided
             if name:
                 self.loaded_datasets[name] = df
-                console.print(f"[green]✓[/green] Loaded CSV '{filepath}' as '{name}'")
 
             return df
         except FileNotFoundError:
@@ -76,7 +76,6 @@ class DataManager:
             # Store dataset if name provided
             if name:
                 self.loaded_datasets[name] = df
-                console.print(f"[green]✓[/green] Loaded JSON '{filepath}' as '{name}'")
 
             return df
         except FileNotFoundError:
@@ -103,8 +102,8 @@ class DataManager:
             # Set defaults
             kwargs.setdefault('index', False)
 
-            data.to_csv(filepath, **kwargs)
-            console.print(f"[green]✓[/green] Saved data to '{filepath}'")
+            with atomic_text_file(Path(filepath).expanduser()) as handle:
+                data.to_csv(handle, **kwargs)
         except Exception as e:
             raise ValueError(f"Error saving CSV: {e}")
 
@@ -124,13 +123,14 @@ class DataManager:
                 # Set defaults for DataFrame
                 kwargs.setdefault('orient', 'records')
                 kwargs.setdefault('indent', 2)
-                data.to_json(filepath, **kwargs)
+                kwargs.setdefault("double_precision", 15)
+                with atomic_text_file(Path(filepath).expanduser()) as handle:
+                    data.to_json(handle, **kwargs)
             else:
                 # Handle dict/list
-                with open(filepath, 'w') as f:
+                with atomic_text_file(Path(filepath).expanduser()) as f:
                     json.dump(data, f, indent=kwargs.get('indent', 2))
 
-            console.print(f"[green]✓[/green] Saved data to '{filepath}'")
         except Exception as e:
             raise ValueError(f"Error saving JSON: {e}")
 

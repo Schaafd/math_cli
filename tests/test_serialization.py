@@ -94,3 +94,14 @@ def test_unknown_result_type_degrades_to_stable_display_text(tmp_path):
 
     assert load_json(target) == {"result": "custom result"}
     json.loads(target.read_text())
+
+
+def test_numpy_extended_precision_scalar_and_array_roundtrip(tmp_path):
+    import numpy as np
+    from utils.serialization import atomic_write_json, load_json
+    path = tmp_path / "precise.json"
+    value = np.longdouble("1.1234567890123456789")
+    atomic_write_json(path, [value, np.array([value])])
+    actual, vector = load_json(path)
+    assert actual == value and vector[0] == value
+    assert actual.dtype == vector.dtype == value.dtype

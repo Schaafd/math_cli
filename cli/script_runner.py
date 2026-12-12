@@ -1,225 +1,98 @@
-"""Script file runner for Math CLI.
+"""Execute .mathcli files with the same grammar as interactive input."""
 
-Executes .mathcli script files containing sequences of commands.
-"""
+from __future__ import annotations
 
-import os
+from contextvars import ContextVar
+import shlex
+from typing import Callable
 from pathlib import Path
-from typing import List, Optional, Tuple
+
+from cli.command_engine import MathCommandEngine
 from core.plugin_manager import PluginManager
 from core.variables import get_variable_store
 
 
+_running_files: ContextVar[tuple[Path, ...]] = ContextVar("running_files", default=())
+
+
 class ScriptRunner:
-    """Runs Math CLI script files."""
-
-    def __init__(self, plugin_manager: Optional[PluginManager] = None):
-        """Initialize the script runner.
-
-        Args:
-            plugin_manager: PluginManager instance to use (creates new if None)
-        """
+    def __init__(
+        self, plugin_manager: PluginManager | None = None, *, log: Callable[[str], None] = print
+    ):
+        self.log = log
+        self.last_value = None
         self.plugin_manager = plugin_manager or PluginManager()
         if plugin_manager is None:
             self.plugin_manager.discover_plugins()
+        self.engine = MathCommandEngine(
+            self.plugin_manager, self.plugin_manager.get_operations_metadata(), record_history=False
+        )
 
-    def parse_line(self, line: str) -> Optional[Tuple[str, List[str]]]:
-        """Parse a script line into operation and arguments.
-
-        Args:
-            line: Line to parse
-
-        Returns:
-            Tuple of (operation_name, args) or None if line should be skipped
-        """
-        # Remove leading/trailing whitespace
-        line = line.strip()
-
-        # Skip empty lines
-        if not line:
+    @staticmethod
+    def parse_line(line: str) -> tuple[str, list[str]] | None:
+        """Return unquoted command arguments for clients that inspect scripts."""
+        if not line.strip() or line.lstrip().startswith("#"):
             return None
+        op, *args = shlex.split(line)
+        return op, args
 
-        # Skip comments
-        if line.startswith('#'):
+    def execute_line(self, line: str, line_number: int) -> str | None:
+        if not line.strip() or line.lstrip().startswith("#"):
             return None
-
-        # Split into tokens (simple whitespace splitting for now)
-        tokens = line.split()
-        if not tokens:
-            return None
-
-        operation = tokens[0]
-        args = tokens[1:] if len(tokens) > 1 else []
-
-        return operation, args
-
-    def execute_line(self, line: str, line_number: int) -> Optional[str]:
-        """Execute a single script line.
-
-        Args:
-            line: Line to execute
-            line_number: Line number (for error reporting)
-
-        Returns:
-            Result string or None if line was skipped
-
-        Raises:
-            Exception: If execution fails
-        """
-        parsed = self.parse_line(line)
-        if parsed is None:
-            return None
-
-        operation, args = parsed
-
         try:
-            result = self.plugin_manager.execute_operation(operation, *args)
-            return str(result) if result is not None else None
-        except Exception as e:
-            raise RuntimeError(f"Error on line {line_number}: {line}\n  {type(e).__name__}: {e}")
+            self.last_value = self.engine.execute(line).result
+            return str(self.last_value)
+        except Exception as exc:
+            raise RuntimeError(f"Error on line {line_number}: {line.strip()}\n  {exc}") from exc
 
     def run_script(self, script_path: str, verbose: bool = False) -> dict:
-        """Run a script file.
-
-        Args:
-            script_path: Path to the .mathcli script file
-            verbose: If True, print each line and result
-
-        Returns:
-            Dictionary with execution results:
-            {
-                'success': bool,
-                'lines_executed': int,
-                'outputs': List[str],
-                'error': Optional[str]
-            }
-        """
-        # Validate file exists
-        path = Path(script_path)
-        if not path.exists():
-            return {
-                'success': False,
-                'lines_executed': 0,
-                'outputs': [],
-                'error': f"Script file not found: {script_path}"
-            }
-
-        # Read script file
+        active = _running_files.get()
+        path = Path(script_path).expanduser()
+        if active and not path.is_absolute():
+            path = active[-1].parent / path
+        path = path.resolve()
+        if path in active:
+            return self._report([], f"Recursive script call to {path.name}")
+        if len(active) >= 16:
+            return self._report([], "Too many nested scripts")
+        if not path.is_file():
+            return self._report([], f"Script file not found: {path}")
         try:
-            with open(path, 'r') as f:
-                lines = f.readlines()
-        except IOError as e:
-            return {
-                'success': False,
-                'lines_executed': 0,
-                'outputs': [],
-                'error': f"Failed to read script: {e}"
-            }
-
-        # Execute lines
-        outputs = []
-        lines_executed = 0
-
-        # Create a new scope for the script
-        store = get_variable_store()
-        store.push_scope()
-
+            content = path.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeError) as exc:
+            return self._report([], f"Failed to read script: {exc}")
+        token = _running_files.set((*active, path))
         try:
-            for line_num, line in enumerate(lines, start=1):
-                if verbose:
-                    if line.strip() and not line.strip().startswith('#'):
-                        print(f"[{line_num}] {line.rstrip()}")
-
-                try:
-                    result = self.execute_line(line, line_num)
-                    if result is not None:
-                        outputs.append(result)
-                        lines_executed += 1
-                        if verbose:
-                            print(f"  → {result}")
-                except Exception as e:
-                    store.pop_scope()  # Clean up scope on error
-                    return {
-                        'success': False,
-                        'lines_executed': lines_executed,
-                        'outputs': outputs,
-                        'error': str(e)
-                    }
-
-            # Pop the script scope
-            store.pop_scope()
-
-            return {
-                'success': True,
-                'lines_executed': lines_executed,
-                'outputs': outputs,
-                'error': None
-            }
-
-        except Exception as e:
-            store.pop_scope()  # Clean up scope on unexpected error
-            return {
-                'success': False,
-                'lines_executed': lines_executed,
-                'outputs': outputs,
-                'error': f"Unexpected error: {e}"
-            }
+            return self.run_script_string(content, verbose)
+        finally:
+            _running_files.reset(token)
 
     def run_script_string(self, script_content: str, verbose: bool = False) -> dict:
-        """Run a script from a string (for testing).
-
-        Args:
-            script_content: Script content as string
-            verbose: If True, print each line and result
-
-        Returns:
-            Dictionary with execution results (same format as run_script)
-        """
-        lines = script_content.split('\n')
-        outputs = []
-        lines_executed = 0
-
-        # Create a new scope for the script
         store = get_variable_store()
         store.push_scope()
-
+        self.engine.last_result = None
+        self.last_value = None
+        outputs = []
         try:
-            for line_num, line in enumerate(lines, start=1):
-                if verbose:
-                    if line.strip() and not line.strip().startswith('#'):
-                        print(f"[{line_num}] {line.rstrip()}")
-
-                try:
-                    result = self.execute_line(line, line_num)
-                    if result is not None:
-                        outputs.append(result)
-                        lines_executed += 1
-                        if verbose:
-                            print(f"  → {result}")
-                except Exception as e:
-                    store.pop_scope()  # Clean up scope on error
-                    return {
-                        'success': False,
-                        'lines_executed': lines_executed,
-                        'outputs': outputs,
-                        'error': str(e)
-                    }
-
-            # Pop the script scope
+            for number, line in enumerate(script_content.splitlines(), 1):
+                if verbose and line.strip() and not line.lstrip().startswith("#"):
+                    self.log(f"[{number}] {line.strip()}")
+                result = self.execute_line(line, number)
+                if result is not None:
+                    outputs.append(result)
+                    if verbose:
+                        self.log(f"  → {result}")
+        except RuntimeError as exc:
+            return self._report(outputs, str(exc))
+        finally:
             store.pop_scope()
+        return self._report(outputs)
 
-            return {
-                'success': True,
-                'lines_executed': lines_executed,
-                'outputs': outputs,
-                'error': None
-            }
-
-        except Exception as e:
-            store.pop_scope()  # Clean up scope on unexpected error
-            return {
-                'success': False,
-                'lines_executed': lines_executed,
-                'outputs': outputs,
-                'error': f"Unexpected error: {e}"
-            }
+    @staticmethod
+    def _report(outputs: list[str], error: str | None = None) -> dict:
+        return {
+            "success": error is None,
+            "lines_executed": len(outputs),
+            "outputs": outputs,
+            "error": error,
+        }

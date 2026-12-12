@@ -4,7 +4,7 @@ import pytest
 import sys
 import os
 from io import StringIO
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from core.plugin_manager import PluginManager
 
 

@@ -11,7 +11,7 @@ def test_tui_config_creates_editable_default_file(tmp_path):
     assert config_path.exists()
     data = json.loads(config_path.read_text())
     assert data["config_version"] == 9
-    assert data["theme"] == "dark-plus"
+    assert data["theme"] == "tide"
     assert data["keybindings"]["history"] == "escape h"
     assert data["panel_gap"] == 1
     assert data["side_panel_min_width"] == 36
@@ -19,7 +19,7 @@ def test_tui_config_creates_editable_default_file(tmp_path):
     assert data["show_shortcut_hints"] is True
     assert data["focus_cycle"] == ["calculation", "top_menu", "context", "input"]
     assert data["operations_grouping"] == "category"
-    assert len(data["themes"]) == 10
+    assert len(data["themes"]) == 11
     assert data["themes"]["dark-plus"]["workspace"] == "#1e1e1e"
     assert data["themes"]["dark-plus"]["nav_selected"] == "#094771"
     assert data["themes"]["dark-plus"]["title_bg"] == data["themes"]["dark-plus"]["nav"]
@@ -149,7 +149,7 @@ def test_tui_config_migrates_v3_to_curated_theme_set(tmp_path):
     assert "ember" not in data["themes"]
     assert "paper" not in data["themes"]
     assert "custom" in data["themes"]
-    assert len([name for name in data["themes"] if name != "custom"]) == 10
+    assert len([name for name in data["themes"] if name != "custom"]) == 11
     assert config.theme()["background"] == "#1e1e1e"
 
 

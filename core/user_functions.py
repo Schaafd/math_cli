@@ -3,7 +3,7 @@
 Allows users to define custom functions that can be called like built-in operations.
 """
 
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional
 from dataclasses import dataclass
 
 
@@ -46,6 +46,13 @@ class FunctionRegistry:
 
         if not name.isidentifier():
             raise ValueError(f"Invalid function name: {name}")
+
+        if any(not isinstance(p, str) or not p.isidentifier() or p == "ans" for p in parameters):
+            raise ValueError("Function parameters must be valid variable names")
+        if len(set(parameters)) != len(parameters):
+            raise ValueError("Duplicate function parameter")
+        if not isinstance(body, str) or not body.strip():
+            raise ValueError("Function body cannot be empty")
 
         # Store function
         func = UserFunction(

@@ -5,7 +5,16 @@ Provides operations for managing variables in scripts and interactive sessions.
 
 from core.base_operations import MathOperation
 from core.variables import get_variable_store
+from core.arguments import QuotedText, coerce_argument_value
 from typing import Any
+
+
+def _variable_value(value):
+    if isinstance(value, QuotedText):
+        return value.value
+    if isinstance(value, str) and value.lower() in ("yes", "no"):
+        return value.lower() == "yes"
+    return coerce_argument_value(value)
 
 
 class SetVariableOperation(MathOperation):
@@ -30,25 +39,10 @@ class SetVariableOperation(MathOperation):
         store = get_variable_store()
 
         # Remove $ prefix if present
-        if name.startswith('$'):
+        if name.startswith("$"):
             name = name[1:]
 
-        # Convert string values to appropriate types
-        if isinstance(value, str):
-            # Try to convert to number
-            try:
-                # Try int first
-                if '.' not in value and 'e' not in value.lower():
-                    value = int(value)
-                else:
-                    value = float(value)
-            except ValueError:
-                # Check for boolean
-                if value.lower() in ('true', 'yes'):
-                    value = True
-                elif value.lower() in ('false', 'no'):
-                    value = False
-                # Otherwise keep as string
+        value = _variable_value(value)
 
         # Store the value
         store.set(name, value)
@@ -63,39 +57,17 @@ class PersistVariableOperation(MathOperation):
     """Set a persistent variable (saved across sessions)."""
 
     name = "persist"
-    args = ["name", "value"]
-    help = "Set persistent variable: persist pi 3.14159"
+    args = ["name", "?value"]
+    help = "Keep a value across sessions, e.g. persist rate 0.06 or persist rate"
     category = "scripting"
 
     @classmethod
-    def execute(cls, name: str, value: Any) -> str:
-        """Set a persistent variable.
-
-        Args:
-            name: Variable name (without $ prefix)
-            value: Value to store
-
-        Returns:
-            Confirmation message
-        """
+    def execute(cls, name: str, value: Any = None) -> str:
         store = get_variable_store()
-
-        # Remove $ prefix if present
-        if name.startswith('$'):
-            name = name[1:]
-
-        # Convert string values to appropriate types (same as set operation)
-        if isinstance(value, str):
-            try:
-                if '.' not in value and 'e' not in value.lower():
-                    value = int(value)
-                else:
-                    value = float(value)
-            except ValueError:
-                if value.lower() in ('true', 'yes'):
-                    value = True
-                elif value.lower() in ('false', 'no'):
-                    value = False
+        name = name.removeprefix("$")
+        if not name.isidentifier() or name.casefold() == "ans":
+            raise ValueError(f"Invalid or reserved variable name: {name}")
+        value = store.get(name) if value is None else _variable_value(value)
 
         # Store the value as persistent
         store.set(name, value, persistent=True)
@@ -182,7 +154,7 @@ class UnsetVariableOperation(MathOperation):
         store = get_variable_store()
 
         # Remove $ prefix if present
-        if name.startswith('$'):
+        if name.startswith("$"):
             name = name[1:]
 
         store.delete(name)
@@ -210,7 +182,11 @@ class ClearVariablesOperation(MathOperation):
         """
         store = get_variable_store()
 
-        include_persistent = persistent.lower() in ('true', 'yes', '1')
+        if str(persistent).lower() not in ("true", "yes", "1", "false", "no", "0"):
+            raise ValueError(
+                "Use clear_vars false for this session or true to also clear saved values"
+            )
+        include_persistent = str(persistent).lower() in ("true", "yes", "1")
         store.clear_all(include_persistent=include_persistent)
 
         if include_persistent:

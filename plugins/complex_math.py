@@ -6,10 +6,11 @@ phase calculations, and conversions.
 """
 
 import math
-from core.base_operations import MathOperation
+from core.base_operations import NumericOperation
 
-class ComplexAddOperation(MathOperation):
+class ComplexAddOperation(NumericOperation):
     name = "complex_add"
+    category = "complex"
     args = ["real1", "imag1", "real2", "imag2"]
     help = "Add two complex numbers: (real1 + imag1*i) + (real2 + imag2*i)"
 
@@ -19,8 +20,9 @@ class ComplexAddOperation(MathOperation):
         imag_result = imag1 + imag2
         return f"{real_result} + {imag_result}i" if imag_result >= 0 else f"{real_result} - {abs(imag_result)}i"
 
-class ComplexSubtractOperation(MathOperation):
+class ComplexSubtractOperation(NumericOperation):
     name = "complex_subtract"
+    category = "complex"
     args = ["real1", "imag1", "real2", "imag2"]
     help = "Subtract two complex numbers: (real1 + imag1*i) - (real2 + imag2*i)"
 
@@ -30,8 +32,9 @@ class ComplexSubtractOperation(MathOperation):
         imag_result = imag1 - imag2
         return f"{real_result} + {imag_result}i" if imag_result >= 0 else f"{real_result} - {abs(imag_result)}i"
 
-class ComplexMultiplyOperation(MathOperation):
+class ComplexMultiplyOperation(NumericOperation):
     name = "complex_multiply"
+    category = "complex"
     args = ["real1", "imag1", "real2", "imag2"]
     help = "Multiply two complex numbers: (real1 + imag1*i) * (real2 + imag2*i)"
 
@@ -42,8 +45,9 @@ class ComplexMultiplyOperation(MathOperation):
         imag_result = real1 * imag2 + imag1 * real2
         return f"{real_result} + {imag_result}i" if imag_result >= 0 else f"{real_result} - {abs(imag_result)}i"
 
-class ComplexDivideOperation(MathOperation):
+class ComplexDivideOperation(NumericOperation):
     name = "complex_divide"
+    category = "complex"
     args = ["real1", "imag1", "real2", "imag2"]
     help = "Divide two complex numbers: (real1 + imag1*i) / (real2 + imag2*i)"
 
@@ -59,17 +63,19 @@ class ComplexDivideOperation(MathOperation):
 
         return f"{real_result} + {imag_result}i" if imag_result >= 0 else f"{real_result} - {abs(imag_result)}i"
 
-class ComplexMagnitudeOperation(MathOperation):
+class ComplexMagnitudeOperation(NumericOperation):
     name = "complex_magnitude"
+    category = "complex"
     args = ["real", "imag"]
     help = "Calculate the magnitude (absolute value) of a complex number"
 
     @classmethod
     def execute(cls, real, imag):
-        return math.sqrt(real ** 2 + imag ** 2)
+        return math.hypot(real, imag)
 
-class ComplexPhaseOperation(MathOperation):
+class ComplexPhaseOperation(NumericOperation):
     name = "complex_phase"
+    category = "complex"
     args = ["real", "imag"]
     help = "Calculate the phase (argument) of a complex number in radians"
 
@@ -77,8 +83,9 @@ class ComplexPhaseOperation(MathOperation):
     def execute(cls, real, imag):
         return math.atan2(imag, real)
 
-class ComplexConjugateOperation(MathOperation):
+class ComplexConjugateOperation(NumericOperation):
     name = "complex_conjugate"
+    category = "complex"
     args = ["real", "imag"]
     help = "Calculate the complex conjugate of a complex number"
 
@@ -86,8 +93,9 @@ class ComplexConjugateOperation(MathOperation):
     def execute(cls, real, imag):
         return f"{real} + {-imag}i" if -imag >= 0 else f"{real} - {abs(-imag)}i"
 
-class PolarToRectangularOperation(MathOperation):
+class PolarToRectangularOperation(NumericOperation):
     name = "polar_to_rect"
+    category = "complex"
     args = ["magnitude", "phase"]
     help = "Convert from polar form (magnitude, phase) to rectangular form (real + imag*i)"
 
@@ -100,26 +108,28 @@ class PolarToRectangularOperation(MathOperation):
         imag = magnitude * math.sin(phase)
         return f"{real} + {imag}i" if imag >= 0 else f"{real} - {abs(imag)}i"
 
-class RectangularToPolarOperation(MathOperation):
+class RectangularToPolarOperation(NumericOperation):
     name = "rect_to_polar"
+    category = "complex"
     args = ["real", "imag"]
     help = "Convert from rectangular form (real + imag*i) to polar form (returns magnitude and phase)"
 
     @classmethod
     def execute(cls, real, imag):
-        magnitude = math.sqrt(real ** 2 + imag ** 2)
+        magnitude = math.hypot(real, imag)
         phase = math.atan2(imag, real)
         return f"Magnitude: {magnitude}, Phase: {phase} radians"
 
-class ComplexPowerOperation(MathOperation):
+class ComplexPowerOperation(NumericOperation):
     name = "complex_power"
+    category = "complex"
     args = ["real", "imag", "exponent"]
     help = "Raise a complex number to a real power using De Moivre's theorem"
 
     @classmethod
     def execute(cls, real, imag, exponent):
         # Convert to polar form
-        magnitude = math.sqrt(real ** 2 + imag ** 2)
+        magnitude = math.hypot(real, imag)
         phase = math.atan2(imag, real)
 
         # Apply De Moivre's theorem: (r*e^(iθ))^n = r^n * e^(inθ)
@@ -132,8 +142,9 @@ class ComplexPowerOperation(MathOperation):
 
         return f"{result_real} + {result_imag}i" if result_imag >= 0 else f"{result_real} - {abs(result_imag)}i"
 
-class ComplexExponentialOperation(MathOperation):
+class ComplexExponentialOperation(NumericOperation):
     name = "complex_exp"
+    category = "complex"
     args = ["real", "imag"]
     help = "Calculate e^(real + imag*i) using Euler's formula"
 
@@ -146,8 +157,9 @@ class ComplexExponentialOperation(MathOperation):
 
         return f"{result_real} + {result_imag}i" if result_imag >= 0 else f"{result_real} - {abs(result_imag)}i"
 
-class ComplexLogarithmOperation(MathOperation):
+class ComplexLogarithmOperation(NumericOperation):
     name = "complex_log"
+    category = "complex"
     args = ["real", "imag"]
     help = "Calculate the natural logarithm of a complex number"
 
@@ -156,7 +168,7 @@ class ComplexLogarithmOperation(MathOperation):
         if real == 0 and imag == 0:
             raise ValueError("Cannot calculate logarithm of zero")
 
-        magnitude = math.sqrt(real ** 2 + imag ** 2)
+        magnitude = math.hypot(real, imag)
         phase = math.atan2(imag, real)
 
         log_real = math.log(magnitude)

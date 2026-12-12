@@ -43,9 +43,9 @@ def test_tui_builds_layout_keybindings_and_style(tui):
     assert tui.side_panel.window.right_margins == []
     assert tui.operations_window.right_margins == []
     assert type(tui._with_scrollbar(tui.output, tui.output.window, "transcript")).__name__ == "VSplit"
-    assert "| Theme:" in tui.output.text
-    assert "| Try:" in tui.output.text
-    assert "| Slash:" in tui.output.text
+    assert "Try a calculation" in tui.output.text
+    assert "mean 2 4 6" in tui.output.text
+    assert "/help" in tui.output.text
 
     tui.set_view("settings")
     assert type(tui._build_header()).__name__ == "Label"
@@ -178,7 +178,7 @@ def test_tui_views_and_side_panel_text(tui):
     assert tui.view == "settings"
     assert tui.settings_section == "themes"
     assert "Themes" in tui._side_panel_text()
-    assert len(tui._menu_theme_names()) == 10
+    assert len(tui._menu_theme_names()) == 11
     assert "tokyo-night" in tui._menu_theme_names()
 
     tui.set_settings_section("layout")
@@ -188,7 +188,8 @@ def test_tui_views_and_side_panel_text(tui):
     assert "Keyboard Shortcuts" in tui._side_panel_text()
 
     tui.set_view("sessions")
-    assert "Sessions" in tui._side_panel_text()
+    assert tui._side_panel_title() == "Sessions"
+    assert "Enter to open" in tui._side_panel_text()
 
     tui.set_view("variables")
     assert "Variables" in tui._side_panel_text() or "No variables" in tui._side_panel_text()
@@ -266,10 +267,10 @@ def test_tui_keyboard_menu_navigation_and_activation(tui):
     assert tui.menu_focus == "items"
     assert tui.settings_section == "themes"
     tui.move_menu_selection("right")
-    assert tui._menu_theme_names()[tui.theme_index] == "light-plus"
+    assert tui._menu_theme_names()[tui.theme_index] == "dark-plus"
 
     tui.activate_menu_selection()
-    assert tui.config.get("theme") == "light-plus"
+    assert tui.config.get("theme") == "dark-plus"
 
 
 def test_tui_focus_cycle_and_panel_activation(tui):
@@ -323,13 +324,14 @@ def test_tui_nav_fragments_are_mouse_addressable(tui):
 def test_tui_title_and_nav_are_responsive(tui, monkeypatch):
     monkeypatch.setattr("shutil.get_terminal_size", lambda fallback=(120, 30): os.terminal_size((120, 30)))
 
-    assert any("__  __" in line for line in tui._title_lines(120))
+    assert "∑  Math CLI" in tui._title_lines(120)[0]
     nav_width = sum(len(fragment[1]) for fragment in tui._nav_fragments() if len(fragment) >= 2)
     assert nav_width == 120
 
     monkeypatch.setattr("shutil.get_terminal_size", lambda fallback=(80, 24): os.terminal_size((80, 24)))
 
-    assert tui._title_lines(80) == ["  Math CLI  |  Interactive Mathematical Operations"]
+    assert "Math CLI" in tui._title_lines(80)[0]
+    assert len(tui._title_lines(80)[0]) == 80
     labels = [fragment[1].strip() for fragment in tui._nav_fragments() if len(fragment) >= 2]
     assert "Ops" in labels
     assert sum(len(fragment[1]) for fragment in tui._nav_fragments() if len(fragment) >= 2) == 80
@@ -350,17 +352,11 @@ def test_tui_command_bar_uses_distinct_input_panel(tui):
     assert type(tui._build_command_bar()).__name__ == "HSplit"
 
 
-def test_tui_quick_start_box_is_closed_and_indented(tui):
+def test_tui_quick_start_examples_fit_the_calculation_area(tui):
     intro = tui._intro_lines()
-    box = intro[1:]
-    widths = {len(line) for line in box}
-
-    assert len(widths) == 1
-    assert all(line.startswith("  ") for line in box)
-    assert box[0].strip().startswith("+-- Quick Start ")
-    assert box[0].endswith("+")
-    assert box[-1].endswith("+")
-    assert all(line.endswith("|") for line in box[1:-1])
+    assert "  ans / 2         Last answer" in intro
+    assert all(not line or line.startswith("  ") for line in intro)
+    assert max(map(len, intro)) <= 34
 
 
 def test_tui_input_help_tracks_current_operation_and_tab_completes(tui):
@@ -402,7 +398,7 @@ def test_tui_operation_completion_panel_is_visible_and_clickable(tui):
 
     assert tui._show_completion_panel() is True
     assert type(tui._build_command_bar()).__name__ == "HSplit"
-    assert tui._command_bar_height() >= 11
+    assert tui._command_bar_height() == 5 + len(tui._completion_matches())
 
     fragments = [fragment for fragment in tui._completion_fragments() if len(fragment) == 3]
     assert any("multiply" in fragment[1] for fragment in fragments)
@@ -426,7 +422,7 @@ def test_tui_slash_completion_panel_is_visible_and_clickable(tui):
 
     assert tui._show_slash_completion_panel() is True
     assert type(tui._build_command_bar()).__name__ == "HSplit"
-    assert tui._command_bar_height() >= 11
+    assert tui._command_bar_height() == 5 + len(tui._slash_completion_matches())
 
     fragments = [fragment for fragment in tui._slash_completion_fragments() if len(fragment) == 3]
     assert any("/export" in fragment[1] for fragment in fragments)
@@ -491,7 +487,7 @@ def test_tui_operation_search_filters_available_functions(tui):
     assert "add" not in tui._operation_names_for_view()
     assert "Operations matching 'deriv'" in tui._operations_text()
     assert type(tui._build_operations_browser()).__name__ == "HSplit"
-    assert type(tui._build_operation_search_box()).__name__ == "HSplit"
+    assert tui._build_operations_browser().get_children()[0] == tui.operation_search.window
 
 
 def test_tui_operations_rows_are_clickable(tui):
@@ -624,8 +620,8 @@ def test_tui_favorites_mouse_handlers_insert_and_open_more(tui, monkeypatch):
     more_fragment = next(fragment for fragment in fragments if "..." in fragment[1])
 
     add_fragment[2](Event(MouseEventType.MOUSE_MOVE))
-    assert tui.focus_area == "favorites"
-    assert "Favorites bar" in tui.status
+    assert tui.focus_area == "input"
+    assert tui.status == "Ready"
 
     add_fragment[2](Event(MouseEventType.MOUSE_DOWN))
     assert tui.input.text.startswith("add")
@@ -707,6 +703,8 @@ def test_tui_settings_tabs_fill_width_and_are_mouse_addressable(tui, monkeypatch
 
     layout_fragment = next(fragment for fragment in mouse_fragments if "Layout" in fragment[1])
     layout_fragment[2](Event(MouseEventType.MOUSE_MOVE))
+    assert tui.settings_section == "about"
+    layout_fragment[2](Event(MouseEventType.MOUSE_DOWN))
     assert tui.focus_area == "panel"
     assert tui.menu_focus == "tabs"
     assert tui.settings_tabs[tui.settings_tab_index] == "layout"
@@ -870,7 +868,7 @@ def test_tui_slash_bookmarks_exports_and_sessions(tui, tmp_path):
     assert export_path.exists()
 
     tui.run_command("/session new Scratch")
-    assert "Created Scratch" in tui.output.text
+    assert "Created Scratch" in tui._header_text()
 
     tui.run_command("/session current")
     assert "Current session: Scratch" in tui.output.text
@@ -919,7 +917,6 @@ def test_tui_session_slash_command_branches(tui):
     tui.run_command("/session new Alpha")
     alpha = tui.session_manager.current_session_id
     tui.run_command("/session new Beta")
-    beta = tui.session_manager.current_session_id
 
     tui.run_command("/session open Alpha")
     assert tui.session_manager.current_session_id == alpha
@@ -971,7 +968,7 @@ def test_tui_settings_actions_update_config(tui):
     tui.apply_theme("tokyo-night")
     assert tui.config.get("theme") == "tokyo-night"
     assert "tokyo-night" in tui.status
-    assert "Theme: tokyo-night" in tui.output.text
+    assert "tokyo-night" in tui._header_text()
 
     current_width = int(tui.config.get("side_panel_width"))
     tui.update_tui_setting("side_panel_width", current_width + 4)

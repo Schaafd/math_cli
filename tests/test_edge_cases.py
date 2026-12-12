@@ -23,10 +23,6 @@ def test_factorial_negative_raises():
     assert 'Factorial not defined for negative numbers' in str(exc.value)
 
 
-def test_factorial_non_integer_converts():
-    """Factorial converts float to int (3.5 -> 3)."""
-    pm = _pm()
-    # Should convert 3.5 to 3 and return 3! = 6
-    result = pm.execute_operation('factorial', 3.5)
-    assert result == 6  # factorial(3) = 6
-
+def test_factorial_rejects_fractional_input():
+    with pytest.raises(ValueError, match="integer"):
+        _pm().execute_operation("factorial", 3.5)
