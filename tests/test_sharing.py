@@ -55,6 +55,13 @@ def test_share_is_safe_scalable_and_scoped(style, tmp_path):
         run("share", [style, str(path)], manager)
 
 
+def test_assignment_cards_show_the_answer_only_once():
+    data = render([{"command": "side = 12", "result": 12}], "napkin")
+    assert data.count("= 12") == 1
+    computed = render([{"command": "side = 3 * 4", "result": 12}], "blueprint")
+    assert "→ 12" in computed
+
+
 def test_ranges_keep_execution_order():
     rows = [{"command": str(n), "result": n, "bookmarked": n % 2} for n in range(5)]
     assert select(rows, "1-3") == rows[2:]

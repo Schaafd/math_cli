@@ -207,6 +207,11 @@ def render(rows: list[dict], style: str, form: str = "pretty", *, offset: int = 
             y += 45
             continue
         answer = clean(display_result(row["result"]))
+        if "=" in command and command.rsplit("=", 1)[1].strip() == answer:
+            # An assignment like width = 12 already shows its answer.
+            y += 45
+            continue
+        prefix = "→ " if "=" in command else "= "
         # Scale ordinary long answers to a single line before wrapping.
         factor = 0.78 if napkin else 0.64
         answer_size = max(
@@ -218,7 +223,7 @@ def render(rows: list[dict], style: str, form: str = "pretty", *, offset: int = 
         y += 17
         if one and napkin:
             y += 32
-        for line in _lines("= " + answer, int(col / (answer_size * factor))):
+        for line in _lines(prefix + answer, int(col / (answer_size * factor))):
             body.append(
                 _text(
                     width - inset,
