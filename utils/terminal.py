@@ -63,7 +63,7 @@ class Terminal:
             print(text, file=self.stream)
             return
         for line in text.splitlines():
-            if line.startswith(("Math CLI", "MATH CLI")):
+            if line.startswith(("Math Zen", "MATH ZEN")):
                 line = self.paint(line, "brand")
             elif line.startswith("Usage:"):
                 line = self.paint("Usage:", "heading") + line[6:]

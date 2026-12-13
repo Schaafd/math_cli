@@ -10,11 +10,13 @@ Install from the checkout with `uv tool install --editable '.[all]'` or `python 
 | `math mcp config --full-access` | Use every installed calculator operation, including data files, scripts, exports, notebooks and an already configured Drive connection. |
 | `math mcp config --full-access --all-tools` | Add a separate tool for each operation. For clients with a small tool budget use the preceding profile and dispatch by name. |
 
-Paste the generated entry into the client's MCP configuration. Merge the `math-cli` entry if there's already an `mcpServers` object. The absolute interpreter path works from GUI apps that don't inherit shell setup. Regenerate the entry after moving or reinstalling the environment. For a client that asks for a program and arguments, choose `math-cli-mcp` and the flags above, omitting `config`. The client starts and stops the process. Starting the server from a terminal will wait silently for protocol input. End it with Control-D.
+Paste the generated entry into the client's MCP configuration. Merge the `math-zen` entry if there's already an `mcpServers` object. The absolute interpreter path works from GUI apps that don't inherit shell setup. Regenerate the entry after moving or reinstalling the environment. For a client that asks for a program and arguments, choose `math-zen-mcp` and the flags above, omitting `config`. The client starts and stops the process. Starting the server from a terminal will wait silently for protocol input. End it with Control-D.
 
 The server uses the [official MCP Python SDK](https://py.sdk.modelcontextprotocol.io/servers/tools/) over stdio. No network service, login, API key or background daemon is needed. No app or website receives access automatically.
 
-**Grant full access only to clients you trust.** The server runs as your local user. A connected client can request data, run Math CLI scripts, overwrite files through calculator operations and cause synced edits or deletions. It might send results to its own model provider. Review tool requests and your client's privacy settings. No tool launches an arbitrary shell. A Python plugin itself is trusted local code. If you need one, supply a reviewed `--plugin-dir /absolute/path` at server launch. It cannot be added through a tool call.
+**Grant full access only to clients you trust.** The server runs as your local user. A connected client can request data, run Math Zen scripts, overwrite files through calculator operations and cause synced edits or deletions. It might send results to its own model provider. Review tool requests and your client's privacy settings. No tool launches an arbitrary shell. A Python plugin itself is trusted local code. If you need one, supply a reviewed `--plugin-dir /absolute/path` at server launch. It cannot be added through a tool call.
+
+Previously configured clients can keep their old server label and command. Rename that entry in place if you prefer the new label. Register the server only once per client.
 
 ## Try a calculation
 

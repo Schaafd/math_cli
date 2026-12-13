@@ -1,4 +1,4 @@
-"""Export operations plugin for Math CLI."""
+"""Export operations plugin for Math Zen."""
 
 from core.base_operations import MathOperation
 from utils.exporters import get_session_manager

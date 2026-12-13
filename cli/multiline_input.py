@@ -1,4 +1,4 @@
-"""Multi-line input handling for Math CLI."""
+"""Multi-line input handling for Math Zen."""
 
 from typing import List, Tuple, Optional
 

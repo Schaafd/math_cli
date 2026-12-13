@@ -8,7 +8,7 @@ from cli.command_parser import CATEGORY_NAMES, format_operation_usage, search_op
 
 def format_quick_start(prog: str) -> str:
     width = max(26, min(90, shutil.get_terminal_size().columns))
-    lines = ["Math CLI   ·   Terminal calculator"]
+    lines = ["Math Zen   ·   Terminal calculator"]
     for command in ("<operation> [arguments...]", "'<expression>'", "-i"):
         label = "Usage: " if command[0] == "<" else "       "
         lines.append(
@@ -92,7 +92,7 @@ def format_plugin_list(operations_metadata, query=""):
     width = max(25, min(100, shutil.get_terminal_size().columns))
     count = sum(len(items) for items in groups.values())
     lines = [
-        "MATH CLI - AVAILABLE OPERATIONS",
+        "MATH ZEN - AVAILABLE OPERATIONS",
         f"Total: {count} operation{'s' if count != 1 else ''} across "
         f"{len(groups)} {'category' if len(groups) == 1 else 'categories'}",
         "Use math <operation> --help for details.",

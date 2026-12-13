@@ -1,4 +1,4 @@
-"""Statistical operations plugin for Math CLI using SciPy."""
+"""Statistical operations plugin for Math Zen using SciPy."""
 from __future__ import annotations
 
 import math

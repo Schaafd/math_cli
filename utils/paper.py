@@ -87,7 +87,7 @@ def _napkin(h, count):
       <path d="M84 121Q220 109 386 119L259 124" fill="none" stroke="#d66747" stroke-width="3" stroke-linecap="round"/>
     </g>
     <path d="M83 {h - 83} q16 -28 26 0t26 0t26 0t26 0" fill="none" stroke="#db7851" stroke-width="3"/>
-    {_text(710, h - 74, "MATH CLI   /   " + count, 15, align="end", spacing=2)}
+    {_text(710, h - 74, "MATH ZEN   /   " + count, 15, align="end", spacing=2)}
     '''
 
 
@@ -100,7 +100,7 @@ def _receipt(h, count, *, answers=True):
     )
     return f'''
     <path d="M0 9{teeth} V{h - 9} {"l-8 8 -8 -8 " * 40} Z" fill="#fffdf5"/>
-    {_text(320, 71, "MATH CLI", 42, align="middle", spacing=7, weight=800)}
+    {_text(320, 71, "MATH ZEN", 42, align="middle", spacing=7, weight=800)}
     {_text(320, 105, "C A L C U L A T I O N   R E C E I P T", 15, align="middle")}
     <path d="M44 129h552M44 {h - 210}h552" stroke="currentColor" stroke-width="2" stroke-dasharray="7 6"/>
     {_text(46, 161, "ITEM", 16, weight=700, spacing=3)}
@@ -131,7 +131,7 @@ def _printer(h, count):
     <rect width="48" height="{h}" fill="url(#feed)"/>
     <rect width="48" height="{h}" fill="url(#feed)" transform="translate(752 0)"/>
     <path d="M50 0V{h}M750 0V{h}M0 9h800M0 {h - 9}h800" fill="none" stroke="#619071" stroke-width="2" stroke-dasharray="4 4"/>
-    {_text(78, 72, "MATH CLI   //   LINE PRINTER", 22, spacing=2, weight=700)}
+    {_text(78, 72, "MATH ZEN   //   LINE PRINTER", 22, spacing=2, weight=700)}
     {_text(722, 72, "SYS 01", 20, align="end", color="#a04c39")}
     <path d="M76 93H724M76 {h - 85}H724" stroke="currentColor" stroke-dasharray="12 5"/>
     {_text(79, h - 46, "*** END OF LISTING ***", 18, spacing=2)}
@@ -157,7 +157,7 @@ def _blueprint(h, count):
       <circle cx="695" cy="82" r="27"/><path d="M655 82h80M695 45v74M676 101l38 -38"/>
     </g>
     {_text(71, 95, "FIG. 01   /   CALCULATIONS", 24, weight=700, spacing=3)}
-    {_text(66, h - 65, "MATH CLI   +   DRAFTING TABLE", 17, spacing=2)}
+    {_text(66, h - 65, "MATH ZEN   +   DRAFTING TABLE", 17, spacing=2)}
     {_text(735, h - 64, "QTY  " + count, 20, align="end", weight=700, color="#ffe194")}
     '''
 

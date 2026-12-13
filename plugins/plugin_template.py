@@ -1,5 +1,5 @@
 """
-Example Template for Math CLI Plugin
+Example Template for Math Zen Plugin
 
 To create a plugin:
 1. Create a new Python file in your plugin directory

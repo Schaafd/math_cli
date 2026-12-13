@@ -1,4 +1,4 @@
-"""User-defined function operations for Math CLI."""
+"""User-defined function operations for Math Zen."""
 
 from core.base_operations import MathOperation
 from core.user_functions import get_function_registry

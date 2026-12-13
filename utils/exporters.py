@@ -1,4 +1,4 @@
-"""Export utilities for Math CLI.
+"""Export utilities for Math Zen.
 
 Provides various export formats for calculations, results, and sessions.
 """
@@ -107,7 +107,7 @@ class MarkdownExporter(Exporter):
             filepath: Destination file path
         """
         content = []
-        content.append("# Math CLI Session")
+        content.append("# Math Zen Session")
         content.append(f"\n*Exported: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}*\n")
 
         for heading, lines in _session_sections(session_data):
@@ -171,7 +171,7 @@ class LaTeXExporter(Exporter):
         content = []
         content.append(r"\documentclass{article}")
         content.append(r"\usepackage{amsmath}")
-        content.append(r"\title{Math CLI Session}")
+        content.append(r"\title{Math Zen Session}")
         content.append(f"\\date{{{datetime.now().strftime('%Y-%m-%d')}}}")
         content.append(r"\begin{document}")
         content.append(r"\maketitle")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Console entry point for Math CLI."""
+"""Console entry point for Math Zen."""
 
 from __future__ import annotations
 
@@ -56,11 +56,11 @@ def _run(argv: list[str], errors: Terminal) -> int:
 
             with Path(__file__).with_name("pyproject.toml").open("rb") as project:
                 release = tomllib.load(project)["project"]["version"]
-        print(f"Math CLI {release}")
+        print(f"Math Zen {release}")
         return 0
     # Python 3.14's argparse can infer the embedding process as the program.
     invoked_as = Path(sys.argv[0]).name if sys.argv else ""
-    prog = invoked_as if invoked_as in {"math", "math-cli", "math_cli.py"} else "math"
+    prog = invoked_as if invoked_as in {"math", "math-zen", "math-cli", "math_cli.py"} else "math"
     if args[:1] == ["--"]:
         args = args[1:]
     help_requested = any(arg in ("-h", "--help") for arg in args) or args[:1] == ["help"]

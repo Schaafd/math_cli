@@ -1,4 +1,4 @@
-"""Advanced animations and visual polish for Math CLI."""
+"""Advanced animations and visual polish for Math Zen."""
 
 import time
 import math

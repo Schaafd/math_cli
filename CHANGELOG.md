@@ -1,11 +1,18 @@
 # Changelog
 
-All notable changes to Math CLI will be documented in this file.
+All notable changes to Math Zen will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.4.1] - 2026-12-13
+
+### Changed
+- Math CLI is now Math Zen. Use `math`, `math-zen` or `math-zen-mcp`. Existing commands, scripts and notebook formats keep working.
+- Newly generated MCP profiles use `math-zen`. Existing profiles and the `math-cli` package remain compatible.
+- New iCloud connections use the Math Zen folder. Existing Math CLI folders stay connected and the terminal asks you to choose if both names exist on a new device.
 
 ## [0.4.0] - 2026-12-13
 
@@ -127,7 +134,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `decimal_places` - Decimal precision
 
 #### Features
-- Full personalization of Math CLI experience
+- Full personalization of Math Zen experience
 - Persistent state across sessions
 - Professional data export capabilities
 - Powerful bookmark system for important results

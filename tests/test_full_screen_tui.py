@@ -324,13 +324,13 @@ def test_tui_nav_fragments_are_mouse_addressable(tui):
 def test_tui_title_and_nav_are_responsive(tui, monkeypatch):
     monkeypatch.setattr("shutil.get_terminal_size", lambda fallback=(120, 30): os.terminal_size((120, 30)))
 
-    assert "∑  Math CLI" in tui._title_lines(120)[0]
+    assert "∑  Math Zen" in tui._title_lines(120)[0]
     nav_width = sum(len(fragment[1]) for fragment in tui._nav_fragments() if len(fragment) >= 2)
     assert nav_width == 120
 
     monkeypatch.setattr("shutil.get_terminal_size", lambda fallback=(80, 24): os.terminal_size((80, 24)))
 
-    assert "Math CLI" in tui._title_lines(80)[0]
+    assert "Math Zen" in tui._title_lines(80)[0]
     assert len(tui._title_lines(80)[0]) == 80
     labels = [fragment[1].strip() for fragment in tui._nav_fragments() if len(fragment) >= 2]
     assert "Ops" in labels

@@ -197,7 +197,7 @@ class HistoryManager:
 
     def export_to_markdown(self, filepath: Path) -> bool:
         lines = [
-            "# Math CLI Calculation History",
+            "# Math Zen Calculation History",
             "",
             f"Exported {datetime.now():%Y-%m-%d %H:%M:%S} · {len(self.history)} calculations",
             "",

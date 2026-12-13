@@ -30,11 +30,11 @@ async def call(connection, name, **arguments):
 
 def test_mcp_config_does_not_enable_privileged_tools_by_accident(capsys):
     assert main(["mcp", "config"]) == 0
-    entry = json.loads(capsys.readouterr().out)["mcpServers"]["math-cli"]
+    entry = json.loads(capsys.readouterr().out)["mcpServers"]["math-zen"]
     assert Path(entry["command"]).is_absolute()
     assert "--full-access" not in entry["args"]
     assert main(["mcp", "--full-access", "config"]) == 0
-    assert "--full-access" in json.loads(capsys.readouterr().out)["mcpServers"]["math-cli"]["args"]
+    assert "--full-access" in json.loads(capsys.readouterr().out)["mcpServers"]["math-zen"]["args"]
     assert main(["mcp", "config", "--listen", "0.0.0.0"]) != 0
     assert main(["mcp", "config", "--all-tools"]) != 0
     assert main(["--plugin-dir", ".", "mcp", "config"]) != 0

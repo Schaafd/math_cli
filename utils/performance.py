@@ -1,4 +1,4 @@
-"""Performance profiling and optimization utilities for Math CLI."""
+"""Performance profiling and optimization utilities for Math Zen."""
 
 import time
 import functools

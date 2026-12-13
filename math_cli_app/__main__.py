@@ -1,4 +1,4 @@
-"""Run Math CLI with ``python -m math_cli_app``."""
+"""Run Math Zen with ``python -m math_cli_app``."""
 
 import sys
 

@@ -1,4 +1,4 @@
-"""Stable package namespace for the Math CLI application."""
+"""Stable package namespace for the Math Zen application."""
 
 from math_cli import main
 

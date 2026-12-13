@@ -1,4 +1,4 @@
-"""Typed JSON serialization and atomic persistence helpers for Math CLI."""
+"""Typed JSON serialization and atomic persistence helpers for Math Zen."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ TYPE_KEY = "__math_cli_type__"
 
 
 def to_json_compatible(value: Any) -> Any:
-    """Convert supported Math CLI values into JSON-compatible data."""
+    """Convert supported Math Zen values into JSON-compatible data."""
 
     module_name = type(value).__module__.split(".", 1)[0]
 

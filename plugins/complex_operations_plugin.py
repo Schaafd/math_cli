@@ -1,4 +1,4 @@
-"""Complex number operations plugin for Math CLI."""
+"""Complex number operations plugin for Math Zen."""
 
 from core.base_operations import NumericOperation
 import cmath

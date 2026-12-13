@@ -1,4 +1,4 @@
-"""Local, on-demand MCP adapter for the Math CLI catalog."""
+"""Local, on-demand MCP adapter for the Math Zen catalog."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def run(args: list[str], plugins: list[str]) -> int:
         for path in paths:
             command.extend(["--plugin-dir", path])
         entry = {"command": sys.executable, "args": command}
-        print(json.dumps({"mcpServers": {"math-cli": entry}}, indent=2))
+        print(json.dumps({"mcpServers": {"math-zen": entry}}, indent=2))
         return 0
     try:
         server = make_server(full, individual, paths)
@@ -79,7 +79,7 @@ def _worker(action: str, params: dict, full: bool, plugins: list[str]) -> dict[s
         )
         if process.returncode:
             raise ValueError(
-                "Math CLI worker stopped. Check local dependencies or plugin settings."
+                "Math Zen worker stopped. Check local dependencies or plugin settings."
             )
         response = json.loads(process.stdout)
     except subprocess.TimeoutExpired as error:
@@ -104,8 +104,8 @@ def make_server(full: bool, individual: bool, plugins: list[str]):
         else "Scratch mode. Use short scalar expressions. Other commands require --full-access."
     )
     server = MCPServer(
-        "Math CLI",
-        title="Math CLI",
+        "Math Zen",
+        title="Math Zen",
         log_level="WARNING",
         instructions="Use search_operations then describe_operation for syntax. " + mode,
     )
@@ -173,7 +173,7 @@ def make_server(full: bool, individual: bool, plugins: list[str]):
 
     @server.tool(name="calculate", annotations=write)
     async def calculate_full(expression: str, notebook: str | None = None) -> dict[str, Any]:
-        """Run a Math CLI expression, command or pipeline. A named notebook saves it and restores ans."""
+        """Run a Math Zen expression, command or pipeline. A named notebook saves it and restores ans."""
         return await invoke("calculate", expression=expression, notebook=notebook)
 
     @server.tool(annotations=write)

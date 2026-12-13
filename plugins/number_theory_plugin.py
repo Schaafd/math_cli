@@ -1,4 +1,4 @@
-"""Number theory and combinatorics plugin for Math CLI."""
+"""Number theory and combinatorics plugin for Math Zen."""
 
 from core.base_operations import NumericOperation
 import math

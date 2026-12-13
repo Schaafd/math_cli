@@ -1,4 +1,4 @@
-"""Variable storage and management system for Math CLI.
+"""Variable storage and management system for Math Zen.
 
 This module provides a variable system that allows users to store and reference
 values during interactive sessions and script execution.

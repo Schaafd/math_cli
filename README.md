@@ -1,4 +1,4 @@
-# Math CLI
+# Math Zen
 
 Run a calculation from the shell, or open a live tape and keep working with the answers.
 
@@ -8,13 +8,13 @@ math --plain 'add 7 2 | multiply 4'
 math -i
 ```
 
-![Math CLI showing a sine curve, an operations browser and an answer preview](docs/images/workspace.png)
+![Math Zen showing a sine curve, an operations browser and an answer preview](docs/images/workspace.png)
 
 [Interactive guide](docs/interactive-mode.md) · [Command reference](docs/Core_Plugins.md) · [Workflows](docs/user-interaction.md) · [iPhone compatibility](docs/parity.md)
 
 ## Install
 
-Use Python 3.11 or newer. From a local checkout, install both `math` and `math-cli` with [uv](https://docs.astral.sh/uv/).
+Use Python 3.11 or newer. From a local checkout, install `math` and `math-zen` with [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv tool install --editable '.[all]'
@@ -22,7 +22,7 @@ math --version
 math --help
 ```
 
-If your shell already has a `math` command, use `math-cli`. A checkout installed in editable mode follows source changes. After dependency changes, run `./update.sh` on macOS or Linux to reinstall and check the commands. The installer tries uv, pipx and then a user-level pip installation.
+If your shell already has a `math` command, use `math-zen`. Existing `math-cli` and `math-cli-mcp` commands still work. The Python distribution remains `math-cli` so updates keep using the same installation. A checkout installed in editable mode follows source changes. After dependency changes, run `./update.sh` on macOS or Linux to reinstall and check the commands. The installer tries uv, pipx and then a user-level pip installation.
 
 A virtual environment also works.
 
@@ -44,7 +44,7 @@ The `plot` extra is still available for existing installations. Use `math --list
 
 ## Continue on iPhone
 
-Check your Mac’s Apple Account with `math sync login`, then run `math sync on`. In the iPhone app, tap the notebook name → **iCloud Drive → Sign in with Apple → Choose iCloud Drive folder**. Pick **iCloud Drive → Math CLI** using the same Apple Account. Use a private folder. Turning this on syncs all notebooks, their history, bookmarks, local values, functions and deletions. Sync is off by default.
+Check your Mac’s Apple Account with `math sync login`, then run `math sync on`. In the iPhone app, tap the notebook name → **iCloud Drive → Sign in with Apple → Choose iCloud Drive folder**. Pick **iCloud Drive → Math Zen** using the same Apple Account. Upgrading from Math CLI? Keep using the folder shown by `math sync status`. Use a private folder. Turning this on syncs all notebooks, their history, bookmarks, local values, functions and deletions. Sync is off by default.
 
 ~~~sh
 math --notebook Garden 'width = 12'

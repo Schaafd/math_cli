@@ -82,7 +82,7 @@ def load_theme_from_config():
 def print_welcome_banner():
     """Display an animated welcome banner."""
     if not preferences.colors_enabled:
-        print("Math CLI - Interactive Mode")
+        print("Math Zen - Interactive Mode")
         return
 
     banner_text = r"""

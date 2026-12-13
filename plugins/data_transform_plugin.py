@@ -1,4 +1,4 @@
-"""Data transformation operations plugin for Math CLI.
+"""Data transformation operations plugin for Math Zen.
 
 This plugin provides data manipulation and transformation capabilities including:
 - Filtering

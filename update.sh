@@ -20,7 +20,7 @@ install_editable() {
     done
 
     if [[ -z "$python_cmd" ]]; then
-      echo "Error: Math CLI requires Python 3.11 or newer." >&2
+      echo "Error: Math Zen requires Python 3.11 or newer." >&2
       return 1
     fi
 
@@ -70,7 +70,7 @@ verify_install() {
     return 1
   fi
 
-  echo "Math CLI updated."
+  echo "Math Zen updated."
   echo "Command: $math_cmd"
   echo "Verified: math add 2 3"
   echo "Verified: concise unknown-operation error"

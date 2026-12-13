@@ -1,4 +1,4 @@
-"""Accessibility utilities for Math CLI to ensure WCAG 2.1 AA compliance."""
+"""Accessibility utilities for Math Zen to ensure WCAG 2.1 AA compliance."""
 
 from typing import Dict, Tuple
 import re

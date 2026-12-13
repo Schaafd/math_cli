@@ -1,4 +1,4 @@
-"""Variable operations plugin for Math CLI.
+"""Variable operations plugin for Math Zen.
 
 Provides operations for managing variables in scripts and interactive sessions.
 """

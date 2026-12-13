@@ -1,4 +1,4 @@
-"""User-defined functions for Math CLI.
+"""User-defined functions for Math Zen.
 
 Allows users to define custom functions that can be called like built-in operations.
 """

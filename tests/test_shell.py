@@ -188,4 +188,13 @@ def test_version_needs_no_plugins_and_agrees_with_package(monkeypatch, capsys):
         math_cli, "_initialize_plugin_manager", lambda *_: pytest.fail("loaded plugins")
     )
     assert main(["--version"]) == 0
-    assert capsys.readouterr().out == f"Math CLI {metadata['project']['version']}\n"
+    assert capsys.readouterr().out == f"Math Zen {metadata['project']['version']}\n"
+
+
+def test_new_command_name_has_its_own_examples(monkeypatch, capsys):
+    import sys
+
+    monkeypatch.setattr(sys, "argv", ["math-zen"])
+    assert main(["--help"]) == 0
+    text = capsys.readouterr().out
+    assert "Math Zen" in text and "Usage: math-zen " in text

@@ -1,4 +1,4 @@
-"""Data analysis operations plugin for Math CLI.
+"""Data analysis operations plugin for Math Zen.
 
 This plugin provides advanced data analysis capabilities including:
 - Statistical summaries

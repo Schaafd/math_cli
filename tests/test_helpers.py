@@ -9,7 +9,7 @@ def test_format_plugin_list_outputs_expected_structure():
 
     out = format_plugin_list(metadata)
     # Check for new categorized format
-    assert 'MATH CLI - AVAILABLE OPERATIONS' in out
+    assert 'MATH ZEN - AVAILABLE OPERATIONS' in out
     assert 'add' in out
     assert 'Add two numbers' in out
     assert 'sqrt' in out

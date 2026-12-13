@@ -1,4 +1,4 @@
-"""Small numeric expression grammar shared by every Math CLI interface."""
+"""Small numeric expression grammar shared by every Math Zen interface."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # Write a plugin
 
-A plugin is a Python file ending in `_plugin.py`. Put it in a directory you trust, separate from the built-in `plugins` package. Math CLI imports it into the current process. It has the same file access as your account.
+A plugin is a Python file ending in `_plugin.py`. Put it in a directory you trust, separate from the built-in `plugins` package. Math Zen imports it into the current process. It has the same file access as your account.
 
 Save the following as `extensions/triangle_plugin.py`.
 

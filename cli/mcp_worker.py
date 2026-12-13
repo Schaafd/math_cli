@@ -1,4 +1,4 @@
-"""Single-request Math CLI worker. Keep plugins and calculator state out of MCP framing."""
+"""Single-request Math Zen worker. Keep plugins and calculator state out of MCP framing."""
 
 from __future__ import annotations
 

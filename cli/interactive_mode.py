@@ -102,7 +102,7 @@ def run_interactive_mode(
         if warning:
             print(warning, file=sys.stderr)
     if terminal:
-        print_info("Math CLI  ·  Enter a calculation, help, or quit")
+        print_info("Math Zen  ·  Enter a calculation, help, or quit")
         if config.get("show_tips"):
             print_tip("Try 2^8, then ans / 4. Use ↑ to recall a calculation.")
 
@@ -456,7 +456,7 @@ def run_interactive_mode(
             return
 
         table = Table(
-            title=f"[bold]Math CLI Sessions[/bold] ({len(sessions)} total)",
+            title=f"[bold]Math Zen Sessions[/bold] ({len(sessions)} total)",
             box=box.ROUNDED,
             header_style="bold cyan",
         )

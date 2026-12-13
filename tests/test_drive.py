@@ -38,7 +38,7 @@ class Device:
 
 @pytest.fixture()
 def devices(tmp_path):
-    cloud = tmp_path / "Math CLI"
+    cloud = tmp_path / "Math Zen"
     cloud.mkdir()
     return Device(tmp_path / "Mac"), Device(tmp_path / "Phone"), cloud
 
@@ -229,7 +229,7 @@ def test_macos_default_path_and_shell_continuation(tmp_path, monkeypatch, capsys
     assert main(["--notebook", "Plans", "radius = 12"]) == 0
     assert main(["--notebook", "Plans", "ans + 1"]) == 0
     assert "Result: 13" in capsys.readouterr().out
-    assert len(list((root / "Math CLI").glob("*.json"))) == 1
+    assert len(list((root / "Math Zen").glob("*.json"))) == 1
     assert main(["sync", "off"]) == 0
 
 
@@ -244,7 +244,7 @@ def test_icloud_account_required_only_for_sync_and_never_leaks(tmp_path, monkeyp
     mac.add("2+3", "5")
     with pytest.raises(ValueError, match="Sign in"):
         mac.sync("on")
-    assert not (root / "Math CLI").exists()
+    assert not (root / "Math Zen").exists()
     folder = root / "Private"
     folder.mkdir()
     with pytest.raises(ValueError, match="Sign in"):
@@ -366,3 +366,29 @@ def test_serialized_length_matches_the_checked_replica(devices, monkeypatch):
     with pytest.raises(ValueError, match="32 MB"):
         mac.sync()
     assert path.read_bytes() == raw
+
+
+def test_icloud_rename_reuses_a_legacy_folder_and_never_splits_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(drive.sys, "platform", "darwin")
+    monkeypatch.setattr(drive, "_icloud_identity", lambda: "apple-one")
+    root = drive._icloud_root()
+    legacy, current = root / "Math CLI", root / "Math Zen"
+    legacy.mkdir(parents=True)
+    mac = Device(tmp_path / "Mac")
+    mac.sessions.create_session("Home")
+    mac.add("7*6", 42)
+    mac.sync("on")
+    assert not current.exists()
+    files = {p: p.read_bytes() for p in legacy.glob("*.json")}
+    assert len(files) == 1
+    current.mkdir()
+    mac.sync("on")
+    mac.sync()
+    assert not list(current.iterdir())
+    assert files == {p: p.read_bytes() for p in legacy.glob("*.json")}
+    fresh = Device(tmp_path / "Second")
+    with pytest.raises(ValueError, match="both|Both"):
+        fresh.sync("on")
+    assert not drive._settings(fresh.sessions).exists()
+    fresh.connect(legacy)
+    assert fresh.open("Home")["commands"][0]["result"] == 42

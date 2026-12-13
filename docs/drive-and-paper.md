@@ -2,7 +2,9 @@
 
 ## Set up once
 
-1. Back up any irreplaceable work. Run `math sync login` in Terminal. It checks the Mac’s Apple Account and opens System Settings if necessary. After signing in to iCloud Drive, run `math sync on`. This creates **iCloud Drive → Math CLI** and sends your existing notebooks there. Wait for Finder to finish uploading.
+Math Zen uses the same notebook files and accounts as Math CLI. Existing connections keep their folder. Check the location with `math sync status` and select that same folder on your phone. A fresh setup uses **Math Zen**. If both folder names already exist, choose the correct private folder explicitly with `math sync on "<folder>"`. Do not merge the two folders by hand.
+
+1. Back up any irreplaceable work. Run `math sync login` in Terminal. It checks the Mac’s Apple Account and opens System Settings if necessary. After signing in to iCloud Drive, run `math sync on`. This creates **iCloud Drive → Math Zen** and sends your existing notebooks there. Wait for Finder to finish uploading.
 2. On iPhone or iPad, tap the notebook name, then **iCloud Drive → Sign in with Apple → Choose iCloud Drive folder**. Select that same folder in Files. The folder picker gives the app permission to work in that folder.
 3. Enter `math --notebook Garden 'width = 12'`, then `math --notebook Garden 'width * 2'`. On iPhone, choose **Sync now**, open Garden and enter `ans + 1`. Back in Terminal, run `math sync now` and `math --notebook Garden 'ans + 1'`. Expect 26 after the files arrive.
 

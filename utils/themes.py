@@ -1,4 +1,4 @@
-"""Theme system for Math CLI with multiple color schemes."""
+"""Theme system for Math Zen with multiple color schemes."""
 
 from typing import Dict
 
@@ -35,7 +35,7 @@ class Theme:
 
 DEFAULT_THEME = Theme(
     name="default",
-    description="Standard vibrant color scheme for Math CLI",
+    description="Standard vibrant color scheme for Math Zen",
     colors={
         'input': 'cyan',
         'output': 'green bold',

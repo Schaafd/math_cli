@@ -152,7 +152,7 @@ class ConfigManager:
             return
 
         table = Table(
-            title="Math CLI Configuration",
+            title="Math Zen Configuration",
             box=box.ROUNDED,
             show_header=True,
             header_style="bold cyan",

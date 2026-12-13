@@ -1,4 +1,4 @@
-"""Canonical full-screen interactive app for Math CLI."""
+"""Canonical full-screen interactive app for Math Zen."""
 
 from __future__ import annotations
 
@@ -301,7 +301,7 @@ def run_full_screen_tui(
 
 
 class FullScreenInteractiveApp:
-    """Prompt-toolkit full-screen command workspace for Math CLI."""
+    """Prompt-toolkit full-screen command workspace for Math Zen."""
 
     def __init__(
         self,
@@ -3054,7 +3054,7 @@ class FullScreenInteractiveApp:
         return "\n".join(
             [
                 "",
-                "  ─ Math CLI",
+                "  ─ Math Zen",
                 f"  Session       {info.get('name', 'none')}",
                 f"  Library       {count} operations",
                 f"  Theme         {theme}" + ("  ·  preview" if self.theme_override else ""),
@@ -3401,7 +3401,7 @@ class FullScreenInteractiveApp:
         from prompt_toolkit.utils import get_cwidth
 
         columns = columns or self._terminal_columns()
-        brand = "  ∑  Math CLI" if columns >= 40 else "  ∑"
+        brand = "  ∑  Math Zen" if columns >= 40 else "  ∑"
         gap = "   " if columns >= 52 else "  "
         available = max(0, columns - get_cwidth(brand) - 2 * len(gap) - 2)
         status = self.status.splitlines()[0] if self.status else ""

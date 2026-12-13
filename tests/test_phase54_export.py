@@ -131,7 +131,7 @@ class TestSessionManager:
         with open(filepath, 'r') as f:
             content = f.read()
 
-        assert '# Math CLI Session' in content
+        assert '# Math Zen Session' in content
         assert 'Variables' in content
         assert '$pi' in content
         assert '3.14159' in content

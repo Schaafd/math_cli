@@ -5,7 +5,7 @@ from cli.command_parser import format_operation_usage, suggest_operation_names
 from utils.helpers import format_plugin_list
 from utils.terminal import Terminal
 
-REFERENCE = """Math CLI   ·   Type a calculation and press Enter
+REFERENCE = """Math Zen   ·   Type a calculation and press Enter
 
 Try a calculation
   2 + 3 * 4                 Use standard precedence

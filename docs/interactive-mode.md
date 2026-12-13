@@ -94,4 +94,4 @@ On macOS and Linux, settings and history live under `$XDG_CONFIG_HOME/math_cli`,
 
 Keep secrets out of saved input. Loaded datasets are process-local. Export them separately if you need the rows later. A save warning means the answer was calculated but some state could not be written. Check free space and the file path before quitting. If another terminal changed the same variable, reopen the session to see its saved value before editing again.
 
-[Back to Math CLI](../README.md) · [Examples](user-interaction.md) · [Command reference](Core_Plugins.md)
+[Back to Math Zen](../README.md) · [Examples](user-interaction.md) · [Command reference](Core_Plugins.md)

@@ -1,4 +1,4 @@
-"""Control flow operations for Math CLI.
+"""Control flow operations for Math Zen.
 
 Provides conditional operations, comparisons, and loop constructs for scripting.
 """

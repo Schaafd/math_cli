@@ -1,4 +1,4 @@
-"""Data import/export utilities for Math CLI.
+"""Data import/export utilities for Math Zen.
 
 This module provides functionality to:
 - Load data from CSV and JSON files

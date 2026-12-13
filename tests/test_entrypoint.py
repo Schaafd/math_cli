@@ -86,7 +86,7 @@ def test_main_lists_plugins(capsys):
     assert exit_code == 0
     out = capsys.readouterr().out
     # Check for new categorized format
-    assert "MATH CLI - AVAILABLE OPERATIONS" in out
+    assert "MATH ZEN - AVAILABLE OPERATIONS" in out
     assert "add" in out
 
 

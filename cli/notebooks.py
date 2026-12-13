@@ -18,7 +18,7 @@ GUIDE = {
 Login checks the Mac’s Apple Account and opens System Settings if needed.
 Local work does not need an account. Changing iCloud accounts pauses sync.
 On connects all notebooks and history, including local variables and functions.
-On a Mac, the default is iCloud Drive → Math CLI. Choose this private folder
+On a Mac, the default is iCloud Drive → Math Zen. Use the folder shown by sync status
 after Sign in with Apple in Notebooks → iCloud Drive on iPhone.
 Changes and deletions sync both ways.
 Off keeps both local and Drive copies. Use now to refresh an open workspace.""",

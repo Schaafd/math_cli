@@ -101,18 +101,30 @@ def _check_account(folder: Path, settings: dict, *, connect: bool = False) -> No
         settings["icloud"] = current
 
 
-def _folder(path: str | None) -> Path:
+def _folder(path: str | None, saved: str | None = None) -> Path:
     if path:
         folder = Path(path).expanduser().absolute()
         if not folder.is_dir():
-            raise ValueError("Choose an existing private folder for Math CLI")
+            raise ValueError("Choose an existing private folder for Math Zen")
     else:
         root = _icloud_root()
         if sys.platform != "darwin" or not root.is_dir():
             raise ValueError(
                 "Enable iCloud Drive with sync login on your Mac or use sync on <folder>"
             )
-        folder = root / "Math CLI"
+        # A previous installation may already be sharing the original
+        # directory. Reuse it in place so the phone's bookmark keeps working.
+        current, legacy = root / "Math Zen", root / "Math CLI"
+        folder = current
+        if saved in {str(current), str(legacy)}:
+            folder = Path(saved)
+        elif legacy.exists():
+            if current.exists():
+                raise ValueError(
+                    "Both Math Zen and Math CLI folders exist. Use sync on <folder> "
+                    "to choose the one you use on your phone."
+                )
+            folder = legacy
     if folder.is_symlink() or folder == Path.home() or folder.parent == folder:
         raise ValueError("Choose a dedicated private folder")
     if sys.platform == "darwin" and folder.resolve() == _icloud_root().resolve():
@@ -136,7 +148,7 @@ def action(manager, history, args: list[str]) -> str:
                 atomic_write_json(_settings(manager), settings)
             return "Sync off · local notebooks and Drive files kept"
         if op == "on":
-            folder = _folder(args[1] if len(args) == 2 else None)
+            folder = _folder(args[1] if len(args) == 2 else None, settings.get("folder"))
             if settings.get("folder") and settings["folder"] != str(folder):
                 raise ValueError("Turn sync off before connecting a different folder")
             config = manager.config_dir.resolve()
@@ -202,7 +214,7 @@ def _read_files(folder: Path):
     size = 0
     for path in folder.iterdir():
         if path.name.startswith(".mathcli-") and path.name.endswith(".json.icloud"):
-            raise ValueError("Download the Math CLI folder in Finder, then retry")
+            raise ValueError("Download the sync folder in Finder, then retry")
         match = wire.FILE.fullmatch(path.name)
         if not match:
             continue
