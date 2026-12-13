@@ -8,6 +8,8 @@ import unicodedata
 from utils.results import display_result
 
 SUPERSCRIPT = str.maketrans("0123456789+-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻")
+BASELINE = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻", "0123456789+-")
+PASTED = re.compile(r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+""", re.DOTALL)
 SYMBOLS = {
     "pi": "π",
     "tau": "τ",
@@ -70,16 +72,22 @@ def format_equation(expression: str, form: str = "pretty") -> str:
         result = _literal(expression) if latex else expression
     else:
         # Ignore horizontal padding around powers without touching quoted text.
+        if latex:
+            expression = PASTED.sub(
+                lambda m: m[0] if m[0][0] in ("'", '"') else "^(" + m[0].translate(BASELINE) + ")",
+                expression,
+            )
         raw = TOKEN.findall(expression)
         powers = ("^", "**")
-        tokens = [
-            t
-            for i, t in enumerate(raw)
-            if not (
-                t[0] in " \t"
-                and ((i and raw[i - 1] in powers) or (i + 1 < len(raw) and raw[i + 1] in powers))
-            )
-        ]
+        tokens = []
+        for i, part in enumerate(raw):
+            if part[0] in " \t" and (
+                (i + 1 < len(raw) and raw[i + 1] in powers)
+                or (tokens and tokens[-1] in powers)
+                or (len(tokens) > 1 and tokens[-2] in powers and tokens[-1] in ("-", "+"))
+            ):
+                continue
+            tokens.append("-" if part == "−" else part)
         functions = ("sin", "cos", "tan", "log", "ln", "exp", "min", "max")
 
         def atom(i: int, depth: int) -> tuple[str, int]:
