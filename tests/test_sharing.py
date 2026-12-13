@@ -115,6 +115,8 @@ def test_worksheet_does_not_include_answers_or_change_the_source(tmp_path):
     svg = path.read_text()
     assert "15 ** 2" in svg and "2 ^ 3" in svg
     assert "= 225" not in svg and "= 8" not in svg
+    assert "DRAFT" in svg and "CHECKED" not in svg
+    assert "001 RECORD</text>" in render([{"command": "123"}], "printer")
     assert manager.get_current_commands()[-1]["result"] == 8
     with pytest.raises(ValueError):
         run("share", ["receipt", "--hide-result"], manager)

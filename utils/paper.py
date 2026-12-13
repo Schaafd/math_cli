@@ -91,7 +91,7 @@ def _napkin(h, count):
     '''
 
 
-def _receipt(h, count):
+def _receipt(h, count, *, answers=True):
     teeth = "l8 -8 8 8 " * 40
     bars = "".join(
         f'<rect x="{150 + i * 5}" y="{h - 109}" width="{1 + (i * 7) % 4}" height="39"/>'
@@ -108,7 +108,7 @@ def _receipt(h, count):
     {_text(46, h - 152, "ITEMS   " + count, 21, weight=700)}
     <g transform="rotate(-6 500 {h - 150})">
       <rect x="424" y="{h - 182}" width="165" height="50" rx="5" stroke="#ad3926" stroke-width="3" fill="none"/>
-      {_text(507, h - 148, "CHECKED", 23, align="middle", weight=700, color="#ad3926", spacing=3)}
+      {_text(507, h - 148, "CHECKED" if answers else "DRAFT", 23, align="middle", weight=700, color="#ad3926", spacing=3)}
     </g>
     <g fill="currentColor">{bars}</g>
     {_text(320, h - 37, "THANK YOU FOR DOING THE MATH", 15, align="middle", spacing=2)}
@@ -135,7 +135,7 @@ def _printer(h, count):
     {_text(722, 72, "SYS 01", 20, align="end", color="#a04c39")}
     <path d="M76 93H724M76 {h - 85}H724" stroke="currentColor" stroke-dasharray="12 5"/>
     {_text(79, h - 46, "*** END OF LISTING ***", 18, spacing=2)}
-    {_text(719, h - 46, count + " RECORDS", 18, align="end")}
+    {_text(719, h - 46, count + (" RECORD" if count == "001" else " RECORDS"), 18, align="end")}
     '''
 
 
@@ -243,11 +243,16 @@ def render(rows: list[dict], style: str, form: str = "pretty", *, offset: int = 
         raise ValueError("This image is too long. Share a smaller range or choose text.")
     if style == "printer":
         height = ceil(height / 48) * 48
+    stock = (
+        _receipt(height, count, answers=any("result" in row for row in rows))
+        if style == "receipt"
+        else backdrop(height, count)
+    )
     rotation = ' transform="rotate(-1 400 215)"' if napkin and height < 2100 else ""
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
         f'width="{width}" height="{height}" color="{color}" xml:space="preserve">'
-        f"<title>{STYLES[style]} · {len(rows)}</title>{backdrop(height, count)}"
+        f"<title>{STYLES[style]} · {len(rows)}</title>{stock}"
         f"<g{rotation}>{''.join(body)}</g></svg>\n"
     )
 
