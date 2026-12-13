@@ -63,12 +63,13 @@ math share napkin --equation 'a^2 + b^2 = c^2'
 math --notebook Garden share receipt history garden.svg
 math --notebook Garden share printer 1-2
 math --notebook Garden share blueprint
-math --notebook Garden share napkin last card.png
-math --notebook Garden share printer history --hide-results worksheet.pdf
+math --notebook Garden share printer history --hide-results worksheet.svg
 math --notebook Garden share markdown 1-2
 ~~~
 
-Paper styles default to a self-contained SVG. Name a `.png` or `.pdf` file for a ready-to-send image or a paginated document with `rsvg-convert` installed (`brew install librsvg` on Mac). Use `--original` to keep calculator syntax and `--hide-results` for a worksheet. In the interactive calculator, open **Export** or type `/share napkin`. Only the requested calculations and answers appear. See `math share --help` for ranges and text formats.
+Paper styles default to a self-contained SVG. Use `--original` to keep calculator syntax and `--hide-results` for a worksheet. In the interactive calculator, open **Export** or type `/share napkin`. Only the requested calculations and answers appear. See `math share --help` for ranges and text formats.
+
+For PNG and PDF, install `rsvg-convert` first (`brew install librsvg` on Mac or the `librsvg2-bin` package on Ubuntu). Then try `math --notebook Garden share napkin last card.png` for an image or `math --notebook Garden share printer history --hide-results worksheet.pdf` for a printable worksheet.
 
 ## Start with the tape
 

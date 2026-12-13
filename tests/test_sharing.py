@@ -167,3 +167,19 @@ def test_png_and_pdf_use_local_renderer_without_shell(tmp_path, monkeypatch):
     monkeypatch.setattr("subprocess.run", lambda *a, **k: subprocess.CompletedProcess([], 0, b""))
     with pytest.raises(ValueError, match="invalid file"):
         artwork(rows, "printer", "plain", "png")
+
+
+def test_native_export_or_actionable_fallback(tmp_path, capsys):
+    import shutil
+
+    for suffix, prefix in [("png", b"\x89PNG"), ("pdf", b"%PDF")]:
+        path = tmp_path / ("equation." + suffix)
+        code = main(["share", "napkin", "--equation", "pi * 12^2", str(path)])
+        output = capsys.readouterr()
+        if shutil.which("rsvg-convert"):
+            assert code == 0
+            assert path.read_bytes().startswith(prefix)
+        else:
+            assert code == 2
+            assert "rsvg-convert" in output.err and ".svg" in output.err
+            assert not path.exists()
