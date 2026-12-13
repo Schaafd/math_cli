@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import uuid
 from html import escape
 from contextlib import contextmanager
 from datetime import datetime
@@ -87,8 +88,53 @@ class HistoryManager:
             )
             self._revision = file_revision(self.history_file)
 
-    def add_entry(self, command, result):
-        entry = {"command": command, "result": result, "timestamp": datetime.now().isoformat()}
+    def merge_notebooks(self, changes):
+        """Reflect synced rows in Recents without re-adding cleared local rows."""
+        with self._edit():
+            added = []
+            for old, new, packet in changes:
+                base = (old or {}).get("sync", {}).get("packet", {}).get("cells", {})
+                previous = {key[2:] for key in base if key.startswith("r:")}
+                previous.update(r.get("id") for r in (old or {}).get("commands", []))
+                previous.update(
+                    key[2:]
+                    for key, version in packet["cells"].items()
+                    if key.startswith("r:") and "text" not in version
+                )
+                previous.discard(None)
+                current = {r["id"]: r for r in (new or {}).get("commands", [])}
+                self.history = [
+                    current.get(item.get("id"), item)
+                    for item in self.history
+                    if item.get("id") not in previous or item.get("id") in current
+                ]
+                known = {r.get("id") for r in self.history}
+                for name, row in list(self.bookmarks.items()):
+                    if row.get("id") in previous:
+                        del self.bookmarks[name]
+                for uid, row in current.items():
+                    if uid not in known and "r:" + uid not in base:
+                        added.append(row)
+                    if row.get("bookmarked"):
+                        title = row.get("bookmark_name") or row["command"]
+                        label, n = title, 2
+                        while label in self.bookmarks:
+                            label, n = f"{title} ({n})", n + 1
+                        self.bookmarks[label] = row.copy()
+            if added:
+                self.history = sorted(
+                    [*reversed(added), *self.history],
+                    key=lambda r: r.get("timestamp", ""),
+                    reverse=True,
+                )[: self.max_entries]
+
+    def add_entry(self, command, result, *, entry_id=None):
+        entry = {
+            "command": command,
+            "result": result,
+            "timestamp": datetime.now().isoformat(),
+            "id": entry_id or uuid.uuid4().hex,
+        }
         with self._edit():
             self.history.insert(0, entry)
             del self.history[self.max_entries :]

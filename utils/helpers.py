@@ -8,7 +8,7 @@ from cli.command_parser import CATEGORY_NAMES, format_operation_usage, search_op
 
 def format_quick_start(prog: str) -> str:
     width = max(26, min(90, shutil.get_terminal_size().columns))
-    lines = ["Math CLI   ·   Terminal calculator", ""]
+    lines = ["Math CLI   ·   Terminal calculator"]
     for command in ("<operation> [arguments...]", "'<expression>'", "-i"):
         label = "Usage: " if command[0] == "<" else "       "
         lines.append(
@@ -41,6 +41,8 @@ def format_quick_start(prog: str) -> str:
     option("--classic-interactive", "Start a line-by-line session")
     option("--list-plugins [query]", "Find operations by name or topic")
     option("<operation> --help", f"See arguments, e.g. {prog} log --help")
+    option("--notebook NAME", "Save a calculation and continue from ans")
+    option("sync · share · format", "iCloud Drive, paper cards and equations")
     lines.extend(["", "Options"])
     option("--plain", "Print just the result for a pipeline")
     option("--version", "Show the installed version")

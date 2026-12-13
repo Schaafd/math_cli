@@ -634,6 +634,13 @@ def run_interactive_mode(
                 continue
 
             op_name, *arg_parts = shlex.split(user_input)
+            if op_name in ("sync", "share", "format"):
+                from cli.notebooks import run
+
+                print(run(op_name, arg_parts, session_manager, history))
+                if op_name == "sync":
+                    engine.restore_answer()
+                continue
             if op_name in handlers or op_name.startswith(":"):
                 if op_name.startswith(":"):
                     handle_vim_command([op_name, *arg_parts])
@@ -641,6 +648,9 @@ def run_interactive_mode(
                     handlers[op_name](arg_parts)
                 if op_name in {"session", "s"} or op_name.startswith(":"):
                     engine.restore_answer()
+                if op_name in ("session", "s", "bookmark") or op_name.startswith(":"):
+                    if warning := engine.sync_if_enabled():
+                        print_error(warning)
                 continue
 
             try:

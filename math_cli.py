@@ -73,6 +73,20 @@ def _run(argv: list[str], errors: Terminal) -> int:
         output.help(format_quick_start(prog))
         return 0
 
+    if (
+        not interactive
+        and not options.list_plugins
+        and args
+        and args[0] in ("sync", "share", "format")
+    ):
+        from cli.notebooks import GUIDE, shell
+
+        if help_requested:
+            output.help(GUIDE[args[0]])
+        else:
+            print(shell(args[0], args[1:], options.notebook))
+        return 0
+
     manager = _initialize_plugin_manager(options.plugin_dir or [])
     metadata = {
         name: spec
@@ -95,6 +109,8 @@ def _run(argv: list[str], errors: Terminal) -> int:
         output.help(format_operation_help(prog, args[0], metadata[args[0]]))
         return 0
     if interactive:
+        if options.notebook:
+            raise ValueError("Use /session open in the interactive calculator")
         if args:
             raise ValueError(f"Unexpected argument {args[0]!r} in interactive mode. See --help")
         return _interactive(manager, metadata, options)
@@ -105,9 +121,26 @@ def _run(argv: list[str], errors: Terminal) -> int:
     if first.startswith("--"):
         raise ValueError(f"Unknown option {first!r}. See --help")
     text = _shell_input(args, metadata)
-    engine = MathCommandEngine(manager, metadata, record_history=False)
+    if options.notebook:
+        from utils.drive import automatic
+        from utils.history import HistoryManager
+        from utils.sessions import SessionManager
+
+        sessions, recent = SessionManager(), HistoryManager(max_entries=1000)
+        if warning := automatic(sessions, recent):
+            errors.error(warning)
+        if not sessions.load_session(options.notebook):
+            if sessions.warning:
+                raise ValueError(sessions.warning)
+            sessions.create_session(options.notebook)
+        engine = MathCommandEngine(manager, metadata, session_manager=sessions, history=recent)
+    else:
+        engine = MathCommandEngine(manager, metadata, record_history=False)
     try:
-        result = engine.execute(text).result
+        execution = engine.execute(text)
+        if execution.warning:
+            errors.error(execution.warning)
+        result = execution.result
     except ValueError as exc:
         if str(exc).startswith("Unknown operation: "):
             return _unknown(str(exc).removeprefix("Unknown operation: "), metadata, prog, errors)

@@ -104,6 +104,7 @@ def create_global_argument_parser() -> argparse.ArgumentParser:
 
     parser.add_argument("--version", action="store_true", help="Show the installed version")
     parser.add_argument("--theme", help="Preview a full-screen theme for this launch")
+    parser.add_argument("--notebook", help="Continue a named session and save the result")
     parser.add_argument("--plain", action="store_true", help="Print just the result")
 
     # Accessibility options

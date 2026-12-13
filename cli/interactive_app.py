@@ -33,6 +33,9 @@ SLASH_COMMANDS: Dict[str, str] = {
     "/session": "Create, open, rename, delete, or switch sessions",
     "/bookmark": "List, save, insert, or delete bookmarks",
     "/export": "Export history as markdown, json, or csv",
+    "/sync": "Connect notebooks and history to iCloud Drive",
+    "/share": "Save paper art, text or LaTeX from this notebook",
+    "/format": "Typeset an equation or the last result",
     "/clear": "Clear the workspace transcript",
     "/quit": "Exit the app",
     "/exit": "Exit the app",
@@ -54,6 +57,9 @@ LEGACY_APP_COMMAND_HINTS: Dict[str, str] = {
     ":sl": "/sessions",
     "bookmark": "/bookmark",
     "export": "/export",
+    "sync": "/sync",
+    "format": "/format",
+    "share": "/share",
     "clear": "/clear",
     "quit": "/quit",
     "exit": "/exit",
@@ -1027,6 +1033,9 @@ class FullScreenInteractiveApp:
         command = parts[0].lower()
         args = parts[1:]
 
+        if command in {"/sync", "/format", "/share"}:
+            self._notebook_action(command[1:], args)
+            return
         handlers = {
             "/help": self._slash_help,
             "/operations": self._slash_operations,
@@ -1050,6 +1059,24 @@ class FullScreenInteractiveApp:
             self._append_output(f"! {self.status}. Try /help.")
             return
         handler(args)
+        if command in ("/session", "/bookmark", "/sessions"):
+            if warning := self.engine.sync_if_enabled():
+                self.status = warning
+
+    @guarded_action
+    def _notebook_action(self, name, args):
+        from cli.notebooks import run
+
+        message = run(
+            name, args, self.session_manager, self.history, self.config.get("export_directory", "~")
+        )
+        if name == "sync" and args and args[0] in ("on", "now"):
+            self._restore_workspace()
+        else:
+            self._show_calculator()
+        self.status = message.splitlines()[0] if message else "Ready"
+        for line in message.splitlines():
+            self._append_output("  " + line)
 
     def _legacy_app_command_hint(self, text: str) -> str | None:
         first = text.split(maxsplit=1)[0].lower() if text.strip() else ""
@@ -2708,7 +2735,7 @@ class FullScreenInteractiveApp:
             ]
         self.session_index = min(self.session_index, len(sessions) - 1)
         fragments: List[Any] = [
-            ("class:side", "  Enter to open a session\n\n"),
+            ("class:side", "  Enter to open a session\n  /sync · iCloud Drive\n\n"),
         ]
         for index, session in enumerate(sessions):
             active_marker = "*" if session["is_active"] else " "
@@ -2846,6 +2873,22 @@ class FullScreenInteractiveApp:
             ("Markdown", lambda: self.export_history("markdown"), "Readable .md history report"),
             ("JSON", lambda: self.export_history("json"), "Structured .json data for tools"),
             ("CSV", lambda: self.export_history("csv"), "Spreadsheet-friendly .csv table"),
+            ("Napkin", lambda: self._notebook_action("share", ["napkin"]), "Last · pen & coffee"),
+            (
+                "Receipt",
+                lambda: self._notebook_action("share", ["receipt", "history"]),
+                "Notebook · till roll",
+            ),
+            (
+                "Printer",
+                lambda: self._notebook_action("share", ["printer", "history"]),
+                "Notebook · green bar",
+            ),
+            (
+                "Blueprint",
+                lambda: self._notebook_action("share", ["blueprint"]),
+                "Last · drafting grid",
+            ),
         ]
 
     def _export_fragments(self) -> Any:
@@ -2856,7 +2899,10 @@ class FullScreenInteractiveApp:
         fragments: List[Any] = [
             ("class:side", "Export\n\n"),
             ("class:side", "Click a format or use arrows and Enter.\n"),
-            ("class:side", "Exports current TUI history to the configured directory.\n\n"),
+            (
+                "class:side",
+                "Reports include all recent history. Paper uses the current notebook.\n\n",
+            ),
             ("class:side", f"Default directory: {self.config.get('export_directory', '~')}\n\n"),
         ]
 
@@ -2894,6 +2940,8 @@ class FullScreenInteractiveApp:
                 ("class:side", "/export markdown [path]\n"),
                 ("class:side", "/export json [path]\n"),
                 ("class:side", "/export csv [path]\n"),
+                ("class:side", "/share napkin 1-3\n"),
+                ("class:side", "/format latex\n"),
             ]
         )
         return fragments

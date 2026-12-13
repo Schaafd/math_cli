@@ -21,11 +21,31 @@ class MathOperationCompleter(Completer):
         "/session": "Session actions",
         "/bookmark": "Bookmark actions",
         "/export": "Export history",
+        "/sync": "Connect notebooks to iCloud Drive",
+        "/share": "Share a calculation or tape",
+        "/format": "Typeset an equation",
         "/clear": "Clear workspace",
         "/quit": "Exit interactive mode",
         "/exit": "Exit interactive mode",
     }
     slash_arguments = {
+        "/sync": {
+            "on": "Use iCloud Drive or a private folder",
+            "now": "Refresh notebooks",
+            "status": "Show connection",
+            "off": "Disconnect and keep both copies",
+        },
+        "/format": {k: "Format an equation" for k in ("pretty", "plain", "latex", "markdown")},
+        "/share": {
+            "napkin": "Back of the napkin",
+            "receipt": "Itemized receipt",
+            "printer": "Green-bar printer",
+            "blueprint": "Drafting table",
+            "pretty": "Readable text",
+            "plain": "Original text",
+            "latex": "LaTeX",
+            "markdown": "Markdown with math",
+        },
         "/settings": {
             "themes": "Choose a palette",
             "layout": "Adjust panel width and hints",
@@ -85,6 +105,9 @@ class MathOperationCompleter(Completer):
                 "sessions",
                 "bookmark",
                 "export",
+                "sync",
+                "format",
+                "share",
                 "quit",
                 "exit",
             )

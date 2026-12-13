@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import shlex
+import uuid
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -100,12 +101,26 @@ class MathCommandEngine:
         self.last_result: Any = None
         if record_history:
             self.session_manager = session_manager or get_session_manager()
+            warning = self.sync_if_enabled()
+            if warning:
+                self.session_manager.warning = warning
             if (
                 not self.session_manager.current_session
                 and not self.session_manager.restore_last_session()
             ):
                 self.session_manager.create_session(f"Session {datetime.now():%b %d, %H:%M}")
             self.restore_answer()
+
+    def sync_if_enabled(self) -> str:
+        if self.record_history and self.session_manager:
+            from utils.drive import automatic
+
+            before = self.session_manager.current_session
+            warning = automatic(self.session_manager, self.history)
+            if before is not self.session_manager.current_session:
+                self.restore_answer()
+            return warning
+        return ""
 
     def restore_answer(self) -> None:
         """Switch the answer together with the active session, without replaying commands."""
@@ -135,6 +150,7 @@ class MathCommandEngine:
         if not all(segments):
             raise ValueError("Expected a calculation on each side of '|'")
 
+        self.sync_if_enabled()
         previous = self.last_result
         session_id = self.session_manager.current_session_id if self.session_manager else None
         try:
@@ -149,7 +165,7 @@ class MathCommandEngine:
 
         if self.session_manager and self.session_manager.current_session_id != session_id:
             self.restore_answer()
-            return CommandExecution(command, result, "import")
+            return CommandExecution(command, result, "import", self.sync_if_enabled())
 
         # Administrative confirmations should not replace a useful numeric answer.
         operation = text.split(maxsplit=1)[0]
@@ -179,14 +195,20 @@ class MathCommandEngine:
             workspace = snapshot()
             if previous is not result:
                 workspace["answer"] = previous
+            entry_id = uuid.uuid4().hex
             try:
-                self.history.add_entry(command, result)
+                self.history.add_entry(command, result, entry_id=entry_id)
             except (OSError, TypeError, ValueError) as exc:
                 warnings.append(f"History not saved. {exc}")
             try:
-                self.session_manager.add_command(command, result, workspace=workspace)
+                self.session_manager.add_command(
+                    command, result, workspace=workspace, entry_id=entry_id
+                )
             except (OSError, TypeError, ValueError) as exc:
                 warnings.append(f"Session not saved. {exc}")
+            else:
+                if warning := self.sync_if_enabled():
+                    warnings.append(warning)
         return CommandExecution(
             command, result, "chain" if len(segments) > 1 else kind, " ".join(warnings)
         )

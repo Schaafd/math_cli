@@ -16,6 +16,7 @@ Try a calculation
 
 Working with results
   history    !1    bookmark    export
+  format     share napkin       sync status
   vars       funcs    config    theme
 
 Sessions
@@ -30,6 +31,9 @@ def show_help(topic: str, operations: dict, *, color: bool = True) -> None:
     topic = topic.strip()
     if not topic:
         output.help(REFERENCE)
+    elif topic in {"share", "sync", "format"}:
+        from cli.notebooks import GUIDE
+        output.help(GUIDE[topic])
     elif topic.startswith("search:"):
         output.help(format_plugin_list(operations, topic.partition(":")[2].strip()))
     elif topic.startswith("category:"):

@@ -1,0 +1,136 @@
+"""Notebook actions shared by the shell, prompt loop and full-screen app."""
+
+from __future__ import annotations
+
+import re
+from datetime import datetime
+from pathlib import Path
+
+from utils import drive
+from utils.equations import format_equation, text_tape
+from utils.paper import STYLES, render
+from utils.serialization import atomic_text_file
+
+TEXT = {"plain": "txt", "pretty": "txt", "latex": "tex", "markdown": "md"}
+GUIDE = {
+    "sync": """math sync on [folder] | now | status | off
+On connects all notebooks and history, including local variables and functions.
+On a Mac, the default is iCloud Drive → Math CLI. Choose this private folder
+in Notebooks → iCloud Drive on iPhone. Changes and deletions sync both ways.
+Off keeps both local and Drive copies. Use now to refresh an open workspace.""",
+    "format": """math format [pretty|plain|latex|markdown] 'pi * 12^2'
+Format an expression without evaluating it. In the calculator, omit the
+expression to format the latest calculation and its answer.""",
+    "share": """math [--notebook NAME] share STYLE [last|history|bookmarks|N|N-M] [file]
+Paper styles   napkin · receipt · printer · blueprint   (SVG)
+Text styles    pretty · plain · latex · markdown
+Only the chosen calculations and results are included. 1 is the newest.
+Examples
+  math share napkin
+  math share receipt history kitchen.svg
+  math share printer 1-5
+  math share latex bookmarks
+  math share blueprint --equation 'a^2 + b^2 = c^2'""",
+}
+
+
+def select(rows, spec):
+    if spec == "history":
+        result = rows
+    elif spec == "bookmarks":
+        result = [row for row in rows if row.get("bookmarked")]
+    else:
+        match = re.fullmatch(r"([1-9][0-9]*)(?:-([1-9][0-9]*))?", "1" if spec == "last" else spec)
+        if not match:
+            raise ValueError("Choose last, history, bookmarks, a number or a range like 1-5")
+        first, last = int(match[1]), int(match[2] or match[1])
+        if first > last or last > len(rows):
+            raise ValueError(f"This notebook has {len(rows)} calculations. 1 is the newest.")
+        result = rows[len(rows) - last : len(rows) - first + 1]
+    if not result:
+        raise ValueError("No matching calculations in this notebook")
+    return result
+
+
+def run(name: str, args: list[str], manager=None, history=None, directory=".") -> str:
+    if args[:1] in (["help"], ["--help"], ["-h"]):
+        return GUIDE[name]
+    if name == "sync":
+        return drive.action(manager, history, args)
+    if name == "format":
+        form = args[0] if args and args[0] in TEXT else "pretty"
+        if args and args[0] in TEXT:
+            args = args[1:]
+        if args:
+            return format_equation(" ".join(args), form)
+        if manager and manager.get_current_commands():
+            return text_tape(manager.get_current_commands()[-1:], form)
+        return GUIDE[name]
+    if not args:
+        return GUIDE[name]
+    style, *args = args
+    if style not in STYLES and style not in TEXT:
+        raise ValueError(GUIDE[name])
+    if args[:1] == ["--equation"]:
+        if not 2 <= len(args) <= 3 or not args[1].strip():
+            raise ValueError("Use --equation 'your expression' [output file]")
+        rows, args = [{"command": args[1]}], args[2:]
+    else:
+        commands = manager.get_current_commands()
+        if history is not None:
+            pins = {row.get("id") for row in history.bookmarks.values() if row.get("id")}
+            commands = [
+                {**row, "bookmarked": row.get("bookmarked") or row.get("id") in pins}
+                for row in commands
+            ]
+        spec = "last"
+        if args and (
+            args[0] in ("last", "history", "bookmarks") or re.fullmatch(r"[0-9-]+", args[0])
+        ):
+            spec, *args = args
+        rows = select(commands, spec)
+    if len(args) > 1:
+        raise ValueError("Quote filenames with spaces. See share --help")
+    if style in TEXT:
+        result = (
+            text_tape(rows, style)
+            if "result" in rows[0]
+            else format_equation(rows[0]["command"], style)
+        )
+        if not args:
+            return result
+        suffix = TEXT[style]
+    else:
+        result = render(rows, style)
+        suffix = "svg"
+    path = (
+        Path(args[0]).expanduser()
+        if args
+        else Path(directory).expanduser()
+        / f"math-{style}-{datetime.now().astimezone():%Y%m%d-%H%M%S-%f}.{suffix}"
+    )
+    if path.suffix.lower() != "." + suffix:
+        raise ValueError(f"Choose a .{suffix} file for {style}")
+    if path.exists() or path.is_symlink():
+        raise ValueError(f"{path} already exists. Choose a new file.")
+    with atomic_text_file(path) as target:
+        target.write(result if result.endswith("\n") else result + "\n")
+    return f"Saved {len(rows)} {'calculation' if len(rows) == 1 else 'calculations'} · {path}"
+
+
+def shell(name, args, notebook=None):
+    if name == "format" or (name == "share" and args[1:2] == ["--equation"]):
+        return run(name, args)
+    from utils.history import HistoryManager
+    from utils.sessions import SessionManager
+
+    manager, history = SessionManager(), HistoryManager(max_entries=1000)
+    if name != "sync":
+        warning = drive.automatic(manager, history)
+        if warning:
+            raise ValueError(warning + ". Turn sync off to share the local copy.")
+        if notebook and not manager.load_session(notebook):
+            raise ValueError(f"No such notebook: {notebook}")
+        if not notebook:
+            manager.restore_last_session()
+    return run(name, args, manager, history)

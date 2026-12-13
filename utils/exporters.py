@@ -275,7 +275,11 @@ class SessionManager:
         data = snapshot(include_persistent=True)
         if session and session.current_session:
             data["name"] = session.current_session["name"]
-            data["history"] = session.get_current_commands()
+            # A portable export is a separate copy, not a sync replica.
+            data["history"] = [
+                {key: value for key, value in row.items() if key != "id"}
+                for row in session.get_current_commands()
+            ]
         return data
 
     def restore_session(self, session_data: Dict, session=None) -> None:

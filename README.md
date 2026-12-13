@@ -41,6 +41,33 @@ python -m pip install -e '.[all]'
 
 The `plot` extra is still available for existing installations. Use `math --list-plugins` for the exact set available on your machine.
 
+## Continue on iPhone
+
+Run `math sync on` on a Mac with iCloud Drive enabled. In the iPhone app, tap the notebook name → **iCloud Drive → Choose iCloud Drive folder**. Pick **iCloud Drive → Math CLI** using the same Apple Account. Use a private folder. Turning this on syncs all notebooks, their history, bookmarks, local values, functions and deletions. Sync is off by default.
+
+~~~sh
+math --notebook Garden 'width = 12'
+math --notebook Garden 'width * 2'
+math sync status
+math --notebook Garden 'ans + 1'
+~~~
+
+An ordinary one-shot calculation still leaves no history. In the full-screen or classic calculator, try `/sync status`, `/sync now`, `/sessions` and `/session open Garden`. [How sync handles offline edits and privacy](docs/drive-and-paper.md).
+
+## Send a calculation
+
+~~~sh
+math format 'sqrt(81) + 2^3'
+math format latex 'pi * radius^2'
+math share napkin --equation 'a^2 + b^2 = c^2'
+math --notebook Garden share receipt history garden.svg
+math --notebook Garden share printer 1-2
+math --notebook Garden share blueprint
+math --notebook Garden share markdown 1-2
+~~~
+
+Paper styles save a self-contained SVG. Open it in a browser to print or save a PDF. In the interactive calculator, open **Export** or type `/share napkin`. Only the requested calculations and answers appear. See `math share --help` for ranges and text formats.
+
 ## Start with the tape
 
 Open `math -i` and enter each line separately. The editor previews simple calculations. Enter records the result.

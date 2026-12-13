@@ -173,6 +173,10 @@ class SessionManager:
         self.index["last_active"] = sid
         self.index["sessions"][sid] = self._metadata(data)
         self._save_index()
+        self._select(data)
+
+    def _select(self, data):
+        sid = data["id"]
         self.current_session_id = sid
         self.current_session = data
         self._revision = file_revision(self._get_session_file(sid))
@@ -198,6 +202,8 @@ class SessionManager:
                 "commands": commands or [],
             }
             validate_entries(data["commands"])
+            # Reimporting a session must create independent history identities.
+            data["commands"] = [{**row, "id": uuid.uuid4().hex} for row in data["commands"]]
             if workspace is not None:
                 from core.workspace import validate_workspace
 
@@ -242,10 +248,15 @@ class SessionManager:
                     raise ValueError("The session changed in another terminal. Reopen it first.")
                 self._save(self.current_session)
 
-    def add_command(self, command: str, result: Any, *, workspace=None):
+    def add_command(self, command: str, result: Any, *, workspace=None, entry_id=None):
         if not self.current_session:
             self.create_session()
-        entry = {"command": command, "result": result, "timestamp": datetime.now().isoformat()}
+        entry = {
+            "command": command,
+            "result": result,
+            "timestamp": datetime.now().isoformat(),
+            "id": entry_id or uuid.uuid4().hex,
+        }
         with self._transaction():
             latest = self._latest()
             data = {**latest, "commands": [*latest["commands"], entry]}
@@ -286,6 +297,9 @@ class SessionManager:
             sid = self._find(identifier)
             if not sid or sid == self.current_session_id:
                 return False
+            from utils.drive import remember_deletion
+
+            remember_deletion(self, self._read(sid))
             self._get_session_file(sid).unlink(missing_ok=True)
             del self.index["sessions"][sid]
             if self.index.get("last_active") == sid:
