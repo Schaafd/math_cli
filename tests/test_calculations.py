@@ -132,3 +132,37 @@ def test_conversion_uses_exact_definition_both_ways(operations, command, value, 
     assert operations.execute_operation(f"{target}_to_{source}", expected) == pytest.approx(
         value, rel=1e-13
     )
+
+
+@pytest.mark.parametrize("offset, step", [(10**16, 2), (0, 1e144), (0, 1e-132)])
+def test_statistics_keep_variation_across_units(operations, offset, step):
+    # Two observations move in exact opposite directions. Their mean can
+    # be between adjacent floats, even when the observations are exact.
+    x = [offset, offset + step]
+    y = x[::-1]
+    run = operations.execute_operation
+    assert run("correlation", 2, *x, *y) == -1
+    assert run("covariance", 2, *x, *y) == pytest.approx(-step * step / 2, abs=0)
+    assert run("linear_regression", 2, *x, *y) == pytest.approx(
+        (-1, 2 * offset + step, -1, 0, 0), abs=0
+    )
+    assert run("zscore", x[0], *x) == pytest.approx(-math.sqrt(0.5))
+    assert run("ttest", x[0], *x) == pytest.approx((1, 0.5))
+
+
+def test_statistics_use_both_scales_and_retain_small_terms(operations):
+    run = operations.execute_operation
+    assert run("covariance", 3, 1e120, 2e120, 3e120, 3e-120, 1e-120, 2e-120) == pytest.approx(-0.5)
+    assert run("zscore", 1.2, 1e18, -1e18, 1, 1, 2) == pytest.approx(
+        0.4 * math.sqrt(2) * 1e-18, rel=1e-14, abs=0
+    )
+    assert run("skewness", 1e-132, 2e-132, 3e-132) == pytest.approx(0, abs=1e-14)
+    assert run("kurtosis", -1e144, 1e144, 0, 0) == pytest.approx(-1)
+    slope, intercept, r, p, error = run("linear_regression", 4, 0, 1, 2, 3, 2, 4, 3, 5)
+    assert (slope, intercept, r, p, error) == pytest.approx((0.8, 2.3, 0.8, 0.2, math.sqrt(0.18)))
+
+
+@pytest.mark.parametrize("command", ["linear_regression", "correlation"])
+def test_constant_series_cannot_determine_correlation(operations, command):
+    with pytest.raises(ValueError, match="constant|vary"):
+        operations.execute_operation(command, 3, 1, 2, 3, 0, 0, 0)

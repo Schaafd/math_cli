@@ -1,15 +1,71 @@
 """Statistical operations plugin for Math CLI using SciPy."""
 from __future__ import annotations
 
-from core.base_operations import NumericOperation
+import math
 import statistics
+from fractions import Fraction
+from itertools import chain, repeat
+
+from core.base_operations import NumericOperation
 from core.numbers import require_integer
 from utils.lazy_import import LazyModule
-
 
 REQUIRED_DEPENDENCIES = ("numpy", "scipy")
 np = LazyModule("numpy")
 stats = LazyModule("scipy.stats")
+
+
+class _CenteredSample:
+    """Centered samples in binary units small enough to square safely."""
+
+    def __init__(self, values):
+        self.count = len(values)
+        self.exponent = math.frexp(max(map(abs, values)))[1]
+        scaled = [math.ldexp(x, -self.exponent) for x in values]
+        self.mean = math.fsum(scaled) / self.count
+        # Subtract the rounded mean from the exact sum. Computing the
+        # differences first would erase small terms beside large samples.
+        self.residual = math.fsum(chain(scaled, repeat(-self.mean, self.count))) / self.count
+        self.deltas = [(x - self.mean) - self.residual for x in scaled]
+        self.squares = self.cross(self)
+
+    def cross(self, other):
+        return math.fsum(x * y for x, y in zip(self.deltas, other.deltas))
+
+    def require_variation(self):
+        if not self.squares:
+            raise ValueError("The sample is constant at the available precision")
+
+    def zscore(self, value):
+        self.require_variation()
+        delta = (math.ldexp(value, -self.exponent) - self.mean) - self.residual
+        return delta / math.sqrt(self.squares / (self.count - 1))
+
+    def moment(self, order):
+        self.require_variation()
+        deviation = math.sqrt(self.squares / self.count)
+        return math.fsum((v / deviation) ** order for v in self.deltas) / self.count
+
+    def correlation(self, other):
+        self.require_variation()
+        other.require_variation()
+        product = self.cross(other)
+        if self.count == 2:
+            return math.copysign(1.0, product)
+        return max(-1.0, min(1.0, product / math.sqrt(self.squares * other.squares)))
+
+    def exact_center(self):
+        # Compensate the subtraction in y_mean - slope * x_mean once per fit.
+        return Fraction(self.mean) + Fraction(self.residual)
+
+
+def _paired_samples(n, values):
+    count = require_integer(n, "Number of pairs")
+    if count < 2:
+        raise ValueError("Need at least 2 pairs")
+    if len(values) != 2 * count:
+        raise ValueError(f"Expected {2 * count} values")
+    return _CenteredSample(values[:count]), _CenteredSample(values[count:])
 
 
 class MeanOperation(NumericOperation):
@@ -195,19 +251,8 @@ class CorrelationOperation(NumericOperation):
         Returns:
             Pearson correlation coefficient
         """
-        n = require_integer(n, "Number of pairs")
-        if len(values) != 2 * n:
-            raise ValueError(f"Expected {2*n} values (n x values and n y values)")
-        if n < 2:
-            raise ValueError("Need at least 2 pairs")
-
-        x = np.array(values[:n])
-        y = np.array(values[n:])
-
-        if min(x) == max(x) or min(y) == max(y):
-            raise ValueError("Correlation is undefined for a constant series")
-        corr, _ = stats.pearsonr(x, y)
-        return float(corr)
+        x, y = _paired_samples(n, values)
+        return x.correlation(y)
 
 
 class CovarianceOperation(NumericOperation):
@@ -229,16 +274,8 @@ class CovarianceOperation(NumericOperation):
         Returns:
             Covariance
         """
-        n = require_integer(n, "Number of pairs")
-        if len(values) != 2 * n:
-            raise ValueError(f"Expected {2*n} values")
-        if n < 2:
-            raise ValueError("Need at least 2 pairs")
-
-        x = np.array(values[:n])
-        y = np.array(values[n:])
-
-        return float(np.cov(x, y)[0, 1])
+        x, y = _paired_samples(n, values)
+        return math.ldexp(x.cross(y) / (x.count - 1), x.exponent + y.exponent)
 
 
 class ZScoreOperation(NumericOperation):
@@ -263,13 +300,7 @@ class ZScoreOperation(NumericOperation):
         if len(population) < 2:
             raise ValueError("Need at least 2 population values")
 
-        mean = np.mean(population)
-        std = np.std(population, ddof=1)
-
-        if std == 0:
-            raise ValueError("Standard deviation is zero")
-
-        return float((value - mean) / std)
+        return _CenteredSample(population).zscore(value)
 
 
 class QuartileOperation(NumericOperation):
@@ -345,9 +376,7 @@ class SkewnessOperation(NumericOperation):
         if len(values) < 3:
             raise ValueError("Need at least 3 values")
 
-        if min(values) == max(values):
-            raise ValueError(f"{cls.name} is undefined for a constant sample")
-        return float(stats.skew(values))
+        return _CenteredSample(values).moment(3)
 
 
 class KurtosisOperation(NumericOperation):
@@ -371,9 +400,7 @@ class KurtosisOperation(NumericOperation):
         if len(values) < 4:
             raise ValueError("Need at least 4 values")
 
-        if min(values) == max(values):
-            raise ValueError(f"{cls.name} is undefined for a constant sample")
-        return float(stats.kurtosis(values))
+        return _CenteredSample(values).moment(4) - 3.0
 
 
 class NormalCDFOperation(NumericOperation):
@@ -450,10 +477,8 @@ class TTestOperation(NumericOperation):
         if len(values) < 2:
             raise ValueError("Need at least 2 sample values")
 
-        if min(values) == max(values):
-            raise ValueError(f"{cls.name} is undefined for a constant sample")
-        t_stat, p_value = stats.ttest_1samp(values, mu)
-        return (float(t_stat), float(p_value))
+        t = -_CenteredSample(values).zscore(mu) * math.sqrt(len(values))
+        return t, float(2 * stats.t.sf(abs(t), len(values) - 1))
 
 
 class LinearRegressionOperation(NumericOperation):
@@ -475,18 +500,22 @@ class LinearRegressionOperation(NumericOperation):
         Returns:
             Tuple of (slope, intercept, r_value, p_value, std_err)
         """
-        n = require_integer(n, "Number of pairs")
-        if len(values) != 2 * n:
-            raise ValueError(f"Expected {2*n} values")
-        if n < 2:
-            raise ValueError("Need at least 2 points")
+        x, y = _paired_samples(n, values)
+        r = x.correlation(y)
+        scaled_slope = x.cross(y) / x.squares
+        shift = y.exponent - x.exponent
+        slope = math.ldexp(scaled_slope, shift)
+        offset = y.exact_center() - Fraction(scaled_slope) * x.exact_center()
+        intercept = math.ldexp(float(offset), y.exponent)
+        if x.count == 2:
+            return slope, intercept, r, 0.0, 0.0
 
-        x = np.array(values[:n])
-        y = np.array(values[n:])
-
-        slope, intercept, r_value, p_value, std_err = stats.linregress(x, y)
-
-        return (float(slope), float(intercept), float(r_value), float(p_value), float(std_err))
+        degrees = x.count - 2
+        # Follow scipy.stats.linregress at an exactly perfect fit.
+        t = r * math.sqrt(degrees / ((1 - r + 1e-20) * (1 + r + 1e-20)))
+        probability = float(2 * stats.t.sf(abs(t), degrees))
+        error = math.sqrt((1 - r * r) * y.squares / x.squares / degrees)
+        return slope, intercept, r, probability, math.ldexp(error, shift)
 
 
 # All operations are automatically discovered by the plugin manager

@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keep basic charts dependency-free and test Python 3.11 through 3.15.
 
 ### Fixed
+- Keep small differences visible when calculating correlations, covariance, regression and statistical tests with large offsets or very small units.
 - Correct expression precedence, nested factorials, adjacent multiplication, whole-number validation, matrix calculations, statistics and unit conversions.
 - Prevent interrupted saves and concurrent terminal writes from silently replacing work. Report persistence errors separately from calculation errors.
 - Keep quoted labels intact, reject malformed arguments and scripts, and preserve meaningful precision when displaying answers.
