@@ -33,6 +33,9 @@ jobs:
         run: bandit -q -r math_cli.py cli core plugins utils -x tests -s B110,B307
       - name: Tests and coverage
         run: pytest
+      - name: Exercise every operation over local MCP
+        if: matrix.python-version == '3.13'
+        run: python scripts/check_mcp_catalog.py
 
   package-smoke:
     runs-on: ubuntu-latest

@@ -42,7 +42,7 @@ def format_quick_start(prog: str) -> str:
     option("--list-plugins [query]", "Find operations by name or topic")
     option("<operation> --help", f"See arguments, e.g. {prog} log --help")
     option("--notebook NAME", "Save a calculation and continue from ans")
-    option("sync · share · format", "iCloud Drive, paper cards and equations")
+    option("sync  share  format  mcp", "iCloud Drive, cards, equations and local tools")
     lines.extend(["", "Options"])
     option("--plain", "Print just the result for a pipeline")
     option("--version", "Show the installed version")

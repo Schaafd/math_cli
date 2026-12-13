@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "math-cli"
-version = "0.3.0"
+version = "0.4.0"
 description = "A terminal calculator with a live calculation tape, reusable variables, scientific functions, and charts."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -15,6 +15,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+mcp = [
+    "mcp>=2.3,<3",
+]
 scientific = [
     "numpy>=1.24.0,<3",
     "scipy>=1.10.0,<2",
@@ -31,6 +34,7 @@ plot = [
     "pandas>=2.0.0,<4",
 ]
 all = [
+    "mcp>=2.3,<3",
     "numpy>=1.24.0,<3",
     "scipy>=1.10.0,<2",
     "sympy>=1.12,<2",
@@ -50,6 +54,7 @@ dev = [
 [project.scripts]
 math = "math_cli_app:main"
 math-cli = "math_cli_app:main"
+math-cli-mcp = "cli.mcp_server:main"
 
 [tool.setuptools]
 py-modules = ["math_cli"]

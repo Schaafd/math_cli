@@ -18,6 +18,7 @@ def test_pyproject_installs_short_math_command_alias():
     scripts = pyproject["project"]["scripts"]
     assert scripts["math"] == "math_cli_app:main"
     assert scripts["math-cli"] == "math_cli_app:main"
+    assert scripts["math-cli-mcp"] == "cli.mcp_server:main"
 
 
 def test_pyproject_requires_supported_python_and_current_version():
@@ -28,4 +29,4 @@ def test_pyproject_requires_supported_python_and_current_version():
     pyproject = tomllib.loads(pyproject_path.read_text())
 
     assert pyproject["project"]["requires-python"] == ">=3.11"
-    assert pyproject["project"]["version"] == "0.3.0"
+    assert pyproject["project"]["version"] == "0.4.0"

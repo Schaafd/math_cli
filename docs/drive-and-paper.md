@@ -2,13 +2,19 @@
 
 ## Set up once
 
-1. Back up any irreplaceable work. Run `math sync on` in Terminal on a Mac with iCloud Drive enabled. This creates **iCloud Drive → Math CLI** and sends your existing notebooks there. Wait for Finder to finish uploading.
-2. On iPhone or iPad, tap the notebook name, then **iCloud Drive → Choose iCloud Drive folder**. Select that same folder in Files. The folder picker gives the app permission to work in that folder.
+1. Back up any irreplaceable work. Run `math sync login` in Terminal. It checks the Mac’s Apple Account and opens System Settings if necessary. After signing in to iCloud Drive, run `math sync on`. This creates **iCloud Drive → Math CLI** and sends your existing notebooks there. Wait for Finder to finish uploading.
+2. On iPhone or iPad, tap the notebook name, then **iCloud Drive → Sign in with Apple → Choose iCloud Drive folder**. Select that same folder in Files. The folder picker gives the app permission to work in that folder.
 3. Enter `math --notebook Garden 'width = 12'`, then `math --notebook Garden 'width * 2'`. On iPhone, choose **Sync now**, open Garden and enter `ans + 1`. Back in Terminal, run `math sync now` and `math --notebook Garden 'ans + 1'`. Expect 26 after the files arrive.
 
 The terminal saves and checks for changes when you open the interactive calculator or calculate in a notebook. An idle terminal can refresh with `/sync now`. Use `/sessions` to see all notebooks and `/session open Garden` to switch. The phone checks on return, after edits and about every 30 seconds while open. A successful local sync means the files are in the chosen folder. iCloud may still be transferring them. In Finder, use **Keep Downloaded** if the provider frequently evicts the folder.
 
 `math sync status` shows the folder and last check. `math sync off` disconnects the terminal and leaves data in both locations. Disconnect on each device before removing Drive files. On other systems use `math sync on "/path/to/private folder"` with an existing, locally mirrored directory. The CLI does not handle Apple passwords or sign in to any service.
+
+## Signing in
+
+Regular calculations, local notebooks and MCP work without Apple sign-in. On macOS the command checks the system iCloud session for every exchange with iCloud Drive. A local digest of the account token prevents silently uploading to a different Apple Account. No account identifier is included in notebook files. If an older installation asks to confirm the account, check the folder with `math sync status` and run `math sync on` again (include the same path for a custom folder).
+
+If you change Apple Accounts, check your local notebooks and the private destination before deliberately disconnecting and reconnecting. Connecting sends **all** notebooks. The iPhone app uses Sign in with Apple for sync and the Files picker to choose the shared folder. Sign in with Apple alone doesn’t grant file access or move a purchase. Free and Pro use the same sync rules. The iPhone’s App Store account restores purchases. Plain local folders on other systems are an offline file transport with no Apple login.
 
 ## Scope and conflicts
 

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import subprocess  # nosec B404
 import sys
 import uuid
 from collections import defaultdict
@@ -31,31 +33,106 @@ def _read_settings(manager):
     return settings
 
 
+def _icloud_root() -> Path:
+    return Path.home() / "Library/Mobile Documents/com~apple~CloudDocs"
+
+
+def _icloud_identity() -> str | None:
+    """Ask Foundation for this Mac's iCloud session. Never ask for a password."""
+    if sys.platform != "darwin":
+        return None
+    # Run a constant Foundation expression. No path, command text or user
+    # argument is interpolated. Only a one-way digest goes into local settings.
+    script = """
+        ObjC.import("Foundation");
+        const token = $.NSFileManager.defaultManager.ubiquityIdentityToken;
+        token.isNil() ? "" : $.NSKeyedArchiver.archivedDataWithRootObject(token)
+            .base64EncodedStringWithOptions(0).js;
+    """
+    try:
+        result = subprocess.run(  # nosec B603
+            ["/usr/bin/osascript", "-l", "JavaScript", "-e", script],
+            capture_output=True,
+            timeout=5,
+            check=True,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        raise ValueError("Cannot verify this Mac’s iCloud login. Check System Settings.") from error
+    token = result.stdout.strip()
+    return hashlib.sha256(b"MathCLI.iCloud.v1\0" + token).hexdigest() if token else None
+
+
+def _login() -> str:
+    if sys.platform != "darwin":
+        return "On a Mac, sign in to iCloud Drive in System Settings. Local folders work offline."
+    if _icloud_identity() and _icloud_root().is_dir():
+        return "Apple Account signed in · iCloud Drive is available · sync on to connect"
+    try:
+        # Open Apple Account settings only at the user's request.
+        subprocess.run(  # nosec B603
+            [
+                "/usr/bin/open",
+                "x-apple.systempreferences:com.apple.systempreferences.AppleIDSettings",
+            ],
+            check=True,
+            capture_output=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return "Open System Settings → Apple Account and enable iCloud Drive, then use sync on."
+    return "Sign in and enable iCloud Drive in System Settings, then use sync on."
+
+
+def _check_account(folder: Path, settings: dict, *, connect: bool = False) -> None:
+    saved = settings.get("icloud")
+    if not saved and not (
+        sys.platform == "darwin" and folder.is_relative_to(_icloud_root().resolve())
+    ):
+        # Explicit local transport (including removable drives) is offline.
+        return
+    if not saved and not connect:
+        raise ValueError("Confirm your Apple Account with sync on for this folder")
+    current = _icloud_identity()
+    if not current:
+        raise ValueError("Sign in to iCloud Drive first. Use sync login on your Mac.")
+    if saved and saved != current:
+        raise ValueError("Apple account changed. Check your notebooks before sync off and sync on.")
+    if connect:
+        settings["icloud"] = current
+
+
 def _folder(path: str | None) -> Path:
     if path:
         folder = Path(path).expanduser().absolute()
         if not folder.is_dir():
             raise ValueError("Choose an existing private folder for Math CLI")
     else:
-        root = Path.home() / "Library/Mobile Documents/com~apple~CloudDocs"
+        root = _icloud_root()
         if sys.platform != "darwin" or not root.is_dir():
-            raise ValueError("Enable iCloud Drive on your Mac or use sync on <folder>")
+            raise ValueError(
+                "Enable iCloud Drive with sync login on your Mac or use sync on <folder>"
+            )
         folder = root / "Math CLI"
-        folder.mkdir(mode=0o700, exist_ok=True)
     if folder.is_symlink() or folder == Path.home() or folder.parent == folder:
         raise ValueError("Choose a dedicated private folder")
+    if sys.platform == "darwin" and folder.resolve() == _icloud_root().resolve():
+        raise ValueError("Choose a dedicated private folder inside iCloud Drive")
     return folder.resolve()
 
 
 def action(manager, history, args: list[str]) -> str:
     op = args[0] if args else "status"
+    if args == ["login"]:
+        return _login()
     if op not in {"on", "off", "status", "now"} or len(args) > (2 if op == "on" else 1):
-        raise ValueError("Usage: sync on [folder] | now | status | off")
+        raise ValueError("Usage: sync login | on [folder] | now | status | off")
     with state_lock(_settings(manager)):
         settings = _read_settings(manager)
         if op == "off":
             if settings:
                 settings.pop("folder", None)
+                settings.pop("icloud", None)
+                settings.pop("checked", None)
                 atomic_write_json(_settings(manager), settings)
             return "Sync off · local notebooks and Drive files kept"
         if op == "on":
@@ -65,6 +142,9 @@ def action(manager, history, args: list[str]) -> str:
             config = manager.config_dir.resolve()
             if folder == config or config in folder.parents or folder in config.parents:
                 raise ValueError("Choose a folder separate from the local calculator settings")
+            _check_account(folder, settings, connect=True)
+            if len(args) == 1:
+                folder.mkdir(mode=0o700, exist_ok=True)
             settings.setdefault("writer", uuid.uuid4().hex)
             settings["folder"] = str(folder)
             atomic_write_json(_settings(manager), settings)
@@ -72,6 +152,16 @@ def action(manager, history, args: list[str]) -> str:
             if op == "now":
                 raise ValueError("Sync is off. Use sync on [folder] first.")
             return "Sync off · sync on connects all notebooks to iCloud Drive"
+        if op != "on":
+            try:
+                folder = Path(settings["folder"])
+                if folder.resolve() != folder:
+                    raise ValueError("Drive folder moved or replaced. Check its location.")
+                _check_account(folder, settings)
+            except ValueError as error:
+                if op == "status":
+                    return f"Sync paused · {error}"
+                raise
         if op == "status":
             return (
                 f"Sync on · {settings['folder']} · last check {settings.get('checked', 'pending')}"
@@ -275,6 +365,8 @@ def _synchronize(manager, history, settings):
 
         # Validate the complete batch before modifying local notebooks. Save
         # stable IDs first, so a failed cloud write can be retried idempotently.
+        if changes or publish:
+            _check_account(folder, settings)
         for old, new, packet in changes:
             grave = removed / (packet["book"] + ".json")
             if new:
@@ -307,6 +399,8 @@ def _synchronize(manager, history, settings):
                 manager.current_session_id = manager.current_session = None
         if history is not None and changes:
             history.merge_notebooks(changes)
+    if publish:
+        _check_account(folder, settings)
     for packet in publish:
         path = folder / f"mathcli-{packet['book']}-{writer}.json"
         if path.is_symlink():

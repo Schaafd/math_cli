@@ -222,6 +222,7 @@ def test_sync_rejects_symlink_and_keeps_non_notebook_files(devices, tmp_path):
 
 def test_macos_default_path_and_shell_continuation(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(drive.sys, "platform", "darwin")
+    monkeypatch.setattr(drive, "_icloud_identity", lambda: "apple-one")
     root = Path.home() / "Library/Mobile Documents/com~apple~CloudDocs"
     root.mkdir(parents=True)
     assert main(["sync", "on"]) == 0
@@ -230,6 +231,62 @@ def test_macos_default_path_and_shell_continuation(tmp_path, monkeypatch, capsys
     assert "Result: 13" in capsys.readouterr().out
     assert len(list((root / "Math CLI").glob("*.json"))) == 1
     assert main(["sync", "off"]) == 0
+
+
+def test_icloud_account_required_only_for_sync_and_never_leaks(tmp_path, monkeypatch):
+    mac = Device(tmp_path / "Mac")
+    monkeypatch.setattr(drive.sys, "platform", "darwin")
+    monkeypatch.setattr(drive, "_icloud_identity", lambda: None)
+    root = Path.home() / "Library/Mobile Documents/com~apple~CloudDocs"
+    root.mkdir(parents=True)
+    assert "Sync off" in mac.sync("status")
+    mac.sessions.create_session("Local")
+    mac.add("2+3", "5")
+    with pytest.raises(ValueError, match="Sign in"):
+        mac.sync("on")
+    assert not (root / "Math CLI").exists()
+    folder = root / "Private"
+    folder.mkdir()
+    with pytest.raises(ValueError, match="Sign in"):
+        mac.connect(folder)
+    monkeypatch.setattr(drive, "_icloud_identity", lambda: "apple-one")
+    assert "signed in" in mac.sync("login").lower()
+    mac.connect(folder)
+    saved = {p: p.read_bytes() for p in folder.iterdir()}
+    assert saved and all(b"apple-one" not in item for item in saved.values())
+    mac.add("7+2", "9")
+    monkeypatch.setattr(drive, "_icloud_identity", lambda: "apple-two")
+    assert "paused" in mac.sync("status")
+    assert "paused" in drive.automatic(mac.sessions, mac.history)
+    with pytest.raises(ValueError, match="account changed"):
+        mac.connect(folder)
+    assert saved == {p: p.read_bytes() for p in folder.iterdir()}
+    mac.sync("off")
+    assert "apple-one" not in drive._settings(mac.sessions).read_text()
+    assert mac.open("Local")["commands"][-1]["command"] == "7+2"
+
+
+def test_icloud_rechecks_before_apply_and_migrates_only_with_consent(tmp_path, monkeypatch):
+    mac = Device(tmp_path / "Mac")
+    mac.sessions.create_session("Local")
+    mac.add("1", "1")
+    monkeypatch.setattr(drive.sys, "platform", "darwin")
+    folder = Path.home() / "Library/Mobile Documents/com~apple~CloudDocs/Old"
+    folder.mkdir(parents=True)
+    settings = drive._settings(mac.sessions)
+    settings.write_text(json.dumps({"writer": "b" * 32, "folder": str(folder)}))
+    monkeypatch.setattr(drive, "_icloud_identity", lambda: "apple-one")
+    with pytest.raises(ValueError, match="sync on"):
+        mac.sync()
+    assert not list(folder.iterdir())
+    ids = iter(["apple-one", "apple-two"])
+    monkeypatch.setattr(drive, "_icloud_identity", lambda: next(ids, "apple-two"))
+    with pytest.raises(ValueError, match="account changed"):
+        mac.connect(folder)
+    assert not list(folder.iterdir())
+    monkeypatch.setattr(drive, "_icloud_identity", lambda: "apple-one")
+    mac.connect(folder)
+    assert len(list(folder.glob("*.json"))) == 1
 
 
 def test_true_collision_is_rejected():

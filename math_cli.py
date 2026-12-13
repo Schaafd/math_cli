@@ -73,6 +73,16 @@ def _run(argv: list[str], errors: Terminal) -> int:
         output.help(format_quick_start(prog))
         return 0
 
+    if not interactive and not options.list_plugins and args[:1] == ["mcp"]:
+        from cli.mcp_server import GUIDE, run
+
+        if help_requested:
+            output.help(GUIDE)
+            return 0
+        if options.notebook:
+            raise ValueError("Pass a notebook to a tool call, not to the MCP server")
+        return run(args[1:], options.plugin_dir or [])
+
     if (
         not interactive
         and not options.list_plugins

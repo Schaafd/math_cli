@@ -37,13 +37,14 @@ python -m pip install -e '.[all]'
 | `.` | 224 operations including arithmetic, statistics, unit conversions, complex numbers, scripts and basic charts |
 | `.[scientific]` | 280 operations including matrices, symbolic calculus, advanced statistics and number theory |
 | `.[data]` | 266 operations including matrices, table operations, additional charts and list-based data tools |
-| `.[all]` | All 307 operations |
+| `.[mcp]` | The base operations plus the local MCP server |
+| `.[all]` | All 307 operations and the local MCP server |
 
 The `plot` extra is still available for existing installations. Use `math --list-plugins` for the exact set available on your machine.
 
 ## Continue on iPhone
 
-Run `math sync on` on a Mac with iCloud Drive enabled. In the iPhone app, tap the notebook name → **iCloud Drive → Choose iCloud Drive folder**. Pick **iCloud Drive → Math CLI** using the same Apple Account. Use a private folder. Turning this on syncs all notebooks, their history, bookmarks, local values, functions and deletions. Sync is off by default.
+Check your Mac’s Apple Account with `math sync login`, then run `math sync on`. In the iPhone app, tap the notebook name → **iCloud Drive → Sign in with Apple → Choose iCloud Drive folder**. Pick **iCloud Drive → Math CLI** using the same Apple Account. Use a private folder. Turning this on syncs all notebooks, their history, bookmarks, local values, functions and deletions. Sync is off by default.
 
 ~~~sh
 math --notebook Garden 'width = 12'
@@ -53,6 +54,15 @@ math --notebook Garden 'ans + 1'
 ~~~
 
 An ordinary one-shot calculation still leaves no history. In the full-screen or classic calculator, try `/sync status`, `/sync now`, `/sessions` and `/session open Garden`. [How sync handles offline edits and privacy](docs/drive-and-paper.md).
+
+## Connect a local MCP client
+
+```sh
+math mcp config
+math mcp config --full-access
+```
+
+Copy one entry into a trusted client. It starts the calculator on demand over standard input and output. The default is an isolated arithmetic scratchpad. Full access includes commands that can change files and notebooks. Use `--all-tools` with full access to list every operation individually. [Setup, examples and access boundaries](docs/local-mcp.md).
 
 ## Send a calculation
 

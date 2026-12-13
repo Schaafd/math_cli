@@ -214,6 +214,14 @@ class SessionManager:
             self._local_workspace = data.get("workspace")
             return sid
 
+    def read_session(self, identifier: str) -> dict:
+        """Read a snapshot without activating it or switching the terminal's workspace."""
+        with self._transaction():
+            sid = self._find(identifier)
+            if sid is None:
+                raise ValueError(f"No such notebook: {identifier}")
+            return self._read(sid)
+
     def load_session(self, identifier: str):
         with self._transaction():
             sid = self._find(identifier)

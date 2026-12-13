@@ -14,10 +14,13 @@ from utils.paper import STYLES, artwork
 
 TEXT = {"plain": "txt", "pretty": "txt", "latex": "tex", "markdown": "md"}
 GUIDE = {
-    "sync": """math sync on [folder] | now | status | off
+    "sync": """math sync login | on [folder] | now | status | off
+Login checks the Mac’s Apple Account and opens System Settings if needed.
+Local work does not need an account. Changing iCloud accounts pauses sync.
 On connects all notebooks and history, including local variables and functions.
 On a Mac, the default is iCloud Drive → Math CLI. Choose this private folder
-in Notebooks → iCloud Drive on iPhone. Changes and deletions sync both ways.
+after Sign in with Apple in Notebooks → iCloud Drive on iPhone.
+Changes and deletions sync both ways.
 Off keeps both local and Drive copies. Use now to refresh an open workspace.""",
     "format": """math format [pretty|plain|latex|markdown] 'pi * 12^2'
 Format an expression without evaluating it. In the calculator, omit the

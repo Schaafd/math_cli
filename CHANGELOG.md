@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-13
+
 ### Added
+- Run a local MCP server with a private scratchpad or connect a trusted client to the whole operation catalog. Named notebooks keep the tape and last answer across calls.
+- Use iCloud Drive for notebook and history sync with iPhone. Check the Mac’s Apple Account with `math sync login`. If the account changes, sync pauses.
+- Format equations and share chosen calculations on a napkin, receipt, printer paper or blueprint.
 - A responsive calculation tape with live previews, syntax highlighting, a Tide palette, a full-width mode and a keyboard-accessible variable picker.
 - Search by operation, prior input or result. Try the editable example for any of the 307 operations with Tab in operation search.
 - Shell options `--plain`, `--version`, `--theme` and a filter for `--list-plugins`.

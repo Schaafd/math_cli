@@ -18,6 +18,9 @@ sympy>=1.12,<2
 # Data analysis and visualization
 pandas>=2.0.0,<4
 
+# Local MCP adapter (optional for the basic CLI)
+mcp>=2.3,<3
+
 # Testing dependencies
 pytest>=7.0.0,<10
 pytest-cov>=4.0.0,<8
