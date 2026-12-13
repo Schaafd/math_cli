@@ -162,7 +162,7 @@ def _blueprint(h, count):
     '''
 
 
-def render(rows: list[dict], style: str, form: str = "pretty") -> str:
+def render(rows: list[dict], style: str, form: str = "pretty", *, offset: int = 0) -> str:
     if not rows or style not in STYLES:
         raise ValueError("Choose at least one calculation and a paper style")
     width, inset, start, footer, color, backdrop = {
@@ -194,7 +194,7 @@ def render(rows: list[dict], style: str, form: str = "pretty") -> str:
                 _text(
                     inset,
                     y,
-                    f"{i + 1:03d}",
+                    f"{offset + i + 1:03d}",
                     17,
                     color="#92defd" if style == "blueprint" else "#68776d",
                 )
@@ -250,3 +250,77 @@ def render(rows: list[dict], style: str, form: str = "pretty") -> str:
         f"<title>{STYLES[style]} · {len(rows)}</title>{backdrop(height, count)}"
         f"<g{rotation}>{''.join(body)}</g></svg>\n"
     )
+
+
+def _height(svg: str) -> int:
+    # Read the opening tag we emitted, never arbitrary XML or user input.
+    return int(svg.split(' height="', 1)[1].split('"', 1)[0])
+
+
+def _sheets(rows: list[dict], style: str, form: str):
+    """Fit whole calculations onto pages without estimating text width twice."""
+    offset = 0
+    page = []
+    previous = ""
+    for row in rows:
+        candidate = render(page + [row], style, form, offset=offset)
+        if page and _height(candidate) > 1320:
+            yield previous
+            offset += len(page)
+            page = []
+            candidate = render([row], style, form, offset=offset)
+        page.append(row)
+        previous = candidate
+    if previous:
+        yield previous
+
+
+def artwork(rows: list[dict], style: str, form: str, extension: str) -> bytes:
+    """Keep SVG dependency free. Render requested PNG/PDF files locally."""
+    if extension == "svg":
+        return render(rows, style, form).encode()
+    if extension not in {"png", "pdf"}:
+        raise ValueError("Choose .svg, .png or .pdf for a paper style")
+
+    import shutil
+
+    # Fixed renderer and arguments. No shell or user-supplied SVG.
+    import subprocess  # nosec B404
+    import tempfile
+    from pathlib import Path
+
+    renderer = shutil.which("rsvg-convert")
+    if not renderer or not Path(renderer).is_absolute():
+        raise ValueError(
+            "For PNG or PDF, install rsvg-convert (brew install librsvg) or save as .svg"
+        )
+    args = [renderer, "--format", extension]
+    with tempfile.TemporaryDirectory(prefix="math-paper-") as scratch:
+        payload = None
+        if extension == "png":
+            svg = render(rows, style, form)
+            height = _height(svg)
+            if height > 16_000:
+                raise ValueError("Choose a shorter range for PNG or use a multi-page PDF")
+            args += ["--zoom", "2" if height < 8000 else "1"]
+            payload = svg.encode()
+        else:
+            if len(rows) > 5_000:
+                raise ValueError("Share fewer rows or use a text format")
+            for number, svg in enumerate(_sheets(rows, style, form)):
+                if number >= 300:
+                    raise ValueError("Over 300 pages. Choose a shorter range or share as text")
+                page = Path(scratch) / f"page-{number}.svg"
+                page.write_text(svg, encoding="utf-8")
+                args.append(str(page))
+        try:
+            # Paths are generated inside our private directory.
+            output = subprocess.run(  # nosec B603
+                args, input=payload, capture_output=True, timeout=45, check=True
+            ).stdout
+        except (subprocess.SubprocessError, OSError) as exc:
+            raise ValueError("Could not render this file. Try .svg or a shorter range.") from exc
+        magic = b"%PDF-" if extension == "pdf" else b"\x89PNG\r\n\x1a\n"
+        if not output.startswith(magic):
+            raise ValueError("The renderer returned an invalid file. Try .svg instead.")
+        return output

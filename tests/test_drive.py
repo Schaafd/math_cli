@@ -207,7 +207,7 @@ def test_bad_cells_cannot_overwrite_local_notebooks(devices):
 
 
 def test_sync_rejects_symlink_and_keeps_non_notebook_files(devices, tmp_path):
-    mac, phone, cloud = devices
+    mac, _, cloud = devices
     mac.sessions.create_session("A")
     mac.connect(cloud)
     note = cloud / "notes.json"
@@ -268,3 +268,44 @@ def test_legacy_rows_attach_to_existing_recents_and_bookmarks(devices):
     phone.connect(cloud)
     assert phone.history.bookmarks["Two"]["result"] == 2
     assert len(phone.open("Old")["commands"]) == 1
+
+
+def test_full_screen_refreshes_incoming_tape_and_syncs_shortcuts(operations, tmp_path):
+    drive_folder = tmp_path / "Cloud"
+    drive_folder.mkdir()
+    app = FullScreenInteractiveApp(operations, operations.get_operations_metadata())
+    app.run_command("/session new Playground")
+    app.run_command(f'/sync on "{drive_folder}"')
+    app.run_command("7 * 2")
+    app.bookmark_latest()
+    phone = Device(tmp_path / "Phone")
+    phone.connect(drive_folder)
+    assert phone.open("Playground")["commands"][-1]["bookmarked"]
+    phone.add("14 + 7", 21)
+    phone.sync()
+    app.run_command("ans + 1")
+    assert app.engine.last_result == 22
+    assert "14 + 7" in app.output.text
+    assert app.output.text.count("= 22") == 1
+    app.clear_current_session()
+    phone.sync()
+    assert phone.open("Playground")["commands"] == []
+    app.run_command("/sync off")
+
+
+def test_serialized_length_matches_the_checked_replica(devices, monkeypatch):
+    mac, _, folder = devices
+    mac.sessions.create_session("Équations")
+    mac.add("π × 2²", 12.57)
+    mac.connect(folder)
+    path = next(folder.glob("*.json"))
+    raw = path.read_bytes()
+    data = json.loads(raw)
+    assert raw == wire.packet_text(data).encode()
+    monkeypatch.setattr(wire, "LIMIT", len(raw))
+    mac.sync()
+    assert path.read_bytes() == raw
+    mac.add("1+1", 2)
+    with pytest.raises(ValueError, match="32 MB"):
+        mac.sync()
+    assert path.read_bytes() == raw

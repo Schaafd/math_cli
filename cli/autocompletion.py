@@ -1,7 +1,9 @@
 """Autocompletion engine for math_cli using prompt_toolkit."""
 
 import re
-from typing import Dict, Iterable, List
+from collections.abc import Iterable
+from typing import ClassVar
+
 from prompt_toolkit.completion import Completer, Completion
 from prompt_toolkit.document import Document
 
@@ -9,7 +11,7 @@ from prompt_toolkit.document import Document
 class MathOperationCompleter(Completer):
     """Custom completer for math operations with parameter hints."""
 
-    app_commands = {
+    default_commands: ClassVar[dict[str, str]] = {
         "/help": "Show help and shortcuts",
         "/operations": "Browse math operations",
         "/history": "Show or manage history",
@@ -28,7 +30,7 @@ class MathOperationCompleter(Completer):
         "/quit": "Exit interactive mode",
         "/exit": "Exit interactive mode",
     }
-    slash_arguments = {
+    slash_arguments: ClassVar[dict[str, dict[str, str]]] = {
         "/sync": {
             "on": "Use iCloud Drive or a private folder",
             "now": "Refresh notebooks",
@@ -81,7 +83,7 @@ class MathOperationCompleter(Completer):
     }
 
     def __init__(
-        self, operations_metadata: Dict, session_manager=None, *, classic=False, themes=None
+        self, operations_metadata: dict, session_manager=None, *, classic=False, themes=None
     ):
         """Initialize the completer with operations metadata.
 
@@ -95,6 +97,7 @@ class MathOperationCompleter(Completer):
         )
         self.session_manager = session_manager
 
+        self.app_commands = self.default_commands.copy()
         self.classic = classic
         self.themes = themes or {}
         if classic:
@@ -194,7 +197,7 @@ class MathOperationCompleter(Completer):
                 yield Completion(name, start_position=-len(word), display_meta=meta)
 
     def _slash_completions(
-        self, words: List[str], current_word: str, ends_with_space: bool
+        self, words: list[str], current_word: str, ends_with_space: bool
     ) -> Iterable[Completion]:
         command = words[0].lower()
         token_index = len(words) if ends_with_space else len(words) - 1
@@ -237,6 +240,24 @@ class MathOperationCompleter(Completer):
                     )
             return
 
+        if command == "/share" and "--equation" not in words and token_index in (2, 3):
+            choices = {"--hide-results": "Create a worksheet without answers"}
+            if words[1] in {"napkin", "receipt", "printer", "blueprint"}:
+                choices["--original"] = "Preserve calculator syntax"
+            if token_index == 2:
+                choices.update(
+                    {
+                        "last": "Latest result",
+                        "history": "Entire current notebook",
+                        "bookmarks": "Bookmarked calculations",
+                        "--equation": "Format without running",
+                    }
+                )
+            for value, hint in choices.items():
+                if value not in words[2:] and value.startswith(current_word):
+                    yield Completion(value, start_position=start_position, display_meta=hint)
+            return
+
         if command == "/session" and len(words) >= 2 and words[1].lower() in {"open", "delete"}:
             for session_name in self._session_names():
                 if session_name.lower().startswith(current_word.lower()):
@@ -258,15 +279,15 @@ class MathOperationCompleter(Completer):
                         display_meta="bookmark",
                     )
 
-    def _session_names(self) -> List[str]:
+    def _session_names(self) -> list[str]:
         if not self.session_manager:
             return []
         try:
             return list(self.session_manager.get_session_names())
-        except Exception:
+        except (OSError, RuntimeError, TypeError, ValueError, LookupError, AttributeError):
             return []
 
-    def _bookmark_names(self) -> List[str]:
+    def _bookmark_names(self) -> list[str]:
         if not self.session_manager:
             return []
         try:
@@ -274,7 +295,7 @@ class MathOperationCompleter(Completer):
 
             history = HistoryManager(history_file=self.session_manager.config_dir / "history.json")
             return sorted(history.list_bookmarks().keys())
-        except Exception:
+        except (OSError, RuntimeError, TypeError, ValueError, LookupError, AttributeError):
             return []
 
     def _get_special_command_help(self, command: str) -> str:
@@ -293,7 +314,7 @@ class MathOperationCompleter(Completer):
         return help_texts.get(command, "")
 
 
-def get_fuzzy_matches(word: str, candidates: List[str], max_distance: int = 2) -> List[tuple]:
+def get_fuzzy_matches(word: str, candidates: list[str], max_distance: int = 2) -> list[tuple]:
     """Find fuzzy matches for a word using Levenshtein distance.
 
     Args:
@@ -341,8 +362,8 @@ def get_fuzzy_matches(word: str, candidates: List[str], max_distance: int = 2) -
 
 
 def suggest_corrections(
-    unknown_op: str, operations_metadata: Dict, max_suggestions: int = 3
-) -> List[str]:
+    unknown_op: str, operations_metadata: dict, max_suggestions: int = 3
+) -> list[str]:
     """Suggest corrections for an unknown operation.
 
     Args:
@@ -362,14 +383,14 @@ def suggest_corrections(
     # Also check for prefix matches (higher priority)
     prefix_matches = [
         op
-        for op in operations_metadata.keys()
+        for op in operations_metadata
         if op.lower().startswith(unknown_op[:3].lower()) and len(unknown_op) >= 3
     ]
 
     # Check for substring matches (also useful)
     substring_matches = [
         op
-        for op in operations_metadata.keys()
+        for op in operations_metadata
         if unknown_op.lower() in op.lower() and op not in prefix_matches
     ]
 
@@ -399,7 +420,7 @@ def suggest_corrections(
     return suggestions[:max_suggestions]
 
 
-def get_parameter_hint(operation: str, operations_metadata: Dict) -> str:
+def get_parameter_hint(operation: str, operations_metadata: dict) -> str:
     """Get a parameter hint string for an operation.
 
     Args:

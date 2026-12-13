@@ -99,6 +99,7 @@ class MathCommandEngine:
         self.history = history if history is not None else HistoryManager(persistent=record_history)
         self.session_manager = session_manager
         self.last_result: Any = None
+        self.synced_tape_revision = 0
         if record_history:
             self.session_manager = session_manager or get_session_manager()
             warning = self.sync_if_enabled()
@@ -117,8 +118,17 @@ class MathCommandEngine:
 
             before = self.session_manager.current_session
             warning = automatic(self.session_manager, self.history)
-            if before is not self.session_manager.current_session:
+            after = self.session_manager.current_session
+            if before is not after:
                 self.restore_answer()
+                # A fresh baseline alone should not clear informational lines
+                # from the TUI. Refresh its visible tape only for changed rows.
+                if (
+                    (before or {}).get("id") != (after or {}).get("id")
+                    or [r.get("id") for r in (before or {}).get("commands", [])]
+                    != [r.get("id") for r in (after or {}).get("commands", [])]
+                ):
+                    self.synced_tape_revision += 1
             return warning
         return ""
 

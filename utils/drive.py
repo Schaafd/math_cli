@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 from utils import notebook_sync as wire
-from utils.serialization import atomic_write_json, load_json, state_lock
+from utils.serialization import atomic_text_file, atomic_write_json, load_json, state_lock
 
 
 def _settings(manager):
@@ -311,7 +311,9 @@ def _synchronize(manager, history, settings):
         path = folder / f"mathcli-{packet['book']}-{writer}.json"
         if path.is_symlink():
             raise ValueError("A sync file was replaced by a link")
-        atomic_write_json(path, packet, indent=None)
+        # Use the exact compact encoding whose byte length passed validation.
+        with atomic_text_file(path) as handle:
+            handle.write(wire.packet_text(packet))
     if not manager.current_session and had_selection:
         manager.create_session("Scratchpad")
     count = len(manager.index["sessions"])

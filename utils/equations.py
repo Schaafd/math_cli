@@ -29,14 +29,14 @@ TEX = {
     "≤": r"\le ",
     "≥": r"\ge ",
     "≠": r"\ne ",
-    "√": r"\sqrt",
+    "√": r"\surd ",
     "\\": r"\backslash{}",
     "~": r"\sim ",
     "^": r"\wedge ",
     **{c: "\\" + c for c in "&%$#_{}"},
 }
 TOKEN = re.compile(
-    r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|[\w$]+|\*\*|//|<=|>=|!=|.""",
+    r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|[\w$]+|[ \t]+|\*\*|//|<=|>=|!=|.""",
     re.DOTALL,
 )
 DOCUMENT_COMMANDS = re.compile(r"^(?:save_|load_|export_|import_|run_script\b|script\b)")
@@ -52,6 +52,13 @@ def _escape(text: str) -> str:
     return "".join(TEX.get(c, c) for c in text)
 
 
+def _literal(text: str) -> str:
+    escapes = {"\\": r"\textbackslash{}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}"}
+    return (
+        r"\text{" + "".join(escapes.get(c, "\\" + c if c in "&%$#_{}" else c) for c in text) + "}"
+    )
+
+
 def format_equation(expression: str, form: str = "pretty") -> str:
     if form not in ("plain", "pretty", "latex", "markdown"):
         raise ValueError("Choose pretty, plain, latex or markdown")
@@ -60,65 +67,73 @@ def format_equation(expression: str, form: str = "pretty") -> str:
         return expression
     latex = form in ("latex", "markdown")
     if DOCUMENT_COMMANDS.match(expression):
-        result = r"\text{" + _escape(expression) + "}" if latex else expression
+        result = _literal(expression) if latex else expression
     else:
-        tokens = TOKEN.findall(expression)
+        # Ignore horizontal padding around powers without touching quoted text.
+        raw = TOKEN.findall(expression)
+        powers = ("^", "**")
+        tokens = [
+            t
+            for i, t in enumerate(raw)
+            if not (
+                t[0] in " \t"
+                and ((i and raw[i - 1] in powers) or (i + 1 < len(raw) and raw[i + 1] in powers))
+            )
+        ]
+        functions = ("sin", "cos", "tan", "log", "ln", "exp", "min", "max")
 
-        def group(start: int, depth: int = 0) -> tuple[str, int]:
-            parts = []
-            i = start
-            while i < len(tokens):
-                item = tokens[i]
-                i += 1
-                following = tokens[i] if i < len(tokens) else ""
-                if item == ")" and depth:
-                    return "".join(parts), i
-                if item in ("^", "**"):
-                    sign = ""
-                    if following in ("-", "+") and i + 1 < len(tokens):
-                        sign, following = following, tokens[i + 1]
-                    if re.fullmatch(r"[0-9]+", following) and tokens[
-                        i + bool(sign) + 1 : i + bool(sign) + 2
-                    ] not in (["^"], ["**"]):
-                        exponent = sign + following
-                        parts.append(
-                            "^{" + exponent + "}" if latex else exponent.translate(SUPERSCRIPT)
-                        )
-                        i += 1 + bool(sign)
-                        continue
-                    if latex and following == "(" and depth < 32:
-                        body, i = group(i + 1, depth + 1)
-                        parts.append("^{" + body + "}")
-                        continue
-                    if latex and following and not following.isspace() and following != ")":
-                        parts.append("^{" + _escape(sign + following) + "}")
-                        i += 1 + bool(sign)
-                        continue
-                    parts.append("^")
-                    continue
-                if latex and item in ("sqrt", "√") and following == "(" and depth < 32:
-                    body, i = group(i + 1, depth + 1)
-                    parts.append(r"\sqrt{" + body + "}")
-                    continue
-                if item == "(" and depth and depth < 32:
-                    body, i = group(i, depth + 1)
-                    parts.append("(" + body + ")")
-                    continue
-                if item.startswith(("'", '"')) and len(item) >= 2:
-                    parts.append(r"\text{" + _escape(item) + "}" if latex else item)
-                    continue
-                symbol = SYMBOLS.get(item, item)
-                if not latex:
-                    parts.append(symbol)
-                elif (
-                    item in ("sin", "cos", "tan", "log", "ln", "exp", "min", "max")
-                    and following == "("
+        def atom(i: int, depth: int) -> tuple[str, int]:
+            item = tokens[i]
+            i += 1
+            following = tokens[i] if i < len(tokens) else ""
+            if latex and item in ("sqrt", "√") and following == "(" and depth < 32:
+                body, i = group(i + 1, depth + 1)
+                return r"\sqrt{" + body + "}", i
+            if item == "(" and depth and depth < 32:
+                body, i = group(i, depth + 1)
+                return "(" + body + ")", i
+            if item.startswith(("'", '"')) and len(item) >= 2:
+                return (_literal(item) if latex else item), i
+            if latex and item in functions and following == "(" and depth < 32:
+                body, i = group(i + 1, depth + 1)
+                return "\\" + item + "(" + body + ")", i
+            symbol = SYMBOLS.get(item, item)
+            return (_escape(symbol) if latex else symbol), i
+
+        def power(i: int, depth: int) -> tuple[str, int]:
+            start = i
+            if i >= len(tokens) or tokens[i] in (")", "^", "**") or depth >= 32:
+                return (r"\wedge " if latex else "^"), i
+            sign = ""
+            if tokens[i] in ("-", "+") and i + 1 < len(tokens):
+                sign, i = tokens[i], i + 1
+            if not latex:
+                if re.fullmatch(r"[0-9]+", tokens[i]) and (
+                    i + 1 == len(tokens) or tokens[i + 1] not in powers
                 ):
-                    parts.append("\\" + item)
-                elif symbol == "√":
-                    parts.append(r"\surd ")
+                    return (sign + tokens[i]).translate(SUPERSCRIPT), i + 1
+                return "^", start
+            if tokens[i] == "(" and not sign and depth < 31:
+                body, i = group(i + 1, depth + 1)
+                if i < len(tokens) and tokens[i] in powers:
+                    body = "(" + body + ")"
+            else:
+                body, i = atom(i, depth + 1)
+            if i < len(tokens) and tokens[i] in powers:
+                exponent, i = power(i + 1, depth + 1)
+                body += exponent
+            return "^{" + sign + body + "}", i
+
+        def group(i: int, depth: int = 0) -> tuple[str, int]:
+            parts = []
+            while i < len(tokens):
+                if tokens[i] == ")" and depth:
+                    return "".join(parts), i + 1
+                if tokens[i] in powers:
+                    value, i = power(i + 1, depth)
                 else:
-                    parts.append(_escape(symbol))
+                    value, i = atom(i, depth)
+                parts.append(value)
             return "".join(parts), i
 
         result = group(0)[0].strip()
@@ -128,6 +143,9 @@ def format_equation(expression: str, form: str = "pretty") -> str:
 def text_tape(rows: list[dict], form: str) -> str:
     lines = []
     for row in rows:
+        if "result" not in row:
+            lines.append(format_equation(row["command"], form))
+            continue
         command = format_equation(row["command"], "latex" if form == "markdown" else form)
         answer = clean(display_result(row["result"]))
         if form in ("latex", "markdown"):

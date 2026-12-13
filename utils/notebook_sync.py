@@ -199,10 +199,15 @@ def edit(previous: dict, seen: dict, current: dict[str, str], writer: str) -> di
     return cells
 
 
+def packet_text(packet: dict) -> str:
+    # Cell bodies are already typed JSON encoded as strings.
+    return json.dumps(packet, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+
+
 def revision(book_id: str, writer: str, cells: dict) -> dict:
     packet = {"format": FORMAT, "book": book_id, "writer": writer, "cells": cells}
     validate(packet, book_id, writer)
-    if len(encode(packet).encode()) > LIMIT:
+    if len(packet_text(packet).encode()) > LIMIT:
         raise ValueError("Sync supports up to 32 MB per notebook")
     return packet
 

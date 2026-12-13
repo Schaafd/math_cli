@@ -52,3 +52,16 @@ def test_autocomplete_hides_private_operations():
     completions = list(completer.get_completions(Document("_"), None))
 
     assert completions == []
+
+
+def test_share_options_follow_the_selected_format():
+    completer = _completer()
+
+    def choices(prefix):
+        return {item.text for item in completer.get_completions(Document(prefix), None)}
+
+    assert {"napkin", "printer", "receipt", "blueprint"} <= choices("/share ")
+    assert {"history", "bookmarks", "--hide-results", "--original"} <= choices("/share napkin ")
+    assert "--original" not in choices("/share markdown ")
+    assert choices("/share pretty history --h") == {"--hide-results"}
+    assert not choices("/share napkin --equation ")

@@ -640,6 +640,7 @@ class FullScreenInteractiveApp:
             self._refresh()
             return
 
+        tape = self.engine.synced_tape_revision
         try:
             from utils.plotting import plot_area
 
@@ -654,6 +655,9 @@ class FullScreenInteractiveApp:
                 execution = self.engine.execute(text)
             result = display_result(execution.result)
         except Exception as exc:
+            if tape != self.engine.synced_tape_revision:
+                self._restore_workspace()
+                self._append_output(f"  › {text}")
             message = str(exc)
             if message.startswith("Unknown operation: "):
                 matches = suggest_operation_names(
@@ -665,13 +669,17 @@ class FullScreenInteractiveApp:
             self._append_output(f"  ! {message}")
         else:
             self.history_index = 0
-            if execution.kind == "import":
+            refreshed = tape != self.engine.synced_tape_revision
+            if execution.kind == "import" or refreshed:
                 self._restore_workspace()
+                if execution.kind == "info":
+                    self._append_output(f"  › {text}")
             self.status = {"import": "Session imported", "info": "Ready"}.get(
                 execution.kind,
                 f"✓ Saved {execution.kind}" if self._terminal_columns() >= 70 else "✓ Saved",
             )
-            self._append_output(f"  = {result}")
+            if not refreshed or execution.kind in {"import", "info"} or "Session not saved" in execution.warning:
+                self._append_output(f"  = {result}")
             if execution.warning:
                 self.status = execution.warning
                 self._append_output(f"  ! {execution.warning}")
@@ -923,12 +931,20 @@ class FullScreenInteractiveApp:
         else:
             self._focus_input()
 
+    def _sync_notebook_action(self) -> None:
+        tape = self.engine.synced_tape_revision
+        if warning := self.engine.sync_if_enabled():
+            self.status = warning
+        if tape != self.engine.synced_tape_revision:
+            self._restore_workspace()
+
     @guarded_action
     def new_session(self) -> None:
         name = f"Session {datetime.now().strftime('%b %d, %H:%M')}"
         self.session_manager.create_session(name)
         self._restore_workspace()
         self.status = f"Created {name}"
+        self._sync_notebook_action()
         self._refresh()
 
     @guarded_action
@@ -973,6 +989,7 @@ class FullScreenInteractiveApp:
         name = f"bookmark_{datetime.now().strftime('%H%M%S')}"
         self.history.bookmark_result(0, name)
         self.status = f"Bookmarked latest result as {name}"
+        self._sync_notebook_action()
         self._refresh()
 
     def export_markdown(self) -> None:
@@ -1013,6 +1030,7 @@ class FullScreenInteractiveApp:
         self.session_manager.clear_current_session()
         self._restore_workspace()
         self.status = "Cleared current session"
+        self._sync_notebook_action()
         self._append_output("# Current session cleared")
         self._refresh()
 
@@ -1060,8 +1078,7 @@ class FullScreenInteractiveApp:
             return
         handler(args)
         if command in ("/session", "/bookmark", "/sessions"):
-            if warning := self.engine.sync_if_enabled():
-                self.status = warning
+            self._sync_notebook_action()
 
     @guarded_action
     def _notebook_action(self, name, args):
