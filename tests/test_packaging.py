@@ -31,4 +31,4 @@ def test_pyproject_requires_supported_python_and_current_version():
     pyproject = tomllib.loads(pyproject_path.read_text())
 
     assert pyproject["project"]["requires-python"] == ">=3.11"
-    assert pyproject["project"]["version"] == "0.4.1"
+    assert pyproject["project"]["version"] == "0.5.0"

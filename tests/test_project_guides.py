@@ -71,7 +71,18 @@ def test_readme_quick_commands(operations, monkeypatch, tmp_path, capsys):
     import re
     import shlex
     from math_cli import main
+    from utils import typesetting
 
+    # CI runs on Linux. Validate what each Mac-only example sends to the
+    # companion. Its actual vector/image output is tested inside the Mac app.
+    jobs = []
+
+    def render(rows, style, extension):
+        assert rows and all(row.get("command") for row in rows)
+        jobs.append((style, extension, len(rows), "result" in rows[0]))
+        return b"example"
+
+    monkeypatch.setattr(typesetting, "render", render)
     monkeypatch.chdir(tmp_path)
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     commands = re.findall(r"^math (.+)$", readme, re.MULTILINE)
@@ -81,6 +92,12 @@ def test_readme_quick_commands(operations, monkeypatch, tmp_path, capsys):
             continue
         assert main(shlex.split(command)) == 0, command
         assert capsys.readouterr().out
+    assert jobs == [
+        ("ivory", "pdf", 1, False),
+        ("clear", "png", 1, False),
+        ("midnight", "pdf", 2, False),
+        ("ivory", "tex", 1, True),
+    ]
 
 
 def test_local_document_links_exist():

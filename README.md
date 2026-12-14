@@ -77,6 +77,17 @@ math --notebook Garden share printer history --hide-results worksheet.svg
 math --notebook Garden share markdown 1-2
 ~~~
 
+On macOS, install the [Math Zen companion](https://github.com/Schaafd/math_cli_iOS/tree/agent/ios-calculator-workspace/Tools/Mac) in `~/Applications` or `/Applications`. The **Ivory**, **Midnight** and **Clear** styles use the same offline LaTeX renderer as the phone. Choose PDF for a multipage notebook, transparent PNG for a slide, or a full `.tex` document for editing. The older `math share latex` command still prints a source fragment on any platform. No TeX installation is required to render the images or PDFs.
+
+```sh
+math share ivory --equation '(1 + sqrt(5))/2' ratio.pdf
+math share clear --equation '\int_0^\pi \sin(x)\,dx = 2' integral.png
+math --notebook Garden share midnight 1-2 --hide-results worksheet.pdf
+math --notebook Garden share ivory last selected.tex
+```
+
+Only the chosen expressions and requested answers go to the local app. Math Zen does not evaluate them during export. Very long histories can be split into ranges of up to 500 rows. If a PNG would lose later pages, choose a PDF or a smaller range.
+
 Paper styles default to a self-contained SVG. Use `--original` to keep calculator syntax and `--hide-results` for a worksheet. In the interactive calculator, open **Export** or type `/share napkin`. Only the requested calculations and answers appear. See `math share --help` for ranges and text formats.
 
 For PNG and PDF, install `rsvg-convert` first (`brew install librsvg` on Mac or the `librsvg2-bin` package on Ubuntu). Then try `math --notebook Garden share napkin last card.png` for an image or `math --notebook Garden share printer history --hide-results worksheet.pdf` for a printable worksheet.

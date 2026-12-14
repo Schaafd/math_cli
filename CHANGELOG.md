@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-13
+
+### Added
+- Use `math share ivory`, `midnight` or `clear` with the Math Zen Mac companion for the same typeset equations as the phone. Export a transparent PNG, vector PDF or complete LaTeX file. Notebook selection and `--hide-results` apply before rendering.
+- The Mac terminal export menu includes the three new styles. Text and SVG exports continue to work without the companion.
+
 ## [0.4.1] - 2026-12-13
 
 ### Changed

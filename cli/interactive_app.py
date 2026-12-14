@@ -7,6 +7,7 @@ from functools import wraps
 from pathlib import Path
 import re
 import shlex
+import sys
 from typing import Any, Callable, Dict, List
 
 from cli.autocompletion import MathOperationCompleter
@@ -2886,7 +2887,7 @@ class FullScreenInteractiveApp:
         return "".join(fragment[1] for fragment in self._export_fragments() if len(fragment) >= 2)
 
     def _export_actions(self) -> List[tuple[str, Callable[[], None], str]]:
-        return [
+        actions = [
             ("Markdown", lambda: self.export_history("markdown"), "Readable .md history report"),
             ("JSON", lambda: self.export_history("json"), "Structured .json data for tools"),
             ("CSV", lambda: self.export_history("csv"), "Spreadsheet-friendly .csv table"),
@@ -2907,6 +2908,27 @@ class FullScreenInteractiveApp:
                 "Last · drafting grid",
             ),
         ]
+        if sys.platform == "darwin":
+            actions.extend(
+                [
+                    (
+                        "Ivory",
+                        lambda: self._notebook_action("share", ["ivory"]),
+                        "Last · LaTeX PDF",
+                    ),
+                    (
+                        "Midnight",
+                        lambda: self._notebook_action("share", ["midnight", "history"]),
+                        "Notebook · LaTeX PDF",
+                    ),
+                    (
+                        "Clear",
+                        lambda: self._notebook_action("share", ["clear"]),
+                        "Last · transparent PNG",
+                    ),
+                ]
+            )
+        return actions
 
     def _export_fragments(self) -> Any:
         from prompt_toolkit.mouse_events import MouseEventType

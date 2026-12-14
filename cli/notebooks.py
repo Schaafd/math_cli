@@ -8,7 +8,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from utils import drive
+from utils import drive, typesetting
 from utils.equations import format_equation, text_tape
 from utils.paper import STYLES, artwork
 
@@ -27,13 +27,16 @@ Format an expression without evaluating it. In the calculator, omit the
 expression to format the latest calculation and its answer.""",
     "share": """math [--notebook NAME] share STYLE [last|history|bookmarks|N|N-M] [file]
 Paper styles   napkin · receipt · printer · blueprint   (SVG, PNG or PDF)
+Math Zen Mac   ivory · midnight · clear   (typeset PDF, PNG or complete .tex)
 Text styles    pretty · plain · latex · markdown
-Only the selected rows are included. 1 is newest. Add --hide-results for\na worksheet, or --original on paper for literal input. SVG is built in.\nPNG and PDF use rsvg-convert when installed.
+Only the selected rows are included. 1 is newest. Add --hide-results for\na worksheet, or --original on paper for literal input. SVG is built in.\nPaper PNG and PDF use rsvg-convert. Typeset math uses the Mac companion.
 Examples
   math share napkin
   math share receipt history kitchen.svg
   math share printer 1-5 --hide-results worksheet.pdf
   math share latex bookmarks
+  math share midnight 1-5 work.pdf
+  math share clear --equation '(1+sqrt(5))/2' ratio.png
   math share blueprint --equation 'a^2 + b^2 = c^2'""",
 }
 
@@ -73,7 +76,7 @@ def run(name: str, args: list[str], manager=None, history=None, directory=".") -
     if not args:
         return GUIDE[name]
     style, *args = args
-    if style not in STYLES and style not in TEXT:
+    if style not in STYLES and style not in TEXT and style not in typesetting.STYLES:
         raise ValueError(GUIDE[name])
     flags = set()
     remaining = []
@@ -87,7 +90,7 @@ def run(name: str, args: list[str], manager=None, history=None, directory=".") -
             raise ValueError(GUIDE[name])
         else:
             remaining.append(arg)
-    if "--original" in flags and style in TEXT:
+    if "--original" in flags and (style in TEXT or style in typesetting.STYLES):
         raise ValueError("For original text, use share plain")
     args = remaining
     if args[:1] == ["--equation"]:
@@ -113,6 +116,8 @@ def run(name: str, args: list[str], manager=None, history=None, directory=".") -
     if "--hide-results" in flags:
         rows = [{"command": row["command"]} for row in rows]
     suffix = TEXT.get(style, "svg")
+    if style in typesetting.STYLES:
+        suffix = "png" if style == "clear" else "pdf"
     if style in TEXT and not args:
         return text_tape(rows, style)
     path = (
@@ -122,7 +127,9 @@ def run(name: str, args: list[str], manager=None, history=None, directory=".") -
         / f"math-{style}-{datetime.now().astimezone():%Y%m%d-%H%M%S-%f}.{suffix}"
     )
     extension = path.suffix.lower()[1:]
-    if style in TEXT:
+    if style in typesetting.STYLES:
+        output = typesetting.render(rows, style, extension)
+    elif style in TEXT:
         if extension != suffix:
             raise ValueError(f"Choose a .{suffix} file for {style}")
         output = (text_tape(rows, style).rstrip("\n") + "\n").encode()
