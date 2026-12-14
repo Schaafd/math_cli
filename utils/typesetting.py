@@ -41,6 +41,7 @@ def renderer() -> Path:
                     continue
                 check = subprocess.run(  # nosec B603
                     ["/usr/bin/codesign", "--verify", "--strict", "--deep", str(app)],
+                    check=False,
                     capture_output=True,
                     timeout=10,
                 )
@@ -64,7 +65,19 @@ def render(rows: list[dict], style: str, extension: str) -> bytes:
     for row in rows:
         item = {"expression": str(row["command"])}
         if "result" in row:
-            item["answer"] = str(row["result"])
+            value = row["result"]
+            # NumPy's display string rounds entries and can silently elide the
+            # middle rows. Use the saved numbers even when print settings differ.
+            if (
+                type(value).__module__.split(".", 1)[0] == "numpy"
+                and type(value).__name__ == "ndarray"
+            ):
+                # The renderer allows 8192 bytes per line. Even single-digit
+                # elements and their separators could not fit beyond this.
+                if value.size > 4096:
+                    raise ValueError("This array is too large for a page. Share a smaller matrix.")
+                value = value.tolist()
+            item["answer"] = str(value)
         selected.append(item)
     payload = json.dumps(
         {"style": style, "format": extension, "rows": selected}, ensure_ascii=False
@@ -74,7 +87,7 @@ def render(rows: list[dict], style: str, extension: str) -> bytes:
     command = [str(renderer()), "--render-equations"]
     try:
         result = subprocess.run(  # nosec B603
-            command, input=payload, capture_output=True, timeout=45
+            command, input=payload, check=False, capture_output=True, timeout=45
         )
     except (OSError, subprocess.SubprocessError) as exc:
         raise ValueError("The Math Zen Mac renderer did not finish. Try fewer rows.") from exc

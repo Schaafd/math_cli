@@ -69,7 +69,11 @@ def test_native_export_rejects_unexpected_bytes_no_partial_files(tmp_path, monke
     path = tmp_path / "Plot.png"
     for code, output in [(0, b"not an image"), (3, b""), (1, b"")]:
         monkeypatch.setattr(
-            subprocess, "run", lambda cmd, **kw: subprocess.CompletedProcess(cmd, code, output, b"")
+            subprocess,
+            "run",
+            lambda cmd, code=code, output=output, **kw: subprocess.CompletedProcess(
+                cmd, code, output, b""
+            ),
         )
         with pytest.raises(ValueError):
             run("share", ["clear", "--equation", "x", str(path)])
@@ -114,3 +118,30 @@ def test_unrecognized_or_old_mac_companions_are_never_launched(tmp_path, monkeyp
         )
         with pytest.raises(ValueError, match="Math Zen"):
             typesetting.renderer()
+
+
+def test_native_renderer_receives_the_full_matrix_without_numpy_print_rounding(
+    tmp_path, monkeypatch
+):
+    np = pytest.importorskip("numpy")
+    from utils import typesetting
+
+    monkeypatch.setattr(typesetting, "renderer", lambda: tmp_path / "Math Zen")
+    rows = []
+
+    def capture(command, **settings):
+        rows.extend(json.loads(settings["input"])["rows"])
+        return subprocess.CompletedProcess(command, 0, b"%PDF-1", b"")
+
+    monkeypatch.setattr(subprocess, "run", capture)
+    values = np.array([[1 / 7, 2], [3, 4]])
+    with np.printoptions(precision=1, threshold=1, edgeitems=1):
+        typesetting.render([{"command": "transpose $A", "result": values}], "ivory", "pdf")
+    assert rows == [
+        {"expression": "transpose $A", "answer": "[[0.14285714285714285, 2.0], [3.0, 4.0]]"}
+    ]
+    with pytest.raises(ValueError, match="matrix|array"):
+        typesetting.render(
+            [{"command": "ones 200 200", "result": np.ones((200, 200))}], "ivory", "pdf"
+        )
+    assert len(rows) == 1
