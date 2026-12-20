@@ -3,15 +3,15 @@ from __future__ import annotations
 
 import math
 import statistics
+import sys
 from fractions import Fraction
 from itertools import chain, repeat
 
 from core.base_operations import NumericOperation
-from core.numbers import require_integer
+from core.numbers import require_integer, sorted_percentile
 from utils.lazy_import import LazyModule
 
 REQUIRED_DEPENDENCIES = ("numpy", "scipy")
-np = LazyModule("numpy")
 stats = LazyModule("scipy.stats")
 
 
@@ -111,7 +111,7 @@ class MedianOperation(NumericOperation):
         """
         if len(values) == 0:
             raise ValueError("Need at least one value")
-        return statistics.median(values)
+        return sorted_percentile(sorted(values), 50)
 
 
 class ModeOperation(NumericOperation):
@@ -229,7 +229,7 @@ class PercentileOperation(NumericOperation):
             raise ValueError("Need at least one value")
         if not 0 <= percentile <= 100:
             raise ValueError("Percentile must be between 0 and 100")
-        return float(np.percentile(values, percentile))
+        return float(sorted_percentile(sorted(values), percentile))
 
 
 class CorrelationOperation(NumericOperation):
@@ -324,11 +324,8 @@ class QuartileOperation(NumericOperation):
         if len(values) < 4:
             raise ValueError("Need at least 4 values")
 
-        q1 = np.percentile(values, 25)
-        q2 = np.percentile(values, 50)
-        q3 = np.percentile(values, 75)
-
-        return (float(q1), float(q2), float(q3))
+        ordered = sorted(values)
+        return tuple(float(sorted_percentile(ordered, p)) for p in (25, 50, 75))
 
 
 class IQROperation(NumericOperation):
@@ -352,7 +349,8 @@ class IQROperation(NumericOperation):
         if len(values) < 4:
             raise ValueError("Need at least 4 values")
 
-        return float(stats.iqr(values))
+        q1, _, q3 = QuartileOperation.execute(*values)
+        return q3 - q1
 
 
 class SkewnessOperation(NumericOperation):
@@ -403,6 +401,14 @@ class KurtosisOperation(NumericOperation):
         return _CenteredSample(values).moment(4) - 3.0
 
 
+def _normal_z(x: float, mean: float, std: float) -> float:
+    """Keep nearby differences precise and opposite endpoints finite when possible."""
+    if std <= 0:
+        raise ValueError("Standard deviation must be positive")
+    delta = x - mean
+    return delta / std if math.isfinite(delta) else x / std - mean / std
+
+
 class NormalCDFOperation(NumericOperation):
     """Calculate normal distribution CDF."""
 
@@ -423,10 +429,8 @@ class NormalCDFOperation(NumericOperation):
         Returns:
             P(X <= x)
         """
-        if std <= 0:
-            raise ValueError("Standard deviation must be positive")
-
-        return float(stats.norm.cdf(x, mean, std))
+        z = _normal_z(x, mean, std)
+        return 0.5 * math.erfc(-z / math.sqrt(2))
 
 
 class NormalPDFOperation(NumericOperation):
@@ -449,10 +453,14 @@ class NormalPDFOperation(NumericOperation):
         Returns:
             PDF value at x
         """
-        if std <= 0:
-            raise ValueError("Standard deviation must be positive")
-
-        return float(stats.norm.pdf(x, mean, std))
+        z = _normal_z(x, mean, std)
+        unit = math.sqrt(2 * math.pi)
+        exponent = -0.5 * z * z
+        density = math.exp(exponent) / unit
+        # A tiny scale can bring a vanishing tail back into range.
+        if std < 1 and density < sys.float_info.min:
+            return math.exp(exponent - math.log(std) - math.log(unit))
+        return density / std
 
 
 class TTestOperation(NumericOperation):

@@ -3,7 +3,9 @@
 import cmath
 import math
 import sys
-from numbers import Integral, Number
+from fractions import Fraction
+from numbers import Integral, Number, Real
+from typing import Sequence
 
 
 def require_number(value, label="Value"):
@@ -16,6 +18,20 @@ def require_number(value, label="Value"):
     elif not cmath.isfinite(value):
         raise ValueError(f"{label} requires a finite number")
     return value
+
+
+def sorted_percentile(values: Sequence[Real], percent: float) -> Real:
+    """Linearly interpolate two ordered values without an overflowing sum or range."""
+    if not values or not 0 <= percent <= 100:
+        raise ValueError("Supply a percentile from 0 to 100 and at least one value")
+    position = percent / 100 * (len(values) - 1)
+    index = int(position)
+    if index == position:
+        return values[index]
+    # Only the two neighbors need exact arithmetic. For example, neither
+    # 1e308 + 1e308 nor 1e308 - (-1e308) fits in a binary float.
+    weight = Fraction(position - index)
+    return float((1 - weight) * Fraction(values[index]) + weight * Fraction(values[index + 1]))
 
 
 def require_integer(value, label="Value") -> int:

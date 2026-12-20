@@ -8,6 +8,7 @@ standard deviation, and min/max operations.
 import math
 import statistics
 from core.base_operations import NumericOperation
+from core.numbers import sorted_percentile
 
 
 class MeanOperation(NumericOperation):
@@ -35,12 +36,7 @@ class MedianOperation(NumericOperation):
     def execute(cls, *numbers):
         if len(numbers) == 0:
             raise ValueError("Cannot calculate median of empty list")
-        sorted_numbers = sorted(numbers)
-        n = len(sorted_numbers)
-        if n % 2 == 0:
-            return (sorted_numbers[n // 2 - 1] + sorted_numbers[n // 2]) / 2
-        else:
-            return sorted_numbers[n // 2]
+        return sorted_percentile(sorted(numbers), 50)
 
 
 class ModeOperation(NumericOperation):
@@ -96,8 +92,7 @@ class StandardDeviationOperation(NumericOperation):
     def execute(cls, *numbers):
         if len(numbers) < 2:
             raise ValueError("Standard deviation requires at least 2 numbers")
-        variance = VarianceOperation.execute(*numbers)
-        return math.sqrt(variance)
+        return statistics.stdev(numbers)
 
 
 class PopulationStandardDeviationOperation(NumericOperation):
@@ -111,8 +106,7 @@ class PopulationStandardDeviationOperation(NumericOperation):
     def execute(cls, *numbers):
         if len(numbers) == 0:
             raise ValueError("Cannot calculate population standard deviation of empty list")
-        variance = PopulationVarianceOperation.execute(*numbers)
-        return math.sqrt(variance)
+        return statistics.pstdev(numbers)
 
 
 class MinimumOperation(NumericOperation):

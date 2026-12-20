@@ -95,10 +95,37 @@ def test_invalid_numeric_input(operations, command, args):
         ("variance", [10**16, 10**16 + 2], 2),
         ("std_dev", [10**16, 10**16 + 2], math.sqrt(2)),
         ("pop_variance", [10**16, 10**16 + 2], 1),
+        ("median", [1e308, 1e308], 1e308),
+        ("median", [-1.3e308, -1.1e308], -1.2e308),
+        ("median", [5e-324, 5e-324], 5e-324),
+        ("percentile", [25, -1e308, 1e308], -5e307),
+        ("percentile", [75, -1e308, 1e308], 5e307),
+        ("std_dev", [-1e-190, 1e-190], 1.414213562373095e-190),
+        ("std_dev", [-1e220, 1e220], 1.414213562373095e220),
+        ("stdev", [-1e154, 1e154], 1.414213562373095e154),
+        ("pop_std_dev", [-1e-215, 1e-215], 1e-215),
+        ("pop_std_dev", [-1e308, 1e308], 1e308),
+        ("pop_std_dev", [-5e-324, 5e-324], 5e-324),
+        ("normal_pdf", [0, 0, 1e308], 3.989422804014327e-309),
+        ("normal_pdf", [1e308, -1e308, 1e308], 5.3990966513188e-310),
+        ("normal_pdf", [4e-299, 0, 1e-300], 1.4632702508383032e-48),
+        ("normal_cdf", [1e308, -1e308, 1e308], 0.9772498680518208),
+        ("normal_cdf", [-1e308, 1e308, 1e308], 0.02275013194817921),
     ],
 )
 def test_avoid_intermediate_overflow_and_cancellation(operations, command, args, expected):
     assert operations.execute_operation(command, *args) == pytest.approx(expected, rel=1e-12, abs=0)
+
+
+def test_describe_large_values_avoids_unrepresentable_intermediates(operations):
+    summary = operations.execute_operation("describe_data", -1e308, 1e308)
+    fields = dict(line.split(": ", 1) for line in summary.splitlines())
+    assert float(fields["Std Dev"]) == 1e308
+    assert float(fields["50% (Median)"]) == 0
+    assert float(fields["25%"]) == -5e307
+    assert float(fields["75%"]) == 5e307
+    same = operations.execute_operation("describe_data", 1e308, 1e308)
+    assert float(dict(line.split(": ", 1) for line in same.splitlines())["Mean"]) == 1e308
 
 
 @pytest.mark.parametrize("sides", [(1, 1, 2), (8, 5, 2), (1, 0, 1), (2, 3, -1)])

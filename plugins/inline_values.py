@@ -7,7 +7,7 @@ import math
 import statistics
 from typing import Any
 
-from core.numbers import require_number
+from core.numbers import require_number, sorted_percentile
 from plugins.sequences import _vector
 from utils.data_io import get_data_manager
 
@@ -64,12 +64,10 @@ class InlineValues:
 
 def describe(*values):
     data = _sample(values)
-    if len(data) > 1:
-        q1, median, q3 = statistics.quantiles(data, n=4, method="inclusive")
-    else:
-        q1 = median = q3 = data[0]
+    ordered = sorted(data)
+    q1, median, q3 = (sorted_percentile(ordered, p) for p in (25, 50, 75))
     return (
-        f"Count: {len(data)}\nMean: {statistics.fmean(data)}\nStd Dev: {statistics.pstdev(data)}\n"
+        f"Count: {len(data)}\nMean: {float(statistics.mean(data))}\nStd Dev: {statistics.pstdev(data)}\n"
         f"Min: {float(min(data))}\n25%: {float(q1)}\n50% (Median): {float(median)}\n"
         f"75%: {float(q3)}\nMax: {float(max(data))}"
     )
@@ -83,7 +81,8 @@ def outliers(*values):
     data = _sample(values)
     if len(data) < 4:
         raise ValueError("At least four samples are required")
-    q1, _, q3 = statistics.quantiles(data, n=4, method="inclusive")
+    ordered = sorted(data)
+    q1, q3 = (sorted_percentile(ordered, p) for p in (25, 75))
     fence = 1.5 * (q3 - q1)
     return [x for x in data if x < q1 - fence or x > q3 + fence]
 
