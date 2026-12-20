@@ -81,13 +81,20 @@ class TriangleAreaHeronsOperation(NumericOperation):
     def execute(cls, a, b, c):
         if a <= 0 or b <= 0 or c <= 0:
             raise ValueError("All sides must be positive")
-        if a + b <= c or a + c <= b or b + c <= a:
+        # Kahan's rearrangement of Heron's formula, with the two large
+        # factors scaled by a and the two small ones by c. This preserves
+        # a thin base even when adding it to a long side would lose it.
+        a, b, c = sorted((a, b, c), reverse=True)
+        gap = a - b
+        if gap >= c:
             raise ValueError(
                 "Invalid triangle: sum of any two sides must be greater than the third"
             )
 
-        s = (a + b + c) / 2  # semi-perimeter
-        return math.sqrt(s * (s - a) * (s - b) * (s - c))
+        span = 1 + b / a
+        base = c / a
+        shape = (span + base) * (span - base) * ((c - gap) / c) * (1 + gap / c)
+        return a * (0.25 * math.sqrt(shape)) * c
 
 
 class RectangleAreaOperation(NumericOperation):

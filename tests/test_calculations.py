@@ -82,6 +82,13 @@ def test_invalid_numeric_input(operations, command, args):
         ("pythagorean", [3e200, 4e200], 5e200),
         ("distance", [0, 0, 3e200, 4e200], 5e200),
         ("distance3d", [0, 0, 0, 3e200, 4e200, 0], 5e200),
+        ("distance", [0, 0, 3e-200, 4e-200], 5e-200),
+        ("distance3d", [0, 0, 0, 3e-200, 4e-200, 12e-200], 13e-200),
+        ("area_triangle_heron", [3e90, 4e90, 5e90], 6e180),
+        ("area_triangle_heron", [5e-90, 3e-90, 4e-90], 6e-180),
+        ("area_triangle_heron", [1e-200, 1e200, 1e200], 0.5),
+        ("area_triangle_heron", [1, 1e-10, 1], 5e-11),
+        ("area_triangle_heron", [1, 1, math.nextafter(2.0, 1.0)], 2**-26),
         ("complex_magnitude", [3e200, 4e200], 5e200),
         ("geometric_mean", [1e200, 1e200], 1e200),
         ("geometric_mean", [1e-200, 1e-200], 1e-200),
@@ -92,6 +99,12 @@ def test_invalid_numeric_input(operations, command, args):
 )
 def test_avoid_intermediate_overflow_and_cancellation(operations, command, args, expected):
     assert operations.execute_operation(command, *args) == pytest.approx(expected, rel=1e-12, abs=0)
+
+
+@pytest.mark.parametrize("sides", [(1, 1, 2), (8, 5, 2), (1, 0, 1), (2, 3, -1)])
+def test_heron_rejects_degenerate_or_nonpositive_edges(operations, sides):
+    with pytest.raises(ValueError, match="triangle|positive"):
+        operations.execute_operation("area_triangle_heron", *sides)
 
 
 @pytest.mark.parametrize(
