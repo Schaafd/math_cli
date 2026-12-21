@@ -12,6 +12,10 @@ math -i
 
 [Interactive guide](docs/interactive-mode.md) · [Command reference](docs/Core_Plugins.md) · [Workflows](docs/user-interaction.md) · [iPhone compatibility](docs/parity.md)
 
+## Open the [Math Zen Field Guide](https://schaafd.github.io/math_cli_iOS/)
+
+Run `math guide` to open the illustrated manual, `math guide --list` for a chapter list or `math guide mean` for a worked example. Press **Esc then G** on the tape to jump from the current operation to its reference. Use `/guide graphs` in either interactive mode. In SSH, redirected output and screen reader mode you get the URL. Use `--url` for just the link or `--open` to ask for a browser.
+
 ## Install
 
 Use Python 3.11 or newer. From a local checkout, install `math` and `math-zen` with [uv](https://docs.astral.sh/uv/).

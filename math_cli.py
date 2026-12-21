@@ -73,6 +73,15 @@ def _run(argv: list[str], errors: Terminal) -> int:
         output.help(format_quick_start(prog))
         return 0
 
+    if not interactive and not options.list_plugins and args and args[0] in ("guide", "--guide"):
+        from cli.field_guide import USAGE, guide
+
+        if help_requested:
+            output.help(USAGE)
+        else:
+            print(guide(args[1:], plain=options.plain, reader=options.screen_reader))
+        return 0
+
     if not interactive and not options.list_plugins and args[:1] == ["mcp"]:
         from cli.mcp_server import GUIDE, run
 

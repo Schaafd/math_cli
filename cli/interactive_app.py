@@ -24,6 +24,7 @@ from utils.sessions import get_session_manager
 
 SLASH_COMMANDS: Dict[str, str] = {
     "/help": "Show help and shortcuts",
+    "/guide": "Open the Field Guide · e.g. /guide graphs",
     "/operations": "Browse and insert math operations",
     "/history": "Show, clear, or insert history entries",
     "/variables": "Inspect saved values and the last answer",
@@ -44,6 +45,7 @@ SLASH_COMMANDS: Dict[str, str] = {
 
 LEGACY_APP_COMMAND_HINTS: Dict[str, str] = {
     "help": "/help",
+    "guide": "/guide",
     "history": "/history",
     "settings": "/settings",
     "config": "/settings",
@@ -1057,6 +1059,7 @@ class FullScreenInteractiveApp:
             return
         handlers = {
             "/help": self._slash_help,
+            "/guide": self._slash_guide,
             "/operations": self._slash_operations,
             "/history": self._slash_history,
             "/variables": lambda args: self.set_view("variables"),
@@ -1102,6 +1105,26 @@ class FullScreenInteractiveApp:
         if slash_command:
             return f"Use {slash_command} in interactive mode."
         return None
+
+    @guarded_action
+    def _slash_guide(self, args: List[str]) -> None:
+        from cli.field_guide import guide
+
+        message = guide(args)
+        self.status = message.splitlines()[0]
+        for line in message.splitlines():
+            self._append_output("  " + line)
+        self._refresh()
+
+    def _contextual_guide(self) -> None:
+        # Only pass the resolved operation name, never the text in the editor.
+        if self.view == "help" and self.help_query in self.operations_metadata:
+            topic = self.help_query
+        elif self.focus_area in {"search", "panel"} and self.view == "operations":
+            topic = self._selected_operation_name()
+        else:
+            topic = self._input_help_operation()
+        self._slash_guide([topic or "terminal"])
 
     def _slash_help(self, args: List[str]) -> None:
         self.set_view("help")
@@ -2832,7 +2855,7 @@ class FullScreenInteractiveApp:
                 info = self.operations_metadata[name]
                 example = example_for(name, info)
                 sample = f"\n\nTry  {example}" if example and example != name else ""
-                return f"{self._operation_usage(name)}\n\n{info['help']}{sample}\n\n/help for shortcuts"
+                return f"{self._operation_usage(name)}\n\n{info['help']}{sample}\n\nEsc G or /guide {name} for the Field Guide"
             missing = self.plugin_manager.unavailable_operation(name)
             if missing:
                 info, hint = missing
@@ -2856,6 +2879,8 @@ class FullScreenInteractiveApp:
             "  › add 2 3 | multiply 4",
             "",
             "  ─ Find and reuse",
+            "  Esc G       Field Guide for this command",
+            "  /guide      All illustrated guides",
             "  Ctrl+F      Search operations",
             "  Ctrl+R      Search calculations",
             "  Ctrl+G      Return to your draft",
@@ -3130,6 +3155,8 @@ class FullScreenInteractiveApp:
         self._bind(kb, "clear_input", lambda event: self._clear_input())
         self._bind(kb, "focus_input", lambda event: self._show_calculator())
 
+        self._bind(kb, "guide", lambda event: self._contextual_guide())
+
         @kb.add("c-r", eager=True)
         def _(event: Any) -> None:
             self.start_history_search()
@@ -3392,7 +3419,7 @@ class FullScreenInteractiveApp:
             "  r = 12          Save a value",
             "  pi * r ^ 2      Use it",
             "",
-            "  /help  ·  /history  ·  /settings",
+            "  /guide  ·  /help  ·  /history",
         ]
         if self._terminal_rows() < 22:
             return [*lines[1:6], "", lines[-1]]
@@ -3653,6 +3680,8 @@ class FullScreenInteractiveApp:
                 hints.insert(1, "Shift+Tab hints")
             if columns >= 98:
                 hints.insert(-2, "Ctrl+R history")
+            if columns >= 112:
+                hints.insert(-2, "Esc G guide")
         parts = []
         remaining = columns
         for hint in hints:

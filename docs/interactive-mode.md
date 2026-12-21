@@ -11,6 +11,7 @@ Start `math -i`. The session name and number of calculations appear at the top. 
 | Up / Down in the editor | Recall inputs in this session. Down past the newest input restores the draft. |
 | Tab | Complete a command. In an empty editor, move to the next area. |
 | Shift+Tab | Toggle argument hints. |
+| Esc then G | Open the Field Guide for the current command, or the terminal chapter. Use `/guide` for the home page, `/guide --list` to browse chapters, or `/guide mean --url` for a link. |
 | Ctrl+F | Search operations by name, category or description. |
 | Up / Down in search | Select a match. |
 | Enter in operation search | Insert the name. Inside a formula, put the cursor between the parentheses. |

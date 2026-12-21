@@ -44,6 +44,7 @@ DEFAULT_TUI_CONFIG: Dict[str, Any] = {
         "history": "escape h",
         "settings": "escape s",
         "themes": "escape t",
+        "guide": "escape g",
         "bookmark": "escape b",
         "export": "escape e",
         "clear_input": "escape c",

@@ -22,6 +22,7 @@ Working with results
 Sessions
   sessions    session new <name>    session open <name>
   help log    help search:angle     help category:statistics
+  guide       guide graphs          guide mean
   quit        Ctrl+D exits          Ctrl+C clears input"""
 
 
@@ -29,7 +30,11 @@ def show_help(topic: str, operations: dict, *, color: bool = True) -> None:
     """Use the same command metadata as the shell and full-screen browser."""
     output = Terminal([] if color else ["--no-color"])
     topic = topic.strip()
-    if not topic:
+    if topic in {"guide", "/guide"}:
+        from cli.field_guide import USAGE
+
+        output.help(USAGE)
+    elif not topic:
         output.help(REFERENCE)
     elif topic in {"share", "sync", "format"}:
         from cli.notebooks import GUIDE

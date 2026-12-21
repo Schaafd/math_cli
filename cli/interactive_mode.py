@@ -634,6 +634,11 @@ def run_interactive_mode(
                 continue
 
             op_name, *arg_parts = shlex.split(user_input)
+            if op_name.lower() == "guide":
+                from cli.field_guide import guide
+
+                print(guide(arg_parts, reader=bool(reader)))
+                continue
             if op_name in ("sync", "share", "format"):
                 from cli.notebooks import run
 

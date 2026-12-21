@@ -13,6 +13,7 @@ class MathOperationCompleter(Completer):
 
     default_commands: ClassVar[dict[str, str]] = {
         "/help": "Show help and shortcuts",
+        "/guide": "Open the illustrated Field Guide",
         "/operations": "Browse math operations",
         "/history": "Show or manage history",
         "/variables": "Inspect saved values",
@@ -106,6 +107,7 @@ class MathOperationCompleter(Completer):
         if classic:
             shared = (
                 "help",
+                "guide",
                 "history",
                 "session",
                 "sessions",
@@ -215,7 +217,15 @@ class MathOperationCompleter(Completer):
             return
 
         if token_index == 1:
-            if command in {"/help", "/operations"}:
+            if command == "/guide":
+                from cli.field_guide import CHAPTERS
+
+                for name, title in CHAPTERS.items():
+                    if name.startswith(current_word):
+                        yield Completion(name, start_position=start_position, display_meta=title)
+                if not current_word:
+                    return
+            if command in {"/help", "/operations", "/guide"}:
                 for name in self.operation_names:
                     if name.startswith(current_word):
                         yield Completion(

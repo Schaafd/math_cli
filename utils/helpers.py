@@ -9,7 +9,7 @@ from cli.command_parser import CATEGORY_NAMES, format_operation_usage, search_op
 def format_quick_start(prog: str) -> str:
     width = max(26, min(90, shutil.get_terminal_size().columns))
     lines = ["Math Zen   ·   Terminal calculator"]
-    for command in ("<operation> [arguments...]", "'<expression>'", "-i"):
+    for command in ("<operation> [arguments...]", "'<expression>'"):
         label = "Usage: " if command[0] == "<" else "       "
         lines.append(
             textwrap.fill(f"{label}{prog} [options] {command}", width, subsequent_indent="       ")
@@ -39,6 +39,7 @@ def format_quick_start(prog: str) -> str:
     lines.extend(["", "Explore"])
     option("-i, --interactive", "Open the calculator (--tui, --full-screen-tui)")
     option("--classic-interactive", "Start a line-by-line session")
+    option("guide [topic]", "Open the Field Guide or use guide --list")
     option("--list-plugins [query]", "Find operations by name or topic")
     option("<operation> --help", f"See arguments, e.g. {prog} log --help")
     option("--notebook NAME", "Save a calculation and continue from ans")
@@ -68,7 +69,7 @@ def format_operation_help(prog: str, name: str, info: dict) -> str:
     sample = (
         f"\n\n  {prog} {shlex.join(shlex.split(example))}" if example and example != name else ""
     )
-    return f"Usage: {prog} {format_operation_usage(name, info)}\n\n{info['help']}{sample}"
+    return f"Usage: {prog} {format_operation_usage(name, info)}\n\n{info['help']}{sample}\n\nField Guide  ·  {prog} guide {name}"
 
 
 def format_plugin_list(operations_metadata, query=""):

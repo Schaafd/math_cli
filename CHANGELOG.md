@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-21
+
+### Added
+
+- Open the Math Zen Field Guide from the shell or either interactive calculator. Press Esc then G on the tape to jump to the command at the cursor. Use `--url` for a link without opening a browser.
+
 ## [0.5.0] - 2026-12-13
 
 ### Added
