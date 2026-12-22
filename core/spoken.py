@@ -42,6 +42,8 @@ SCALES = {"billion": 1_000_000_000, "million": 1_000_000, "thousand": 1_000}
 PREPARE = [
     (r"\s+", " "),
     (r"^(?:what is|what['’]s|how much is|calculate|enter)\s+", ""),
+    # "Solve" introduces an equation, never a command or a free-form request.
+    (r"^solve\s+(?=.*(?:=|\bequals?\b|\bequal to\b))", ""),
     (r"[?.]$", ""),
     (r"\$(?=[0-9])", ""),
     (r"^(?:a )?(half|quarter) of\b", "one $1 of"),
@@ -141,7 +143,7 @@ TRANSFORM = [
             (10, "tenth"),
         )
     ],
-    (r"\b([0-9]+)\s+mixed\s+\(([0-9]+)/([0-9]+)\)", "($1+$2/$3)"),
+    (r"(?<![\w.])([0-9]+)\s+mixed\s+\(([0-9]+)/([0-9]+)\)", "($1+$2/$3)"),
     (r"(?<=\))\s+of\b", "*"),
     (rf"\b(?:the )?log(?:arithm)? base ({NUMBER}) of ({ATOM})\b", "log($2,$1)"),
     (rf"({NUMBER})\s*(?:percent|%) off\b", "(1-$1/100)*"),
@@ -160,7 +162,7 @@ TRANSFORM = [
 
 # Speech is for editable math, never a command or script. Single letters
 # are variables. Keep a small vocabulary for named constants and functions.
-ALLOWED = rf"^(?:{FUNCTION}|ans|theta|inf|pi|tau|(?<![a-z])[a-z](?![a-z])|[0-9+*/^=<>!.,;()\-])+$"
+ALLOWED = rf"^(?!.*\.[0-9]*\.)(?:{FUNCTION}|ans|theta|inf|pi|tau|(?<![a-z])[a-z](?![a-z])|[0-9+*/^=<>!.,;()\-])+$"
 
 EXAMPLES = [
     ("x squared plus two x minus three equals zero", "x^2+2*x-3=0"),
@@ -195,6 +197,21 @@ EXAMPLES = [
     ("one hundred and one half", "(100+1/2)"),
     ("3 point 1 4 1 5", "3.1415"),
     ("two point 05", "2.05"),
+    ("one point oh five times twenty", "1.05*20"),
+    ("zero point oh oh five", "0.005"),
+    ("point zero five divided by point one two five", "0.05/0.125"),
+    ("negative point twenty five", "-0.25"),
+    ("x plus point fifteen", "x+0.15"),
+    ("one point twenty-five", "1.25"),
+    ("solve x squared equals two", "x^2=2"),
+    ("solve 2x + 3 = 11", "2*x+3=11"),
+    ("solve clear history", None),
+    ("one point two point five", None),
+    ("1.2.5", None),
+    ("one point two and a half", None),
+    ("1.2 plus 0.05", "1.2+0.05"),
+    ("point", None),
+    ("oh five", None),
     ("two to the negative third power", "2^-3"),
     ("log base ten of one hundred", "log(100,10)"),
     ("two pi x", "2*pi*x"),
@@ -257,9 +274,16 @@ def _numbers(text):
             i = tail
         return value * 100 + (units or 0)
 
+    before_decimal = set("+-*/^(=<>!,;") | {"<=", ">=", "!=", "of", "negative"}
     result = []
     while i < len(words):
-        if (
+        if words[i] == "point":
+            # Dictation can omit the zero in "point zero five". Reject a
+            # second decimal mark or an unconsumed numeric prefix.
+            if result and result[-1] not in before_decimal:
+                return ""
+            n = 0
+        elif (
             i + 1 < len(words)
             and words[i + 1] == "point"
             and re.fullmatch(r"[0-9]{1,15}", words[i])
@@ -292,8 +316,11 @@ def _numbers(text):
             value += "."
             i += 1
             while i < len(words):
-                if words[i] in SMALL[:10]:
-                    value += str(SMALL.index(words[i]))
+                if words[i] == "oh":
+                    value += "0"
+                elif (part := below_hundred()) is not None:
+                    value += str(part)
+                    continue
                 elif re.fullmatch(r"[0-9]+", words[i]):
                     value += words[i]
                 else:
