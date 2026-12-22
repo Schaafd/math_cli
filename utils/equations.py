@@ -148,10 +148,24 @@ def format_equation(expression: str, form: str = "pretty") -> str:
     return "$" + result + "$" if form == "markdown" else result
 
 
+def _lab_printout(command: str, result: object) -> bool:
+    """Recognize the saved 33 × 17 drawing without running the expression."""
+    if not isinstance(result, str) or len(result) != 17 * 35 + 16:
+        return False
+    if not re.match(r"^\s*(surface|implicit|region|slope_field)\s", command):
+        return False
+    row = r"│[ ·░▒▓█●─│╱╲]{33}│"
+    return re.fullmatch(rf"{row}(?:\n{row}){{16}}", result) is not None
+
+
 def text_tape(rows: list[dict], form: str) -> str:
     lines = []
     for row in rows:
-        if "result" not in row:
+        # A text drawing is a separate representation of the graph. Math
+        # mode carries its definition and window, as in Math Lab.
+        if "result" not in row or (
+            form in ("latex", "markdown") and _lab_printout(row["command"], row["result"])
+        ):
             lines.append(format_equation(row["command"], form))
             continue
         command = format_equation(row["command"], "latex" if form == "markdown" else form)

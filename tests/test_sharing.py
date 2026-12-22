@@ -4,9 +4,35 @@ import pytest
 
 from cli.notebooks import run, select
 from math_cli import main
-from utils.equations import format_equation
+from utils.equations import format_equation, text_tape
 from utils.paper import STYLES, render
 from utils.sessions import SessionManager
+
+
+@pytest.mark.parametrize(
+    ("name", "expression"),
+    [
+        ("implicit", "x^2+y^2=9"),
+        ("surface", "sin(x)*cos(y)"),
+        ("region", "x^2+y^2<=9; y>x"),
+        ("slope_field", "x-y"),
+    ],
+)
+def test_graph_history_keeps_text_drawings_out_of_math_mode(name, expression):
+    from core.lab_plot import plot
+
+    output = plot(name, expression, "-4", "4")
+    command = f"{name} '{expression}' -4 4"
+    saved = [{"command": command, "result": output}]
+    for style in ("latex", "markdown"):
+        assert text_tape(saved, style) == format_equation(command, style)
+    for style in ("plain", "pretty"):
+        assert output in text_tape(saved, style)
+    # Preserve imported notes, arbitrary text and answers to unrelated commands.
+    other = [{"command": command, "result": output.replace("│", "A", 1)}]
+    assert "A" in text_tape(other, "latex")
+    assert "│" in text_tape([{"command": "label", "result": output}], "latex")
+    assert saved[0]["result"] == output
 
 
 @pytest.mark.parametrize(
