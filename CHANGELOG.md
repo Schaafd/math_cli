@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rounding near ties, cancelled denominators, undefined sequence terms and two-sided series at a corner.
 - More consistent validation of local tables, notebooks and iCloud copies. Spreadsheet-oriented CSV labels and terminal control characters display as text.
 - Nested scripts share execution and output limits.
+- The source installer checks the newly installed calculator with ordinary and exact arithmetic. Multiple spelling suggestions no longer trigger a false update failure. If another tool owns a command, the installer leaves it in place.
 
 ## [0.7.0] - 2026-12-22
 

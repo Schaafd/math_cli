@@ -28,7 +28,7 @@ math --help
 
 If your shell already has a `math` command, use `math-zen`. Existing `math-cli` and `math-cli-mcp` commands still work. The Python distribution remains `math-cli` so updates keep using the same installation. A checkout installed in editable mode follows source changes. After dependency changes, run `./update.sh` on macOS or Linux to reinstall and check the commands. The installer tries uv, pipx and then a user-level pip installation.
 
-A virtual environment also works.
+If the installer reports that a command already exists, leave that tool in place. You can install Math Zen in a separate virtual environment and use its `math-zen` command.
 
 ```sh
 python3 -m venv .venv
