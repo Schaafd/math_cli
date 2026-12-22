@@ -8,6 +8,7 @@ from cli.multiline_input import MultilineDetector, collect_multiline_input
 from utils.config import get_config
 from utils.history import HistoryManager
 from utils.results import display_result
+from utils.terminal import literal
 from rich.text import Text
 from utils.sessions import get_session_manager
 from utils.visual import (
@@ -100,7 +101,7 @@ def run_interactive_mode(
         get_variable_store().warning,
     ):
         if warning:
-            print(warning, file=sys.stderr)
+            print(literal(warning), file=sys.stderr)
     if terminal:
         print_info("Math Zen  ·  Enter a calculation, help, or quit")
         if config.get("show_tips"):
@@ -285,7 +286,7 @@ def run_interactive_mode(
                 from utils.visual import format_number
 
                 table.add_row(
-                    Text(name), Text(bookmark["command"]), Text(format_number(bookmark["result"]))
+                    Text(literal(name)), Text(literal(bookmark["command"])), Text(format_number(bookmark["result"]))
                 )
 
             console.print(table)
@@ -480,10 +481,10 @@ def run_interactive_mode(
             status_style = "green bold" if session["is_active"] else "dim"
 
             table.add_row(
-                Text(session["name"]),
-                session["id"],
+                Text(literal(session["name"])),
+                Text(literal(session["id"])),
                 str(session["command_count"]),
-                updated,
+                Text(literal(updated)),
                 f"[{status_style}]{status}[/{status_style}]",
             )
 
@@ -651,12 +652,12 @@ def run_interactive_mode(
             if op_name.lower() == "guide":
                 from cli.field_guide import guide
 
-                print(guide(arg_parts, reader=bool(reader)))
+                print(literal(guide(arg_parts, reader=bool(reader))))
                 continue
             if op_name in ("sync", "share", "format"):
                 from cli.notebooks import run
 
-                print(run(op_name, arg_parts, session_manager, history))
+                print(literal(run(op_name, arg_parts, session_manager, history)))
                 if op_name == "sync":
                     engine.restore_answer()
                 continue

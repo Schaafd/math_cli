@@ -126,7 +126,7 @@ class ImportVariablesOperation(MathOperation):
             Confirmation message
         """
         filepath = str(Path(filepath).expanduser())
-        variables = load_json(Path(filepath))
+        variables = load_json(Path(filepath), portable=True)
         restore({"variables": variables})
 
         return f"✓ Imported {len(variables)} variables from {filepath}"
@@ -179,7 +179,7 @@ class ImportFunctionsOperation(MathOperation):
             Confirmation message
         """
         filepath = str(Path(filepath).expanduser())
-        func_data = load_json(Path(filepath))
+        func_data = load_json(Path(filepath), portable=True)
         restore({"functions": func_data})
 
         return f"✓ Imported {len(func_data)} functions from {filepath}"

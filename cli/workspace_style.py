@@ -9,6 +9,8 @@ from functools import lru_cache
 from prompt_toolkit.lexers import Lexer
 from prompt_toolkit.utils import get_cwidth
 
+from utils.terminal import literal
+
 TIDE = {
     "description": "Deep ink, sea glass answers and amber highlights.",
     "background": "#0b1420",
@@ -63,7 +65,7 @@ def ellipsize(text: str, width: int) -> str:
 
 
 def fit_line(text: str, width: int) -> str:
-    line = ellipsize(text, width)
+    line = ellipsize(literal(text), width)
     return line + " " * (width - get_cwidth(line))
 
 

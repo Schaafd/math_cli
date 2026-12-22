@@ -9,6 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 from utils import drive, typesetting
+from utils.terminal import literal
 from utils.equations import format_equation, text_tape
 from utils.paper import STYLES, artwork
 
@@ -166,7 +167,7 @@ def shell(name, args, notebook=None):
     if name != "sync":
         warning = drive.automatic(manager, history)
         if warning:
-            print(warning + ". Using the last local copy.", file=sys.stderr)
+            print(literal(warning) + ". Using the last local copy.", file=sys.stderr)
         if notebook and not manager.load_session(notebook):
             raise ValueError(f"No such notebook: {notebook}")
         if not notebook:

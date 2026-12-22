@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-22
+
+### Added
+
+- Shared exact algebra, symbolic calculus, matrix operations and 1–250 significant digits. Try `math --exact '1/3 + 1/6'`.
+- Dictate to an editable draft on a Mac with the latest companion. Use `math speak` with a typed phrase on other platforms.
+- Math Lab now includes 102 editable examples. All 384 installed commands are available through the optional full MCP profile.
+
+### Fixed
+
+- Rounding near ties, cancelled denominators, undefined sequence terms and two-sided series at a corner.
+- More consistent validation of local tables, notebooks and iCloud copies. Spreadsheet-oriented CSV labels and terminal control characters display as text.
+- Nested scripts share execution and output limits.
+
 ## [0.7.0] - 2026-12-22
 
 ### Added

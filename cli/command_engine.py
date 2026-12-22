@@ -151,12 +151,16 @@ class MathCommandEngine:
             store.delete("ans")
 
     def execute(self, raw_input: str) -> CommandExecution:
+        if len(raw_input.encode("utf-8")) > 65_536:
+            raise ValueError("Use up to 65,536 bytes in a calculator command")
         command = raw_input.strip()
         if not command:
             raise ValueError("No command entered")
         text = re.sub(r"(?i)^chain(?:\s+|$)", "", command)
         # A pipeline after the equals sign belongs to the function body.
         segments = [text] if text.startswith("def ") else split_unquoted(text, "|")
+        if len(segments) > 64:
+            raise ValueError("Use at most 64 pipeline steps")
         if not all(segments):
             raise ValueError("Expected a calculation on each side of '|'")
 
@@ -307,13 +311,17 @@ class MathCommandEngine:
         inline_answer = literal and any(placeholder.search(a) for a in args)
         if piped and not inline_answer and not any(arg.lower() in ("ans", "$", "$ans") for arg in args):
             args.insert(0, "$")
-        if operation in ("get", "unset", "undef", "eval"):
+        if literal:
+            if len(args) > 1 and len(self.operations_metadata[operation]["args"]) == 1:
+                args = [" ".join(args)]
+            if len(args) > 4:
+                raise ValueError("Check the number of formula fields")
+            values = [self._literal_field(arg, previous) for arg in args]
+        elif operation in ("get", "unset", "undef", "eval"):
             values = args
         else:
             category = self.operations_metadata.get(operation, {}).get("category")
-            if literal and len(args) > 1 and len(self.operations_metadata[operation]["args"]) == 1:
-                args = [" ".join(args)]
-            arrays = not literal and (
+            arrays = (
                 self.operations_metadata.get(operation, {}).get("alternate_args")
                 or category in {"matrix", "statistics", "number_theory"}
                 or operation
@@ -333,14 +341,33 @@ class MathCommandEngine:
                         depth = 0
                 elif arg.lower() in ("ans", "$", "$ans"):
                     values.append(self._previous(previous))
-                elif literal and placeholder.search(arg):
-                    saved = str(self._previous(previous))
-                    values.append(placeholder.sub(lambda _, value=saved: f"({value})", arg))
                 else:
-                    values.append(arg if literal else coerce_argument_value(arg))
+                    values.append(coerce_argument_value(arg))
             if pending:
                 raise ValueError("Expected ']' to close the array")
         return self._invoke(operation, values), "command"
+
+    def _literal_field(self, field: str, previous: Any) -> str:
+        """Insert one snapshot of each reference after parsing command syntax."""
+        remaining = 2048 - len(field.encode())
+
+        def resolve(match):
+            nonlocal remaining
+            token = match[0]
+            if token.lower() in {"$", "ans", "$ans"}:
+                saved = str(self._previous(previous))
+            else:
+                saved = str(get_variable_store().get(token))
+            part = saved if token == field else f"({saved})"
+            remaining += len(token.encode()) - len(part.encode())
+            if remaining < 0:
+                raise ValueError("Use a shorter formula or a smaller saved value")
+            return part
+
+        if remaining < 0:
+            raise ValueError("Use a shorter formula or a smaller saved value")
+        pattern = r"(?<![\w$])(?:ans(?!\w)|\$[^\W\d]\w*|^\$)"
+        return re.sub(pattern, resolve, field, flags=re.IGNORECASE)
 
     def _inline_operation(self, name: str) -> bool:
         category = self.operations_metadata.get(name, {}).get("category")

@@ -15,7 +15,12 @@ from datetime import datetime
 from typing import Any
 
 from core.workspace import validate_workspace
-from utils.serialization import from_json_compatible, to_json_compatible, validate_entries
+from utils.serialization import (
+    checked_json,
+    from_json_compatible,
+    to_json_compatible,
+    validate_entries,
+)
 
 FORMAT = "mathcli-sync-1"
 IDENTIFIER = re.compile("[a-f0-9]{32}")
@@ -38,35 +43,9 @@ def encode(value: Any) -> str:
     )
 
 
-def _reject_number(value: str):
-    raise ValueError(f"Invalid number {value}")
-
-
 def decode(text: str) -> Any:
     try:
-        raw = json.loads(text, parse_constant=_reject_number)
-
-        # Check tagged arrays before constructing them. Never accept a dtype
-        # requesting an arbitrary allocation or an object from an external file.
-        def check(obj, depth=0):
-            if depth > 32:
-                raise ValueError("Nested data exceeds the notebook limit")
-            if isinstance(obj, dict):
-                if str(obj.get("__math_cli_type__", "")).startswith("numpy."):
-                    dtype = obj.get("dtype", "")
-                    if not isinstance(dtype, str) or not re.fullmatch(
-                        r"bool|(?:u?int)(?:8|16|32|64)|float(?:16|32|64|128)|complex(?:64|128|256)",
-                        dtype,
-                    ):
-                        raise ValueError("Unsupported array type in notebook")
-                for child in obj.values():
-                    check(child, depth + 1)
-            elif isinstance(obj, list):
-                for child in obj:
-                    check(child, depth + 1)
-
-        check(raw)
-        return from_json_compatible(raw)
+        return from_json_compatible(checked_json(text))
     except (KeyError, TypeError, RecursionError, OverflowError, IndexError) as exc:
         raise ValueError("Invalid typed notebook value") from exc
 

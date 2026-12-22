@@ -15,6 +15,7 @@ from cli.command_engine import MathCommandEngine
 from cli.examples import example_for
 from cli.command_parser import format_operation_usage, search_operations, suggest_operation_names
 from utils.results import display_result
+from utils.terminal import literal
 from cli.tui_config import DEFAULT_THEME_NAME, RESERVED_EDITING_KEYS, TUIConfig
 from cli.workspace_panels import workspace_items
 from cli.workspace_style import HIGH_CONTRAST, GuideLexer, MathLexer, TapeLexer, ellipsize, fit_line
@@ -595,8 +596,8 @@ class FullScreenInteractiveApp:
         return True
 
     def _set_input(self, text: str) -> None:
-        self.input.text = text
-        self.input.buffer.cursor_position = len(text)
+        self.input.text = literal(text)
+        self.input.buffer.cursor_position = len(self.input.text)
 
     def recall_input(self, direction: int) -> None:
         """Browse the current session without losing an unfinished calculation."""
@@ -623,7 +624,7 @@ class FullScreenInteractiveApp:
         limit = int(self.config.get("history_limit", 300))
         for entry in entries[-limit:]:
             self.output_lines.extend(
-                [f"  › {entry['command']}", f"  = {display_result(entry['result'])}"]
+                [f"  › {literal(entry['command'])}", f"  = {literal(display_result(entry['result']))}"]
             )
         self._render_transcript()
 
@@ -3474,7 +3475,7 @@ class FullScreenInteractiveApp:
         if self._showing_intro:
             self._showing_intro = False
             self.output_lines.clear()
-        self.output_lines.append(line)
+        self.output_lines.append(literal(line))
         self._render_transcript()
 
     def _append_intro(self) -> None:

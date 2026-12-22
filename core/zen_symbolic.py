@@ -6,12 +6,13 @@ import re
 import sys
 import time
 from contextlib import contextmanager
+from decimal import ROUND_HALF_EVEN, Context, Decimal
 
 import sympy as sp
 from sympy.core.evalf import PrecisionExhausted
 
 from core.symbolic_catalog import FORMS
-from core.zen_formula import Formula, MathError, normalize, small_int
+from core.zen_formula import Formula, MathError, guard_endpoints, normalize, small_int
 
 
 class _Exhausted(BaseException):
@@ -49,24 +50,67 @@ def _work_limit(seconds=4.0):
             sys.setprofile(None)
 
 
+def _rounded(value, places):
+    """Round once in base ten, including exact halfway cases."""
+    context = Context(prec=places, rounding=ROUND_HALF_EVEN)
+    if value.is_Rational:
+        return context.divide(Decimal(int(value.p)), Decimal(int(value.q)))
+    last = None
+    for extra in (18, 36, 90, 240):
+        try:
+            working = value.evalf(places + extra, strict=True, maxn=1400)
+        except PrecisionExhausted:
+            break
+        if working.is_real is not True or not (working.is_Float or working.is_Rational):
+            raise MathError("This expression has no finite decimal value.")
+        rounded = context.create_decimal(str(working))
+        if last == rounded:
+            return rounded
+        last = rounded
+    raise MathError("More working precision is needed. Simplify the expression first.")
+
+
+def _component(value, places):
+    if value.is_zero():
+        return "0", "0"
+    if not value.is_finite():
+        raise MathError("This expression has no finite decimal value.")
+    exponent = value.adjusted()
+    if -4 <= exponent < places:
+        text = format(value, f".{places - exponent - 1}f")
+        return text, text
+    mantissa, _ = format(value, f".{places - 1}e").split("e")
+    return f"{mantissa}e{exponent:+}", mantissa + r" \cdot 10^{" + str(exponent) + "}"
+
+
 def _digits(expr, places):
     if expr.free_symbols:
         raise MathError("Give every variable a value before requesting decimal digits.")
     if expr.has(sp.oo, -sp.oo, sp.zoo, sp.nan):
         raise MathError("A decimal answer requires a finite value.")
-    try:
-        result = expr.evalf(places, strict=True, maxn=1400)
-    except PrecisionExhausted:
-        raise MathError(
-            "More working precision is needed. Simplify the expression first."
-        ) from None
-    if result.is_number is not True or result.has(sp.zoo, sp.nan, sp.oo, -sp.oo):
-        raise MathError("This expression has no finite decimal value.")
-    return result
+    real, imaginary = (expr, sp.S.Zero) if expr.is_real else expr.as_real_imag()
+    real = _rounded(real, places)
+    imaginary = _rounded(imaginary, places)
+    text, tex = _component(real, places)
+    if not imaginary.is_zero():
+        magnitude, math = _component(imaginary.copy_abs(), places)
+        if real.is_zero():
+            text = tex = "-" if imaginary.is_signed() else ""
+        else:
+            join = " - " if imaginary.is_signed() else " + "
+            text, tex = text + join, tex + join
+        text += magnitude + "*I"
+        tex += math + " i"
+    return {"answer": text, "tex": tex}
 
 
 def _format(value):
     """Plain text kept portable for history, clipboard, pipes and exports."""
+    if isinstance(value, sp.Piecewise):
+        return "; ".join(
+            _format(expr) + (" otherwise" if condition is sp.S.true else " for " + _format(condition))
+            for expr, condition in value.args
+        )
     if isinstance(value, sp.MatrixBase):
         return "[" + ", ".join(_format(row) for row in value.tolist()) + "]"
     if isinstance(value, (tuple, list)):
@@ -98,9 +142,9 @@ def _format(value):
     if isinstance(value, sp.Union):
         return " ∪ ".join(_format(s) for s in value.args)
     if isinstance(value, sp.Complement):
-        return _format(value.args[0]) + " ∖ " + _format(value.args[1])
+        return _set_part(value.args[0]) + " ∖ " + _set_part(value.args[1])
     if isinstance(value, sp.Intersection):
-        return " ∩ ".join(_format(s) for s in value.args)
+        return " ∩ ".join(_set_part(s) for s in value.args)
     if (
         isinstance(value, sp.ImageSet)
         and value.base_set == sp.S.Integers
@@ -116,10 +160,16 @@ def _format(value):
     return sp.sstr(value).replace("Abs(", "abs(")
 
 
+def _set_part(value):
+    text = _format(value)
+    return f"({text})" if isinstance(value, (sp.Union, sp.Complement)) else text
+
+
 def _limits(model: Formula, x, domain):
+    base = domain
     for expr in model.denominators:
         if expr.has(x):
-            domain = sp.Complement(domain, sp.solveset(expr, x, domain=domain))
+            domain = sp.Complement(domain, sp.solveset(expr, x, domain=base))
     if model.real:
         operators = {
             "log": lambda v: v > 0,
@@ -128,10 +178,17 @@ def _limits(model: Formula, x, domain):
             "asin": lambda v: sp.Abs(v) <= 1,
             "acos": lambda v: sp.Abs(v) <= 1,
             "atanh": lambda v: sp.Abs(v) < 1,
+            "acosh": lambda v: v >= 1,
+            "asec": lambda v: sp.Abs(v) >= 1,
+            "acsc": lambda v: sp.Abs(v) >= 1,
         }
         for fn, expr in model.functions:
-            if expr.has(x):
-                relation = operators[fn](expr)
+            relation = operators[fn](expr)
+            if relation is sp.S.false:
+                return sp.S.EmptySet
+            if relation is not sp.S.true and expr.has(x):
+                if expr.has(sp.sin, sp.cos, sp.tan, sp.sec, sp.csc, sp.cot):
+                    raise MathError("Use a bounded interval for a periodic domain.")
                 constraint = sp.solve_univariate_inequality(relation, x, relational=False)
                 domain = domain.intersect(constraint)
     return domain
@@ -172,7 +229,7 @@ def _solves(model, operation, args):
     equation = model.equation(args[0])
     base = sp.S.Reals if model.real else sp.S.Complexes
     domain = _limits(model, x, base)
-    if equation == 0:
+    if equation == 0 or domain == sp.S.EmptySet:
         return domain
     if not equation.has(x) and equation.free_symbols:
         raise MathError(f"The equation has no {x}. Choose a variable in the equation.")
@@ -192,7 +249,11 @@ def _system(model, args):
     if not 1 <= len(xs) <= 6 or len(set(xs)) != len(xs):
         raise MathError("Enter up to six different unknowns, separated by commas.")
     eqs = [model.equation(e) for e in _separate(args[0])]
-    if any(not e.is_polynomial(*xs) for e in eqs) or any(d.has(*xs) for d in model.denominators):
+    if (
+        any(not e.is_polynomial(*xs) for e in eqs)
+        or any(d.has(*xs) for d in model.denominators)
+        or any(a.has(*xs) for _, a in model.functions)
+    ):
         raise MathError(
             "Use polynomial equations for a system. Clear denominators and check excluded roots."
         )
@@ -270,10 +331,12 @@ def _matrix(op, model, args, notes):
     return a.charpoly(x).as_expr()
 
 
-def _calculus(op, model, args):
-    x = model.symbol(args[1])
+def _calculus(op, model, args, notes):
+    # A real differentiation/integration axis matters for |x| and sqrt(x²).
+    # Other parameters stay unrestricted, as do general algebra expressions.
+    x = model.symbol(args[1], real=True)
     if op == "implicit_diff":
-        t = model.symbol(args[2])
+        t = model.symbol(args[2], real=True)
         if x == t:
             raise MathError("Choose different dependent and independent variables.")
         eq = model.equation(args[0])
@@ -283,6 +346,10 @@ def _calculus(op, model, args):
     expr = model.expression(args[0])
     if op == "diff_exact":
         n = small_int(args[2], 1, 20, "Order") if len(args) > 2 else 1
+        if expr.has(sp.Abs, sp.sign, sp.floor, sp.ceiling):
+            notes.append(
+                "This formula applies on smooth intervals. Check corners and jumps separately."
+            )
         return sp.diff(expr, x, n)
     if op == "integrate_symbolic":
         integral = sp.integrate(expr, x)
@@ -300,6 +367,7 @@ def _calculus(op, model, args):
         point = model.bound(args[2])
         if point.has(x):
             raise MathError("The limit point must be fixed.")
+        guard_endpoints(expr, x, point)
         if point in (sp.oo, -sp.oo):
             return sp.limit(expr, x, point)
         left = sp.limit(expr, x, point, dir="-")
@@ -311,16 +379,34 @@ def _calculus(op, model, args):
         center = model.expression(args[2])
         if center.has(x):
             raise MathError("Choose a fixed center for the series.")
-        return sp.series(expr, x, center, small_int(args[3], 1, 30, "Order"))
+        guard_endpoints(expr, x, center)
+        order = small_int(args[3], 1, 30, "Order")
+        # SymPy defaults to a right-hand expansion. Keep removable holes such
+        # as sin(x)/x, but do not call a one-sided expansion a power series.
+        right = sp.series(expr, x, center, order, dir="+")
+        left = sp.series(expr, x, center, order, dir="-")
+        if left != right and sp.simplify(left.removeO() - right.removeO()) != 0:
+            raise MathError("No single expansion fits both sides. Try a different center.")
+        return right
     lo, hi = model.bound(args[2]), model.bound(args[3])
     if lo.has(x) or hi.has(x):
         raise MathError("Use endpoints independent of the variable.")
+    guard_endpoints(expr, x, lo, hi, product=op == "product_exact")
     if op in {"sum_exact", "product_exact"}:
         for end in (lo, hi):
             if end.is_Integer and abs(end) > 100000:
                 raise MathError("Use smaller endpoints or a symbolic bound.")
             if end not in (sp.oo, -sp.oo) and end.is_integer is False:
                 raise MathError("Use integer or symbolic bounds for this sequence.")
+        if lo == sp.oo or hi == -sp.oo or (hi - lo).is_negative:
+            raise MathError("Start at or below the final index.")
+        if not lo.free_symbols and not hi.free_symbols:
+            indices = sp.Interval(lo, hi).intersect(sp.S.Integers)
+            for denominator in model.denominators:
+                if denominator.free_symbols == {x}:
+                    invalid = sp.solveset(denominator, x, domain=sp.S.Integers).intersect(indices)
+                    if invalid.is_empty is not True:
+                        raise MathError("Check the bounds. A term may divide by zero.")
         if (
             expr.has(sp.factorial, sp.gamma, sp.binomial)
             or any(node.exp.has(x) for node in expr.atoms(sp.Pow))
@@ -397,6 +483,8 @@ def _transform(op, model, args):
 
 
 def _finish(op, result, notes, axes):
+    if op == "precision":
+        return result
     if result is None:
         raise MathError("No closed form found. Try a numerical calculation.")
     parts = list(result) if isinstance(result, (tuple, list, sp.MatrixBase)) else [result]
@@ -419,6 +507,12 @@ def _finish(op, result, notes, axes):
         )
     if any(v in (sp.oo, -sp.oo) for v in parts) and op not in {"limit_exact"}:
         raise MathError("The result diverges. Check the bounds or singularities.")
+    if any(
+        max(abs(int(n.p)).bit_length(), int(n.q).bit_length()) > 13600
+        for part in parts
+        for n in part.atoms(sp.Rational)
+    ):
+        raise MathError("The result is too large. Use fewer terms or smaller powers.")
     if sum(1 for part in parts for _ in sp.preorder_traversal(part)) > 6000:
         raise MathError("The result is too large to display. Try a smaller expression.")
     if op == "polydiv":
@@ -431,8 +525,6 @@ def _finish(op, result, notes, axes):
         tex = sp.latex(sp.Tuple(*axes)) + r" \in " + sp.latex(result)
     else:
         text = _format(result)
-        if op == "precision" and text.endswith("."):
-            text = text[:-1]
         tex = sp.latex(result)
     if len(text.encode()) > 16384 or len(tex.encode()) > 32768:
         raise MathError("The result is too long to display. Try a smaller expression.")
@@ -440,15 +532,14 @@ def _finish(op, result, notes, axes):
     if notes:
         answer["note"] = " ".join(notes)
     if (
-        op != "precision"
-        and isinstance(result, sp.Expr)
+        isinstance(result, sp.Expr)
         and not result.free_symbols
         and result.is_number
         and result.is_finite
         and not result.is_Integer
     ):
         try:
-            approximation = _format(_digits(result, 24))
+            approximation = _digits(result, 24)["answer"]
             if approximation != text:
                 answer["approximation"] = approximation
         except (ValueError, ArithmeticError, NotImplementedError):
@@ -480,7 +571,7 @@ def _calculate(op: str, args: list[str]) -> dict[str, str]:
         if len(model.symbols) > len(axes):
             notes.append("These solutions assume generic parameter values.")
     elif op == "integrate_symbolic" or FORMS[op].topic in {"calculus", "sequences"}:
-        result = _calculus(op, model, args)
+        result = _calculus(op, model, args, notes)
         if op == "integrate_symbolic":
             notes.append("Add an arbitrary constant for the family of antiderivatives.")
     elif FORMS[op].topic == "matrices":

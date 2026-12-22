@@ -63,6 +63,8 @@ math "exact '1/7' | precision 50"
 
 `exact` keeps decimals as rational numbers. `precision` accepts 1 to 250 significant digits. Start from a formula or an exact result to use those digits. A rounded input has already lost information. Ordinary scientific functions and plots still use floating point. Check the displayed domain conditions before reusing an answer. Large expansions, unsupported functions and results that cannot be verified within the calculator’s limits can return an error.
 
+For a reusable fraction, try `ratio = exact 1/3` and then `exact '$ratio^2 + 2*ans'` on the tape. Decimal precision rounds a tie to the even last digit. Use `cbrt(-8)` for the real cube root. A fractional power follows the principal complex branch. Calculus uses a real axis. Check both sides at corners. For instance, `series_exact 'abs(x)' x 0 5` needs a different center.
+
 ## Speak into a draft
 
 On a Mac with Math Zen installed, `math speak` opens a local review panel. Press Start and allow microphone and speech recognition access. The panel uses on-device US English recognition. Confirm the formula to return it to the terminal. Press **Esc then V** on the tape to insert at the cursor. In either interactive mode, use `/speak` to prepare a draft. Nothing runs until you press Return.
@@ -195,6 +197,10 @@ export_session kitchen.json
 export_session kitchen.md markdown
 import_session kitchen.json
 ```
+
+For local table or notebook imports, choose an original file up to 32 MiB. Copy a linked file locally and check any duplicate field names before retrying. Importing a notebook does not replay its commands. Text that could be read as a spreadsheet formula gains a leading apostrophe in a CSV. Use JSON to keep the raw labels.
+
+Scripts are limited to 64 KiB each, 12 nested calls, 1,024 total steps and 2 MB of output. Split longer jobs and check existing output before retrying. Only run scripts and plugins you trust.
 
 An imported tape opens as a separate session. `/export` exports the recent history across sessions, which can include unrelated work. Review exported files before sharing. The [interactive guide](docs/interactive-mode.md#local-storage) explains where local files live.
 

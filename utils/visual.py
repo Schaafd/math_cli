@@ -2,6 +2,7 @@
 
 from rich.console import Console
 from utils.results import display_result
+from utils.terminal import literal
 from rich.text import Text
 from rich.panel import Panel
 from rich.table import Table
@@ -120,7 +121,7 @@ def print_welcome_banner():
 def print_result(value, label="Result"):
     """Print a calculation result with rich formatting."""
     if not preferences.colors_enabled:
-        print(f"{label}: {display_result(value)}")
+        print(f"{label}: {format_number(value)}")
         return
 
     # Format the number nicely
@@ -140,11 +141,14 @@ def print_result(value, label="Result"):
 
 def format_number(value):
     """Use the same precision in the classic prompt as in other views."""
-    return display_result(value)
+    return literal(display_result(value))
 
 
 def print_error(message, suggestion=None):
     """Print an error message with rich formatting."""
+    message = literal(message)
+    if suggestion:
+        suggestion = literal(suggestion)
     if not preferences.colors_enabled:
         print(f"Error: {message}")
         if suggestion:
@@ -165,6 +169,7 @@ def print_error(message, suggestion=None):
 
 def print_warning(message):
     """Print a warning message with rich formatting."""
+    message = literal(message)
     if not preferences.colors_enabled:
         print(f"Warning: {message}")
         return
@@ -174,6 +179,7 @@ def print_warning(message):
 
 def print_info(message):
     """Print an informational message with rich formatting."""
+    message = literal(message)
     if not preferences.colors_enabled:
         print(message)
         return
@@ -183,6 +189,7 @@ def print_info(message):
 
 def print_success(message):
     """Print a success message with rich formatting."""
+    message = literal(message)
     if not preferences.colors_enabled:
         print(message)
         return
@@ -228,7 +235,7 @@ def print_history_table(entries):
     if not preferences.colors_enabled:
         print("\nCalculation History:")
         for i, entry in enumerate(entries):
-            print(f"{i+1}: {entry['command']} = {display_result(entry['result'])}")
+            print(f"{i+1}: {literal(entry['command'])} = {format_number(entry['result'])}")
         return
 
     table = Table(
@@ -246,9 +253,9 @@ def print_history_table(entries):
         timestamp = entry.get('timestamp', '')
         table.add_row(
             str(i + 1),
-            Text(entry['command']),
+            Text(literal(entry['command'])),
             Text(format_number(entry['result'])),
-            timestamp
+            Text(literal(timestamp))
         )
 
     console.print(table)
@@ -325,12 +332,12 @@ def loading_spinner(message="Calculating..."):
 def print_chain_step(step_num, operation, result):
     """Print a step in a chain calculation."""
     if not preferences.colors_enabled:
-        print(f"Step {step_num}: {operation} = {result}")
+        print(f"Step {step_num}: {literal(operation)} = {format_number(result)}")
         return
 
     text = Text()
     text.append(f"Step {step_num}: ", style=COLORS['info'])
-    text.append(operation, style=COLORS['command'])
+    text.append(literal(operation), style=COLORS['command'])
     text.append(" = ", style=COLORS['dim'])
     text.append(format_number(result), style=COLORS['output'])
 
@@ -343,7 +350,7 @@ def print_chain_step(step_num, operation, result):
 def print_final_result(result):
     """Print the final result of a chain calculation."""
     if not preferences.colors_enabled:
-        print(f"Final result: {result}")
+        print(f"Final result: {format_number(result)}")
         return
 
     text = Text()
@@ -358,6 +365,7 @@ def print_final_result(result):
 
 def print_tip(message):
     """Print a helpful tip message."""
+    message = literal(message)
     if not preferences.show_tips or not preferences.colors_enabled:
         return
 

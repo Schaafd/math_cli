@@ -9,17 +9,61 @@ This module provides functionality to:
 from __future__ import annotations
 
 import json
+import re
+from io import BytesIO
 from pathlib import Path
-from utils.serialization import atomic_text_file
-from typing import Union, Dict, List, Any, Optional
+from typing import Any, Dict, List, Optional, Union
+
 from rich.console import Console
 from rich.table import Table
-from utils.lazy_import import LazyModule
+from rich.text import Text
 
+from utils.lazy_import import LazyModule
+from utils.serialization import atomic_text_file, checked_json, read_local
+from utils.terminal import literal
 
 pd = LazyModule("pandas")
 
 console = Console()
+
+
+_SIGNED_NUMBER = re.compile(r"[+-](?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[Ee][+-]?[0-9]+)?")
+
+
+def _csv_field(value):
+    """Files opened in spreadsheets should display labels as text."""
+    if isinstance(value, str):
+        text = value.lstrip("\ufeff \n\r\t\v\f").strip()
+        if text.startswith(("=", "+", "-", "@", "＝", "＋", "－", "＠")):
+            if not _SIGNED_NUMBER.fullmatch(text):
+                return "'" + value
+    return value
+
+
+def _check_table_shape(raw):
+    # A short sparse list of records with disjoint column names can imply
+    # a much larger dense frame. Check the union before calling pandas.
+    fields = raw.values() if isinstance(raw, dict) else raw
+    if not isinstance(raw, (list, dict)):
+        raise ValueError("Use a list of rows or a dictionary of columns")
+    names = set()
+    width = 0
+    for item in fields:
+        if isinstance(item, dict):
+            names.update(item)
+        if isinstance(item, list):
+            width = max(width, len(item))
+        if max(width, len(names)) * len(raw) > 1_000_000:
+            raise ValueError("Use a table with at most one million cells")
+
+
+def _table_input(filepath: str) -> BytesIO:
+    # Pandas treats URL strings as network requests. The app and its MCP
+    # worker accept local CSV and JSON data only. Never infer compression.
+    value = str(filepath)
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*://", value) or value.startswith(("//", "\\\\")):
+        raise ValueError("Choose a local CSV or JSON file")
+    return BytesIO(read_local(Path(filepath).expanduser()))
 
 
 class DataManager:
@@ -44,7 +88,7 @@ class DataManager:
             df = manager.load_csv('data.csv', name='mydata')
         """
         try:
-            df = pd.read_csv(filepath, **kwargs)
+            df = pd.read_csv(_table_input(filepath), **kwargs)
 
             # Store dataset if name provided
             if name:
@@ -71,7 +115,10 @@ class DataManager:
             df = manager.load_json('data.json', name='mydata')
         """
         try:
-            df = pd.read_json(filepath, **kwargs)
+            source = _table_input(filepath)
+            if not kwargs.get("lines"):
+                _check_table_shape(checked_json(source.getvalue()))
+            df = pd.read_json(source, **kwargs)
 
             # Store dataset if name provided
             if name:
@@ -102,8 +149,16 @@ class DataManager:
             # Set defaults
             kwargs.setdefault('index', False)
 
+            # Keep the in-memory data and the lossless JSON alternative intact.
+            safe = data.copy(deep=False)
+            for position, dtype in enumerate(data.dtypes):
+                if not pd.api.types.is_numeric_dtype(dtype):
+                    safe.isetitem(position, data.iloc[:, position].map(_csv_field))
+            safe.columns = safe.columns.map(_csv_field)
+            if kwargs["index"]:
+                safe.index = safe.index.map(_csv_field)
             with atomic_text_file(Path(filepath).expanduser()) as handle:
-                data.to_csv(handle, **kwargs)
+                safe.to_csv(handle, **kwargs)
         except Exception as e:
             raise ValueError(f"Error saving CSV: {e}")
 
@@ -157,11 +212,11 @@ class DataManager:
 
         # Add columns
         for col in df.columns:
-            table.add_column(str(col), style="cyan")
+            table.add_column(Text(literal(col)), style="cyan")
 
         # Add rows
-        for idx, row in df.head(rows).iterrows():
-            table.add_row(*[str(val) for val in row])
+        for _, row in df.head(rows).iterrows():
+            table.add_row(*(Text(literal(val)) for val in row))
 
         console.print(table)
 
@@ -249,9 +304,9 @@ class DataManager:
         """
         if name in self.loaded_datasets:
             del self.loaded_datasets[name]
-            console.print(f"[green]✓[/green] Removed dataset '{name}'")
+            console.print("[green]✓[/green]", Text(f"Removed dataset '{literal(name)}'"))
         else:
-            console.print(f"[yellow]⚠[/yellow] Dataset '{name}' not found")
+            console.print("[yellow]⚠[/yellow]", Text(f"Dataset '{literal(name)}' not found"))
 
 
 # Global data manager instance

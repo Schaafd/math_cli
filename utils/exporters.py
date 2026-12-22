@@ -263,7 +263,7 @@ class SessionManager:
             raise FileNotFoundError(f"Session file not found: {filepath}")
 
         try:
-            data = load_json(path)
+            data = load_json(path, portable=True)
             validate_workspace(data)
             if not {"variables", "functions", "history"}.intersection(data):
                 raise ValueError("Expected variables, functions or calculation history")

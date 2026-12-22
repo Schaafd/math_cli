@@ -194,6 +194,8 @@ def test_bad_cells_cannot_overwrite_local_notebooks(devices):
         ("f:bad", "{}"),
         ("../x", "4"),
         ("v:a", "{"),
+        ("title", None),
+        ("r:" + "2" * 32, '{"command":"1","command":"2","result":7}'),
     ]:
         bad = {
             **packet,

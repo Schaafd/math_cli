@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import subprocess  # nosec B404
 import sys
 import uuid
@@ -12,7 +11,14 @@ from datetime import datetime
 from pathlib import Path
 
 from utils import notebook_sync as wire
-from utils.serialization import atomic_text_file, atomic_write_json, load_json, state_lock
+from utils.serialization import (
+    atomic_text_file,
+    atomic_write_json,
+    checked_json,
+    load_json,
+    read_local,
+    state_lock,
+)
 
 
 def _settings(manager):
@@ -221,15 +227,17 @@ def _read_files(folder: Path):
         if path.is_symlink() or not path.is_file():
             raise ValueError("Unexpected Drive file. Only regular notebook files are supported.")
         book_id, writer = match.groups()
-        size += path.stat().st_size
-        if size > 256 * 1024 * 1024 or len(replicas) > 500:
+        file_size = path.stat().st_size
+        size += file_size
+        if size > 256 * 1024 * 1024 or (book_id not in replicas and len(replicas) >= 500):
             raise ValueError("Choose a smaller sync folder")
-        with path.open("rb") as handle:
-            raw = handle.read(wire.LIMIT + 1)
-        if len(raw) > wire.LIMIT:
+        if file_size > wire.LIMIT:
             raise ValueError("Drive notebook exceeds 32 MB")
         try:
-            packet = json.loads(raw)
+            raw = read_local(path, wire.LIMIT)
+            if len(raw) != file_size:
+                raise ValueError("Sync file changed during import")
+            packet = checked_json(raw)
             wire.validate(packet, book_id, writer)
         except (ValueError, RecursionError) as exc:
             raise ValueError(f"Could not read {path.name}. Original notebooks kept.") from exc

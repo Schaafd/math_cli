@@ -16,7 +16,7 @@ from cli.command_parser import (
 )
 from core.plugin_manager import PluginManager
 from utils.results import display_result, math_details
-from utils.terminal import Terminal
+from utils.terminal import Terminal, literal
 from utils.helpers import format_operation_help, format_plugin_list, format_quick_start
 
 
@@ -79,7 +79,7 @@ def _run(argv: list[str], errors: Terminal) -> int:
         if help_requested:
             output.help(USAGE)
         else:
-            print(guide(args[1:], plain=options.plain, reader=options.screen_reader))
+            print(literal(guide(args[1:], plain=options.plain, reader=options.screen_reader)))
         return 0
 
     if not interactive and not options.list_plugins and args[:1] == ["speak"]:
@@ -90,7 +90,7 @@ def _run(argv: list[str], errors: Terminal) -> int:
         elif options.notebook:
             raise ValueError("Use /speak inside the calculator to review before saving.")
         else:
-            print(preview(args[1:], plain=options.plain))
+            print(literal(preview(args[1:], plain=options.plain)))
         return 0
 
     if not interactive and not options.list_plugins and args[:1] == ["mcp"]:
@@ -114,7 +114,7 @@ def _run(argv: list[str], errors: Terminal) -> int:
         if help_requested:
             output.help(GUIDE[args[0]])
         else:
-            print(shell(args[0], args[1:], options.notebook))
+            print(literal(shell(args[0], args[1:], options.notebook)))
         return 0
 
     manager = _initialize_plugin_manager(options.plugin_dir or [])
@@ -195,7 +195,7 @@ def _run(argv: list[str], errors: Terminal) -> int:
             return _unknown(str(exc).removeprefix("Unknown operation: "), metadata, prog, errors)
         raise
     if options.plain:
-        print(result)
+        print(literal(result))
     else:
         output.result(display_result(result))
         for line in math_details(result):

@@ -4,15 +4,93 @@ from __future__ import annotations
 
 import json
 import math
-from contextlib import contextmanager
 import os
+import re
+import stat
 import sys
 import tempfile
+import unicodedata
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-
 TYPE_KEY = "__math_cli_type__"
+PORTABLE_BYTES = 32 * 1024 * 1024
+_NUMERIC = re.compile(r"bool|(?:u?int)(?:8|16|32|64)|float(?:16|32|64|128)|complex(?:64|128|256)")
+
+
+def read_local(path: Path, limit: int = PORTABLE_BYTES) -> bytes:
+    """Open a regular file once, then check and limit that same descriptor."""
+    path = Path(path)
+    if path.is_symlink():
+        raise ValueError("Choose the original file instead of a link")
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    with os.fdopen(os.open(path, flags | getattr(os, "O_BINARY", 0)), "rb") as file:
+        info = os.fstat(file.fileno())
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError("Choose a regular local file")
+        if info.st_size > limit:
+            raise ValueError("File exceeds the import size limit")
+        data = file.read(limit + 1)
+        if len(data) != info.st_size:
+            raise ValueError("File changed during import. Try again.")
+        return data
+
+
+def _unique_object(items):
+    obj = {}
+    seen = set()
+    for key, value in items:
+        # Swift strings compare canonically equivalent spellings equally.
+        canonical = unicodedata.normalize("NFC", key)
+        if canonical in seen:
+            raise ValueError("Duplicate JSON field in saved data")
+        seen.add(canonical)
+        obj[key] = value
+    return obj
+
+
+def _reject_number(value):
+    raise ValueError("Expected a finite JSON number")
+
+
+def _finite_decimal(value):
+    result = float(value)
+    if not math.isfinite(result):
+        _reject_number(value)
+    return result
+
+
+def checked_json(data: str | bytes, *, portable: bool = True) -> Any:
+    """Parse JSON as plain data before restoring any arrays or tables."""
+    if isinstance(data, bytes):
+        data = data.decode("utf-8-sig")
+    raw = json.loads(
+        data,
+        object_pairs_hook=_unique_object,
+        parse_constant=_reject_number,
+        parse_float=_finite_decimal,
+    )
+    if portable:
+        remaining = 1_000_000
+
+        def check(item, depth):
+            nonlocal remaining
+            remaining -= 1
+            if depth > 32 or remaining < 0:
+                raise ValueError("Saved data is too large or deeply nested")
+            if isinstance(item, dict):
+                for key, child in item.items():
+                    key.encode("utf-8")
+                    check(child, depth + 1)
+            elif isinstance(item, list):
+                for child in item:
+                    check(child, depth + 1)
+            elif isinstance(item, str):
+                item.encode("utf-8")
+
+        check(raw, 0)
+    return raw
 
 
 def to_json_compatible(value: Any) -> Any:
@@ -21,6 +99,11 @@ def to_json_compatible(value: Any) -> Any:
     module_name = type(value).__module__.split(".", 1)[0]
 
     if module_name == "numpy":
+        if not _NUMERIC.fullmatch(str(getattr(value, "dtype", ""))):
+            # Text and object arrays are data, not a request to construct an
+            # arbitrary NumPy type. Keep plain values available on all devices.
+            raw = value.tolist() if hasattr(value, "tolist") else str(value)
+            return to_json_compatible(raw) if type(raw) is not type(value) else str(value)
         if type(value).__name__ == "ndarray":
             return {
                 TYPE_KEY: "numpy.ndarray",
@@ -101,78 +184,116 @@ def to_json_compatible(value: Any) -> Any:
     }
 
 
-def from_json_compatible(value: Any) -> Any:
+def from_json_compatible(value: Any, *, portable: bool = True) -> Any:
     """Restore values produced by :func:`to_json_compatible`."""
 
+    def restore(child):
+        return from_json_compatible(child, portable=portable)
+
     if isinstance(value, list):
-        return [from_json_compatible(item) for item in value]
+        return [restore(item) for item in value]
 
     if not isinstance(value, dict):
         return value
 
     value_type = value.get(TYPE_KEY)
-    if value_type is None:
-        return {key: from_json_compatible(item) for key, item in value.items()}
+    if TYPE_KEY not in value:
+        return {key: restore(item) for key, item in value.items()}
 
     if not isinstance(value_type, str):
         raise ValueError("Invalid value type in saved data")
     if value_type == "float":
+        if portable:
+            raise ValueError("Use finite values in a shared notebook")
         return float(value["value"])
     if value_type == "complex":
-        return complex(from_json_compatible(value["real"]), from_json_compatible(value["imag"]))
+        return complex(restore(value["real"]), restore(value["imag"]))
     if value_type == "tuple":
-        return tuple(from_json_compatible(item) for item in value["items"])
+        return tuple(restore(item) for item in value["items"])
     if value_type == "set":
-        return set(from_json_compatible(item) for item in value["items"])
+        return set(restore(item) for item in value["items"])
     if value_type == "mapping":
-        return {
-            from_json_compatible(key): from_json_compatible(item) for key, item in value["items"]
-        }
+        result = {}
+        for key, item in value["items"]:
+            key = restore(key)
+            if key in result:
+                raise ValueError("Duplicate mapping key in saved data")
+            result[key] = restore(item)
+        return result
     if value_type == "display":
         return value["value"]
 
     if value_type.startswith("numpy."):
+        # Never let an imported string pick an arbitrary dtype or shape.
+        dtype = value.get("dtype")
+        if not portable and isinstance(dtype, str) and not _NUMERIC.fullmatch(dtype):
+            # Older local histories could store labels or records in arrays.
+            # Recover their contents without constructing the supplied dtype.
+            return restore(value["data" if value_type == "numpy.ndarray" else "value"])
+        if (
+            value_type not in {"numpy.ndarray", "numpy.scalar"}
+            or not isinstance(dtype, str)
+            or not _NUMERIC.fullmatch(dtype)
+        ):
+            raise ValueError("Unsupported array type in notebook")
+        if value_type == "numpy.scalar" and isinstance(value.get("value"), list):
+            raise ValueError("Expected a single array value")
         try:
             import numpy as np
         except ImportError:
-            return from_json_compatible(value.get("data", value.get("value")))
+            return restore(value.get("data", value.get("value")))
 
         if value_type == "numpy.ndarray":
             return np.asarray(
-                from_json_compatible(value["data"]),
+                restore(value["data"]),
                 dtype=value.get("dtype") or None,
             )
-        scalar_value = from_json_compatible(value["value"])
+        scalar_value = restore(value["value"])
         dtype_name = value.get("dtype")
         return np.dtype(dtype_name).type(scalar_value) if dtype_name else scalar_value
 
     if value_type.startswith("pandas."):
-        data = from_json_compatible(value["data"])
-        index = from_json_compatible(value["index"])
+        # Validate lengths before a library can broadcast a scalar into an
+        # unbounded rectangular frame or infer a new, much larger shape.
+        rows, labels = value["data"], value["index"]
+        if not isinstance(rows, list) or not isinstance(labels, list) or len(rows) != len(labels):
+            raise ValueError("Table data and index lengths must match")
+        if value_type == "pandas.DataFrame":
+            names = value["columns"]
+            if not isinstance(names, list) or any(
+                not isinstance(row, list) or len(row) != len(names) for row in rows
+            ):
+                raise ValueError("Every table row needs one cell per column")
+        elif value_type != "pandas.Series":
+            raise ValueError("Unsupported table type in notebook")
+        data = restore(rows)
+        index = restore(value["index"])
         try:
             import pandas as pd
         except ImportError:
             return data
 
         if value_type == "pandas.DataFrame":
-            columns = from_json_compatible(value["columns"])
+            columns = restore(value["columns"])
             return pd.DataFrame(data, index=index, columns=columns)
         return pd.Series(
             data,
             index=index,
-            name=from_json_compatible(value["name"]),
+            name=restore(value["name"]),
         )
 
-    return {key: from_json_compatible(item) for key, item in value.items() if key != TYPE_KEY}
+    if portable:
+        raise ValueError("Unsupported type in saved data")
+    return {key: restore(item) for key, item in value.items() if key != TYPE_KEY}
 
 
-def load_json(path: Path) -> Any:
-    """Load and decode a JSON document from *path*."""
+def load_json(path: Path, *, portable: bool = False) -> Any:
+    """Bound external imports. An existing local tape may be larger."""
 
     try:
-        with Path(path).open("r", encoding="utf-8") as handle:
-            return from_json_compatible(json.load(handle))
-    except (TypeError, KeyError, RecursionError, OverflowError) as exc:
+        data = read_local(path) if portable else Path(path).read_bytes()
+        return from_json_compatible(checked_json(data, portable=portable), portable=portable)
+    except (TypeError, KeyError, RecursionError, OverflowError, IndexError) as exc:
         raise ValueError(f"Invalid saved data in {Path(path).name}") from exc
 
 

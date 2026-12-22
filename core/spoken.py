@@ -49,6 +49,20 @@ PREPARE = [
         r"\b(one|two|three|four|five|six|seven|eight|nine)[‐‑-](half|quarter|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)(s?)\b",
         "$1 $2$3",
     ),
+    # Dictation returns both spoken and typeset mixed numbers. Keep the
+    # whole and fractional parts together before inserting multiplication.
+    (r"\b([0-9]+)\s+([0-9]+)/([0-9]+)\b", "($1+$2/$3)"),
+    (r"([0-9])\s*½", "$1 mixed one half"),
+    (r"([0-9])\s*¼", "$1 mixed one quarter"),
+    (r"([0-9])\s*¾", "$1 mixed three quarters"),
+    (r"\band (?:a |an )?(half|quarter)\b", "mixed one $1"),
+    (
+        (
+            r"\band (?=(?:one|two|three|four|five|six|seven|eight|nine|[0-9]+) "
+            r"(?:half|halves|quarter|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)s?\b)"
+        ),
+        "mixed ",
+    ),
     ("½", " one half "),
     ("¼", " one quarter "),
     ("¾", " three quarters "),
@@ -70,6 +84,16 @@ PREPARE = [
     (r"\b(?:semicolon|semi colon|new equation)\b", " ; "),
     (r"\bcomma\b", " , "),
     (r"\b(?:answer|previous answer)\b", "ans"),
+    *[
+        (
+            rf"\b(?:raised )?to (?:the )?(?:negative|minus) (?:{ordinal}|{n}(?:nd|rd|th))(?: power)?\b",
+            f" ^ -{n} ",
+        )
+        for n, ordinal in enumerate(
+            ("second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"),
+            start=2,
+        )
+    ],
     (r"\b(?:raised )?to (?:the )?(?:second|2nd)(?: power)?\b|²", " squared "),
     (r"\b(?:raised )?to (?:the )?(?:third|3rd)(?: power)?\b|³", " cubed "),
     *[
@@ -117,7 +141,9 @@ TRANSFORM = [
             (10, "tenth"),
         )
     ],
+    (r"\b([0-9]+)\s+mixed\s+\(([0-9]+)/([0-9]+)\)", "($1+$2/$3)"),
     (r"(?<=\))\s+of\b", "*"),
+    (rf"\b(?:the )?log(?:arithm)? base ({NUMBER}) of ({ATOM})\b", "log($2,$1)"),
     (rf"({NUMBER})\s*(?:percent|%) off\b", "(1-$1/100)*"),
     (rf"({NUMBER})\s*(?:percent|%) (?:of|tip on)\b", "($1/100)*"),
     (rf"({NUMBER})\s*(?:percent\b|%)", "($1/100)"),
@@ -127,6 +153,7 @@ TRANSFORM = [
     (r"\bfactorial\b(?!\s*\()", "!"),
     (r"(?<=[0-9)])\s*(?=(?:pi|theta|ans|[a-z])\b|" + FUNCTION + r"\s*\(|\()", "*"),
     (r"(?<=\))\s*(?=[0-9])", "*"),
+    (r"\b(pi|tau|theta|ans|[a-z])\s+(?=(?:pi|tau|theta|ans|[a-z])\b)", "$1*"),
     (r"(?<=[0-9])\s+(?=[0-9])", "?"),
     (r"\s+", ""),
 ]
@@ -161,6 +188,17 @@ EXAMPLES = [
     ("What’s fifteen times eight?", "15*8"),
     ("plus seven", "+7"),
     ("previous answer divided by three", "ans/3"),
+    ("1½ times 6", "(1+1/2)*6"),
+    ("2 3/4 times 4", "(2+3/4)*4"),
+    ("negative three and a half", "-(3+1/2)"),
+    ("two and three quarters of forty", "(2+3/4)*40"),
+    ("one hundred and one half", "(100+1/2)"),
+    ("3 point 1 4 1 5", "3.1415"),
+    ("two point 05", "2.05"),
+    ("two to the negative third power", "2^-3"),
+    ("log base ten of one hundred", "log(100,10)"),
+    ("two pi x", "2*pi*x"),
+    ("two pi r squared", "2*pi*r^2"),
     ("one trillion trillion", None),
     ("open private files", None),
     ("clear history", None),
@@ -221,7 +259,15 @@ def _numbers(text):
 
     result = []
     while i < len(words):
-        n = group()
+        if (
+            i + 1 < len(words)
+            and words[i + 1] == "point"
+            and re.fullmatch(r"[0-9]{1,15}", words[i])
+        ):
+            n = int(words[i])
+            i += 1
+        else:
+            n = group()
         if n is None:
             result.append(words[i])
             i += 1
@@ -245,8 +291,13 @@ def _numbers(text):
         if i < len(words) and words[i] == "point":
             value += "."
             i += 1
-            while i < len(words) and words[i] in SMALL[:10]:
-                value += str(SMALL.index(words[i]))
+            while i < len(words):
+                if words[i] in SMALL[:10]:
+                    value += str(SMALL.index(words[i]))
+                elif re.fullmatch(r"[0-9]+", words[i]):
+                    value += words[i]
+                else:
+                    break
                 i += 1
             if value[-1] == ".":
                 return ""

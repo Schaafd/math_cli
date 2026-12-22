@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 from typing import TextIO
 
@@ -15,6 +16,16 @@ _STYLES = {
     "error": "1;31",
     "hint": "2",
 }
+
+
+# Escape control characters in terminal-bound data before *we* add colour.
+# Newlines, tabs, math symbols, emoji and natural RTL writing still work.
+_CONTROLS = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
+
+
+def literal(value: object) -> str:
+    """Make hidden controls visible without modifying a saved or exported value."""
+    return _CONTROLS.sub(lambda match: ascii(match[0])[1:-1], str(value))
 
 
 class Terminal:
@@ -37,16 +48,19 @@ class Terminal:
         self.contrast = "--high-contrast" in args
 
     def paint(self, text: str, role: str) -> str:
+        text = literal(text)
         if not self.color or not text:
             return text
         style = "1" if self.contrast else _STYLES[role]
         return f"\x1b[{style}m{text}\x1b[0m"
 
     def error(self, text: str) -> None:
+        text = literal(text)
         prefix, separator, rest = text.partition(":")
         print(self.paint(prefix + separator, "error") + rest, file=self.stream)
 
     def result(self, text: str) -> None:
+        text = literal(text)
         if not self.color:
             print(f"Result: {text}", file=self.stream)
             return
@@ -59,6 +73,7 @@ class Terminal:
             )
 
     def help(self, text: str) -> None:
+        text = literal(text)
         if not self.color:
             print(text, file=self.stream)
             return
