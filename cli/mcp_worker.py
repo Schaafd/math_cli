@@ -82,7 +82,7 @@ def _notebook(action: str, params: dict) -> dict:
 def _perform(message: dict) -> dict:
     from cli.command_engine import MathCommandEngine
     from math_cli import _initialize_plugin_manager
-    from utils.results import display_result
+    from utils.results import SymbolicText, display_result
 
     action, params, full = message["action"], message["params"], message["full"]
     if not full and (
@@ -136,6 +136,12 @@ def _perform(message: dict) -> dict:
                 raise
             raise ValueError(f"Command {index} failed. Earlier commands ran. {error}") from error
         item = {"value": result.result, "display": display_result(result.result)}
+        if isinstance(result.result, SymbolicText):
+            # Expose the same domain notes and exact / approximate distinction
+            # as the calculator. Keep the original operand local to the worker.
+            for field in ("tex", "decimal", "approximation", "note"):
+                if text := result.result.details.get(field):
+                    item[field] = text
         if notice := result.warning or warning:
             item["warning"] = notice
         results.append(item)
@@ -159,7 +165,11 @@ def main() -> None:
             from utils.serialization import to_json_compatible
 
             result = _perform(request)
-            body = json.dumps({"result": to_json_compatible(result)}, allow_nan=False).encode()
+            # Catalog tuples are JSON arrays of alternate argument lists.
+            # Only calculation data needs the notebook's typed value encoding.
+            if request["action"] != "catalog":
+                result = to_json_compatible(result)
+            body = json.dumps({"result": result}, allow_nan=False).encode()
             if len(body) > 2_000_000:
                 raise ValueError(
                     "Response exceeds 2 MB. Choose a smaller range or export to a file."

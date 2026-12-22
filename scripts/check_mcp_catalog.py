@@ -8,6 +8,7 @@ from pathlib import Path
 
 import mcp
 
+from cli.command_parser import format_operation_usage
 from cli.examples import example_for
 from core.plugin_manager import PluginManager
 
@@ -33,10 +34,16 @@ async def check(root: Path) -> None:
     )
     failed = []
     async with mcp.Client(server, read_timeout_seconds=60) as client:
-        tools = {tool.name for tool in (await client.list_tools()).tools}
+        tools = {tool.name: tool for tool in (await client.list_tools()).tools}
         for name, info in sorted(catalog.items()):
             tool = "math_" + name
             assert tool in tools, name
+            usage = format_operation_usage(name, info)
+            if not (tools[tool].description or "").startswith(usage + ". "):
+                raise AssertionError(f"Incorrect MCP signature for {name}")
+            description = await client.call_tool("describe_operation", {"operation": name})
+            if description.is_error or (description.structured_content or {}).get("usage") != usage:
+                raise AssertionError(f"Incorrect MCP help for {name}")
             command = example_for(name, info)
             assert command and command.partition(" ")[0] == name
             module = plugins.operations[name].__module__

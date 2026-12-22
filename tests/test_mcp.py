@@ -138,3 +138,43 @@ def test_individual_catalog_and_trusted_plugin_stdout_are_framed(tmp_path):
             assert (await call(c, "math_pi"))["value"] == pytest.approx(3.141592653589793)
 
     asyncio.run(scenario())
+
+
+def test_stdio_usage_and_symbolic_details_match_the_calculator():
+    async def scenario():
+        async with client("mcp", "--full-access", "--all-tools") as c:
+            tools = {item.name: item for item in (await c.list_tools()).tools}
+            exact = await call(c, "describe_operation", operation="exact")
+            assert exact["usage"] == "exact <expression>"
+            assert tools["math_exact"].description.startswith("exact <expression>. ")
+            assert all("__math_cli_type__" not in (t.description or "") for t in tools.values())
+            derivative = await call(c, "describe_operation", operation="derivative")
+            assert derivative["usage"] == (
+                "derivative <expression> <variable> or derivative <coefficient> <exponent> <x>"
+            )
+            half = await call(c, "math_exact", arguments=["1/2"])
+            assert half == {
+                "display": "1/2",
+                "value": "1/2",
+                "decimal": "0.5",
+                "tex": r"\frac{1}{2}",
+            }
+            third = await call(c, "calculate", expression="exact 1/3")
+            assert third["approximation"].startswith("0.3333") and "decimal" not in third
+            rows = await call(
+                c,
+                "calculate_sequence",
+                commands=["cancel '(x^2-1)/(x-1)'", "substitute ans 'x=2'"],
+            )
+            reduced, final = rows["results"]
+            assert "x - 1 ≠ 0" in reduced["note"] and reduced["value"] == "x + 1"
+            assert "operand" not in reduced and final["value"] == "3"
+            # The engine can carry a domain through steps without sending
+            # internal operands to clients.
+            invalid = await c.call_tool(
+                "calculate_sequence",
+                {"commands": ["cancel '(x^2-1)/(x-1)'", "substitute ans 'x=1'"]},
+            )
+            assert invalid.is_error
+
+    asyncio.run(scenario())

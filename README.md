@@ -118,6 +118,8 @@ math mcp config --full-access
 
 Copy one entry into a trusted client. It starts the calculator on demand over standard input and output. The default is an isolated arithmetic scratchpad. Full access includes commands that can change files and notebooks. Use `--all-tools` with full access to list every operation individually. [Setup, examples and access boundaries](docs/local-mcp.md).
 
+After updating, reconnect the MCP client so it reloads the tool descriptions. An exact calculation returns the plain `value` and `display`, plus `tex` when available. Check `decimal` for an exact equivalent, `approximation` for a rounded one and `note` for conditions such as an excluded root. Keep related symbolic steps in one `calculate_sequence` request to retain the original domain.
+
 ## Send a calculation
 
 ~~~sh
