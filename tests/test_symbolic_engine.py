@@ -157,7 +157,12 @@ def test_exact_values_are_reusable(operations):
     assert engine.execute("exact 1/3 | exact ans*3").result == "1"
     assert engine.execute("exact 1/3 | precision 64").result == "0." + "3" * 64
     assert engine.execute("exact 1 / 6 + 1 / 3").result == "1/2"
-    assert math_details(engine.last_result) == ["≈ 0.500000000000000000000000"]
+    assert math_details(engine.last_result) == ["= 0.5"]
+    assert math_details(engine.execute("exact -1/8").result) == ["= -0.125"]
+    assert math_details(engine.execute("exact 1/3").result) == ["≈ 0." + "3" * 24]
+    assert math_details(engine.execute("exact '1/10^50'").result) == ["= 1e-50"]
+    assert math_details(engine.execute("exact '1/3+1/10^50'").result)[0].startswith("≈ ")
+    assert engine.execute("precision 1/2 6").result == "0.500000"
     result = engine.execute("cancel '(x^2-1)/(x-1)'").result
     assert "≠" in math_details(result)[0]
     with pytest.raises(ValueError):
@@ -395,3 +400,49 @@ def test_only_paired_roots_share_the_sign_in_typeset_output():
     assert report["tex"] == r"\left\{\frac{- b \pm \sqrt{b^{2} - 4 a c}}{2 a}\right\}"
     for question in ["(x-1)*(x-2)=0", "x^2=0", "x^2+x=0", "x^3-x=0"]:
         assert r"\pm" not in calculate("solve_exact", [question])["tex"]
+
+
+def test_cancelled_domain_survives_live_chains_and_saved_operands(operations):
+    engine = MathCommandEngine(
+        operations, operations.get_operations_metadata(), record_history=False
+    )
+
+    def run(cmd):
+        return engine.execute(cmd).result
+
+    assert run("h = simplify '(x^2-1)/(x-1)'") == "x + 1"
+    with pytest.raises(ValueError, match="denominator"):
+        run("substitute ans 'x=1'")
+    assert run("solve_real 'ans=2' x") == "∅"
+    with pytest.raises(ValueError, match="denominator"):
+        run("substitute $h 'x=1'")
+    assert run("substitute $h 'x=2'") == "3"
+    assert run("simplify '(x^2-1)/(x-1)' | factor | solve_real 'ans=2' x") == "∅"
+    assert run("simplify 'sqrt(x)^2' | solve_real 'ans=-2' x") == "∅"
+    with pytest.raises(ValueError, match="denominator"):
+        run("cancel 'x/x' | substitute 'x=0'")
+    assert run("h = exact 'x+1'") == "x + 1"
+    assert run("substitute $h 'x=1'") == "2"
+
+
+def test_replacements_keep_the_revised_domain_and_assumptions_are_scoped(operations):
+    engine = MathCommandEngine(
+        operations, operations.get_operations_metadata(), record_history=False
+    )
+
+    def run(cmd):
+        return engine.execute(cmd).result
+
+    assert run("substitute '(x^2-1)/(x-1)' 'x=y+3'") == "y + 4"
+    assert any("y" in part and "x" not in part for part in math_details(engine.last_result))
+    with pytest.raises(ValueError, match="denominator"):
+        run("substitute ans 'y=-2'")
+    assert run("substitute ans 'y=1'") == "5"
+    assert not math_details(engine.last_result)
+    assert run("substitute '1.2e-3*x+x/y' 'x=y; y=x' | substitute 'x=2; y=3'") == "3759/2500"
+    assert run("simplify 'x/x' | substitute 'x=y'") == "1"
+    with pytest.raises(ValueError, match="denominator"):
+        run("substitute ans 'y=0'")
+    assert run("assume 'sqrt(x^2)' 'x>0'") == "x"
+    assert any("x>0" in part for part in math_details(engine.last_result))
+    assert run("substitute ans 'x=-4'") == "4"

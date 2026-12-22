@@ -382,7 +382,7 @@ class Formula:
     def __init__(self, *, real=False):
         self.real = real
         self.symbols = {}
-        self.bindings = {}
+        self.replacement_source = None
         self.denominators = []
         self.functions = []
         self.tokens = []
@@ -397,6 +397,22 @@ class Formula:
                 assumptions.setdefault("real", True)
             self.symbols[name] = sp.Symbol(variable(name), **assumptions)
         return self.symbols[name]
+
+    def substituted_source(self, source, replacements):
+        """Replace whole variable tokens once. Leave 1e-3 and longer names intact."""
+        # Both the initial expression and every RHS have already been parsed.
+        # Count bytes before joining so repeated names cannot amplify a draft.
+        parts = []
+        size = 0
+        for token in _TOKEN.finditer(normalize(source)):
+            name = token[0]
+            part = "(" + replacements[name] + ")" if name in replacements else name
+            size += len(part.encode())
+            if size > 2048:
+                raise MathError("The substituted formula is too long. Use fewer replacements.")
+            parts.append(part)
+        self.replacement_source = "".join(parts)
+        return self.replacement_source
 
     def expression(self, source):
         s = normalize(source)
@@ -540,8 +556,7 @@ class Formula:
                 self.restrict(args[0] ** 2 - 1)
             return bounded(apply(name, args))
         if name in self.symbols:
-            symbol = self.symbols[name]
-            return self.bindings.get(symbol, symbol)
+            return self.symbols[name]
         if name in _CONSTANTS:
             return _CONSTANTS[name]
         if self.peek == "(" and len(name) > 1:

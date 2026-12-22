@@ -23,6 +23,7 @@ def test_preview_and_insert_never_change_the_workspace(operations):
     app.submit_input()
     assert app.input.text == "(1/3)+(2/5)"
     assert preview(["one third plus two fifths"], plain=True) == "11/15"
+    assert preview(["one third plus one sixth"]).endswith("= 1/2\n= 0.5")
     assert preview(["--insert", "two", "times", "eight"]) == "2*8"
     assert preview(["x equals two"]) == "x=2"
     assert preview(["square root of two"]).startswith("sqrt(2)\n= sqrt(2)\n≈ 1.41")

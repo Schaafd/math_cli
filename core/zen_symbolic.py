@@ -269,10 +269,11 @@ def _substitutions(model, text):
     mapping = {}
     for pair in _separate(text):
         name, op, replacement = pair.partition("=")
-        sym = model.symbol(name.strip())
-        if not op or sym in mapping:
+        variable = model.symbol(name.strip()).name
+        if not op or variable in mapping:
             raise MathError("Give each name once, as in x=1/3; y=2.")
-        mapping[sym] = model.expression(replacement)
+        model.expression(replacement)
+        mapping[variable] = replacement.strip()
     return mapping
 
 
@@ -435,9 +436,11 @@ def _transform(op, model, args):
         # Rebuild through the guarded constructors. Substituting directly on
         # the simplified tree loses cancelled denominators and skips the
         # power and factorial checks when a symbol becomes a number.
-        model.bindings = mapping
+        source = model.substituted_source(args[0], mapping)
+        model.denominators.clear()
+        model.functions.clear()
         try:
-            return sp.simplify(model.expression(args[0]))
+            return sp.simplify(model.expression(source))
         except MathError as exc:
             if "Division by zero" in str(exc):
                 raise MathError("That substitution makes an original denominator zero.") from None
@@ -570,7 +573,17 @@ def _finish(op, result, notes, axes):
     ):
         try:
             approximation = _digits(result, 24)["answer"]
-            if approximation != text:
+            if result.is_Rational and Decimal(approximation).as_integer_ratio() == (
+                result.p,
+                result.q,
+            ):
+                # Trim padding on proven equal decimal equivalents only.
+                # Explicit precision requests retain every significant digit.
+                mantissa, e, exponent = approximation.partition("e")
+                if "." in mantissa:
+                    mantissa = mantissa.rstrip("0").rstrip(".")
+                answer["decimal"] = mantissa + e + exponent
+            elif approximation != text:
                 answer["approximation"] = approximation
         except (ValueError, ArithmeticError, NotImplementedError):
             pass
@@ -610,13 +623,42 @@ def _calculate(op: str, args: list[str]) -> dict[str, str]:
         result = _transform(op, model, args)
         if op == "complex_expand":
             notes.append("Variables are real. Use i for the imaginary unit.")
+        if op == "assume":
+            notes.append(
+                f"Assumptions for this step only: {args[1]}. "
+                "The next symbolic step uses the original expression."
+            )
     if model.denominators:
         notes.append(
             "Original domain requires "
             + ", ".join(_format(d) + " ≠ 0" for d in model.denominators)
             + "."
         )
-    return _finish(op, result, notes, axes)
+    output = _finish(op, result, notes, axes)
+    # A shorter equivalent expression may silently extend its domain. For
+    # example, (x²-1)/(x-1) becomes x+1 but still has a hole at x=1. Carry
+    # the checked, unsimplified operand into the next live symbolic operation.
+    # Never replace an operation that changes the value (e.g. a derivative).
+    if op in {
+        "exact",
+        "simplify",
+        "substitute",
+        "expand",
+        "factor",
+        "factor_complex",
+        "collect",
+        "complete_square",
+        "cancel",
+        "together",
+        "apart",
+        "rationalize",
+        "trigsimp",
+        "expand_trig",
+    } and (model.denominators or any(arg.free_symbols for _, arg in model.functions)):
+        output["operand"] = model.replacement_source or args[0]
+    if op == "assume":
+        output["operand"] = args[0]
+    return output
 
 
 def calculate(op: str, args: list[str]) -> dict[str, str]:

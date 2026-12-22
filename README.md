@@ -65,6 +65,8 @@ math "exact '1/7' | precision 50"
 
 For a reusable fraction, try `ratio = exact 1/3` and then `exact '$ratio^2 + 2*ans'` on the tape. Decimal precision rounds a tie to the even last digit. Use `cbrt(-8)` for the real cube root. A fractional power follows the principal complex branch. Calculus uses a real axis. Check both sides at corners. For instance, `series_exact 'abs(x)' x 0 5` needs a different center.
 
+When a symbolic step cancels a denominator, Math Zen keeps the original input for the next symbolic step. For example, `math "cancel '(x^2-1)/(x-1)' | substitute 'x=1'"` reports the excluded point. The shorter answer alone cannot describe the hole. Use the original command when working from copied text or a reopened notebook. An assumption such as `x>0` applies to the step that declares it.
+
 ## Speak into a draft
 
 On a Mac with Math Zen installed, `math speak` opens a local review panel. Press Start and allow microphone and speech recognition access. The panel uses on-device US English recognition. Confirm the formula to return it to the terminal. Press **Esc then V** on the tape to insert at the cursor. In either interactive mode, use `/speak` to prepare a draft. Nothing runs until you press Return.

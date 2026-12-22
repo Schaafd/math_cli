@@ -17,10 +17,11 @@ def display_result(value: Any) -> str:
 
 
 class SymbolicText(str):
-    """A portable text value with optional, local-only display details.
+    """A text value with local display details and an optional domain-preserving input.
 
-    History, pipes, MCP and sync still get an ordinary result string. Never
-    accept attached markup or executable content from imported workspaces.
+    The literal parser can reuse the original expression during live math.
+    Only the visible answer travels in JSON. Never accept attached markup or
+    executable content from imported workspaces.
     """
 
     def __new__(cls, value: str, details: dict[str, str] | None = None):
@@ -33,7 +34,9 @@ def math_details(value: Any) -> list[str]:
     if not isinstance(value, SymbolicText):
         return []
     rows = []
-    if estimate := value.details.get("approximation"):
+    if decimal := value.details.get("decimal"):
+        rows.append("= " + decimal)
+    elif estimate := value.details.get("approximation"):
         rows.append("≈ " + estimate)
     if note := value.details.get("note"):
         rows.append(note)

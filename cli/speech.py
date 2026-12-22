@@ -82,7 +82,9 @@ def preview(args: list[str], *, plain: bool = False) -> str:
     if plain:
         return result["answer"]
     rows = [text, "= " + result["answer"]]
-    if estimate := result.get("approximation"):
+    if decimal := result.get("decimal"):
+        rows.append("= " + decimal)
+    elif estimate := result.get("approximation"):
         rows.append("≈ " + estimate)
     if note := result.get("note"):
         rows.append(note)

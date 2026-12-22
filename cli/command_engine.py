@@ -349,15 +349,22 @@ class MathCommandEngine:
 
     def _literal_field(self, field: str, previous: Any) -> str:
         """Insert one snapshot of each reference after parsing command syntax."""
+        from utils.results import SymbolicText
+
         remaining = 2048 - len(field.encode())
 
         def resolve(match):
             nonlocal remaining
             token = match[0]
             if token.lower() in {"$", "ans", "$ans"}:
-                saved = str(self._previous(previous))
+                value = self._previous(previous)
             else:
-                saved = str(get_variable_store().get(token))
+                value = get_variable_store().get(token)
+            saved = (
+                value.details.get("operand", str(value))
+                if isinstance(value, SymbolicText)
+                else str(value)
+            )
             part = saved if token == field else f"({saved})"
             remaining += len(token.encode()) - len(part.encode())
             if remaining < 0:
