@@ -5,6 +5,7 @@ import math
 import numpy as np
 import pytest
 
+import math_cli
 from cli.command_engine import MathCommandEngine
 from cli.interactive_app import FullScreenInteractiveApp
 from cli.study import LEVELS, TOPICS, coaching, overview
@@ -346,3 +347,63 @@ def test_levels_change_coaching_only(operations):
     assert app.input.text == "system '2x+y=5; x-y=1'"
     assert len(app.session_manager.get_current_commands()) == 4
     assert all(set(names).issubset(app.operations_metadata) for names in TOPICS.values())
+
+
+@pytest.mark.parametrize(
+    ("kind", "formula", "x", "y", "answer"),
+    [
+        ("surface", "sin(x)*cos(y)", "π/2", "0", "z = 1"),
+        ("surface", "z=x*y", "1/3", "3", "z = 1"),
+        ("surface", "z = x + y", "−3", "1", "z = -2"),
+        ("slope_field", "x-y", "-3", "1/2", "dy/dx = -3.5"),
+        ("implicit", "x²+y²=9", "0", "3", "Δ = 0"),
+        ("implicit", "x²+y²=9", "0", "0", "Δ = -9"),
+        ("region", "x²+y²≤9; y>x", "0", "0", "Outside"),
+        ("region", "x²+y²≤9; y≥x", "0", "0", "Inside"),
+        ("region", "x²+y²≤9; y>x", "0", "3", "Inside"),
+        ("region", "x²+y²≤9; y>x", "1", "3", "Outside"),
+    ],
+)
+def test_lab_point_from_shell(kind, formula, x, y, answer, capsys):
+    assert math_cli.main(["lab", "point", kind, formula, x, y]) == 0
+    captured = capsys.readouterr()
+    assert captured.out.strip().endswith(answer)
+    assert not captured.err
+
+
+def test_check_point_does_not_save_a_calculation(operations):
+    app = FullScreenInteractiveApp(operations, operations.get_operations_metadata())
+    app.run_command("4+5")
+    before = list(app.session_manager.get_current_commands())
+    app.run_command("/lab point region 'x²+y²≤9; y>x' 0 0")
+    assert "Outside" in app.output.text
+    assert "Condition 1 holds" in app.output.text
+    assert "Condition 2 fails" in app.output.text
+    app.run_command("/level whiz")
+    app.run_command("/lab point region 'x²+y²≤9; y>x' 0 3")
+    assert "Inside" in app.output.text
+    assert "Condition 1" not in app.output.text
+    assert before == app.session_manager.get_current_commands()
+    app.run_command("ans + 1")
+    assert app.session_manager.get_current_commands()[-1]["result"] == 10
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["unknown", "x", "0", "0"],
+        ["region", "1/x<1; y>0", "0", "1"],
+        ["surface", "sqrt(x)", "-1", "0"],
+        ["surface", "x", "ans", "0"],
+        ["surface", "x", "clear", "1"],
+        ["surface", "x", "0" * 257, "0"],
+        ["implicit", "x=y", "1"],
+        ["region", "x=y", "1", "1"],
+        ["region", "x>0", "1", "2", "3"],
+    ],
+)
+def test_lab_point_rejects_invalid_input(args, capsys):
+    assert math_cli.main(["lab", "point", *args]) == 2
+    captured = capsys.readouterr()
+    assert not captured.out
+    assert "Error" in captured.err

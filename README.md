@@ -58,8 +58,12 @@ math derivative 'sin(x^2)' x
 math roots_in 'cos(x)=x' 0 1
 math region 'x^2+y^2<=9; y>x' -4 4
 math surface 'sin(x)*cos(y)' -4 4
+math lab point surface 'sin(x)*cos(y)' pi/2 0
+math lab point region 'x^2+y^2<=9; y>x' 0 3
 math rk4 'x+y' 0 1 1 8
 ```
+
+Use `math lab point` to check a surface height, an implicit curve, a slope field or a region directly. The two examples above give **z = 1** and **Inside**. This check leaves `ans` and history untouched.
 
 Try `math solve '2^(x+1)=8'` for the real solution 2 or `math inequality '0<=log(x,2)<3'` for [1, 8). Keep the exponential or logarithm on one side and a constant or a matching function on the other. For limits of rational functions, use `inf` or `-inf` at the end of the command.
 

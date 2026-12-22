@@ -189,6 +189,37 @@ def lab_example(name: str, info: dict | None = None) -> str | None:
     return example_for(name, info if info is not None else {"args": ["input"]})
 
 
+def point_readout(args: list[str], level: str = "whiz", *, interactive: bool = False) -> list[str]:
+    """Check a point without writing to the tape or replacing ans."""
+    from core.lab_formula import label
+    from core.lab_plot import inspect_point
+
+    if not args:
+        prefix = "/lab" if interactive else "math lab"
+        return [
+            "Check a point · region, implicit, slope_field or surface",
+            f"{prefix} point region 'x²+y²≤9; y>x' 0 3",
+            f"{prefix} point surface 'sin(x)*cos(y)' pi/2 0",
+        ]
+    if len(args) != 4:
+        raise ValueError("Use lab point <plot type> '<formula>' <x> <y>")
+    kind, source, x, y = args
+    a, b, value = inspect_point(kind, source, x, y)
+    left, right = label(a), label(b)
+    if a != b and left == right:
+        left, right = repr(a), repr(b)
+    prefix = f"({left}, {right})  "
+    if isinstance(value, tuple):
+        lines = [prefix + ("Inside" if all(value) else "Outside")]
+        if len(value) > 1 and level in {"student", "grad"}:
+            lines.extend(
+                f"Condition {i} {'holds' if ok else 'fails'}" for i, ok in enumerate(value, start=1)
+            )
+        return lines
+    symbol = {"surface": "z", "implicit": "Δ", "slope_field": "dy/dx"}[kind]
+    return [f"{prefix}{symbol} = {label(value)}"]
+
+
 def overview(topic: str = "", *, interactive: bool = False) -> list[str]:
     prefix = "/lab" if interactive else "math lab"
     if not topic:
@@ -197,6 +228,7 @@ def overview(topic: str = "", *, interactive: bool = False) -> list[str]:
             f"Use {prefix} followed by a topic or a command.",
         ]
         body.extend(f"{name:16}  {' · '.join(names[:3])}" for name, names in TOPICS.items())
+        body.append(f"Check a point · {prefix} point surface 'sin(x)*cos(y)' pi/2 0")
         body.append("In math -i use /level student, grad, phd or whiz.")
         return body
     names = TOPICS.get(topic) or _RELATED.get(topic)

@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Math Lab brings 45 new commands to the scientific installation. Solve real and complex equations, compare intervals, reduce systems, work with vectors, fit curves, evaluate calculus, explore sequences and plot implicit curves, surfaces, regions and direction fields.
 - Open `math lab` in a shell or `/lab` on the tape. Choose a persistent guidance level with `/level`. Command output, notebook values and local MCP results remain independent of coaching.
+- Use `math lab point` or `/lab point` to inspect a coordinate on any of the four new plots without changing the previous answer.
 
 ### Changed
 

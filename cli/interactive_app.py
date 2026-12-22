@@ -1142,9 +1142,14 @@ class FullScreenInteractiveApp:
 
     @guarded_action
     def _slash_lab(self, args: List[str]) -> None:
-        from cli.study import TOPICS, lab_example, overview
+        from cli.study import TOPICS, lab_example, overview, point_readout
 
         self._show_calculator()
+        if args[:1] == ["point"]:
+            lines = point_readout(args[1:], self._study_level, interactive=True)
+            for i, line in enumerate(lines):
+                self._append_output(("  · " if i and len(args) > 1 else "  ") + line)
+            return
         query = " ".join(args).lower()
         if query in self.operations_metadata and query not in TOPICS:
             example = lab_example(query, self.operations_metadata[query])

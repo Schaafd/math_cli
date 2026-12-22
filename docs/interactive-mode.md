@@ -8,6 +8,8 @@ Start `math -i`. The session name and number of calculations appear at the top. 
 
 Enter `/lab` to see the same nine topics as the Apple apps. Enter `/lab calculus`, `/lab matrices` or `/lab complex` to list examples. The 70 tools use the same inputs as **Example** on the phone. `/lab inequalities` and `/lab multivariable` also work as subject shortcuts. Enter `/lab derivative` to place an editable calculation on the tape. It only runs after Return. For a sign chart, enter `-1 < x^2 ≤ 9`. For a system, enter `2x+y=5; x-y=1`. Use explicit `solve 'x=3'` for a one-variable assignment-shaped equation.
 
+Use `/lab point` to check coordinates without changing `ans` or recording a calculation. The syntax is `/lab point <plot type> '<formula>' <x> <y>`. Try `/lab point region 'x²+y²≤9; y>x' 0 3` for a point on the circle. Student and Grad Student show which conditions passed. You can also check a surface height, slope or difference between the two sides of an implicit equation using `surface`, `slope_field` or `implicit`.
+
 Enter `/level` to list the four modes. Student includes methods and worked row operations. Grad Student shortens the explanation. PhD keeps numerical caveats. Math Whiz hides coaching, automatic suggestions and shortcut hints. `/help`, `/guide lab` and `/lab` remain available on demand. Settings are saved locally in the terminal preferences. Coaching stays out of synced history, plain output and MCP responses.
 
 ## Move around

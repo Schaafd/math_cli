@@ -118,8 +118,11 @@ def _run(argv: list[str], errors: Terminal) -> int:
         output.help(format_plugin_list(metadata, " ".join(args)))
         return 0
     if not interactive and args[:1] == ["lab"] and "lab" not in metadata:
-        from cli.study import TOPICS, lab_example, overview
+        from cli.study import TOPICS, lab_example, overview, point_readout
 
+        if args[1:2] == ["point"]:
+            print("\n".join(point_readout(args[2:])))
+            return 0
         topic = " ".join(args[1:]).lower()
         if topic in metadata and topic not in TOPICS:
             print(lab_example(topic, metadata[topic]) or format_operation_help(prog, topic, metadata[topic]))

@@ -1,6 +1,7 @@
 """Fixed-size text views shared by the console and portable histories."""
 
 import math
+import re
 
 from core.lab_formula import difference, field, normalize, point, relation
 
@@ -9,7 +10,7 @@ def _planes(kind, source):
     axes = ("x", "y")
     raw = normalize(source)
     if kind == "surface":
-        return [(field(raw.removeprefix("z="), axes), False)]
+        return [(field(re.sub(r"^z\s*==?\s*", "", raw), axes), False)]
     if kind == "slope_field":
         return [(field(raw, axes), False)]
     if kind == "implicit":
@@ -24,6 +25,26 @@ def _planes(kind, source):
                 raise ValueError("Use up to four comparisons separated by semicolons")
             planes.append((field(a - b if sign.startswith("<") else b - a, axes), len(sign) == 1))
     return planes
+
+
+def inspect_point(
+    kind: str, expression: str, x: str, y: str
+) -> tuple[float, float, float | tuple[bool, ...]]:
+    """Read the formula at the requested point, independently of the drawing grid."""
+    if kind not in {"region", "implicit", "slope_field", "surface"}:
+        raise ValueError("Choose region, implicit, slope_field or surface")
+    if any(len(s.encode()) > 256 for s in (x, y)):
+        raise ValueError("Keep each coordinate within 256 bytes")
+    a, b = point(x), point(y)
+    checks = []
+    for fn, strict in _planes(kind, expression):
+        value = fn(a, b)
+        if not math.isfinite(value):
+            raise ValueError("The function is undefined at this point")
+        if kind != "region":
+            return a, b, value
+        checks.append(value < 0 if strict else value <= 0)
+    return a, b, tuple(checks)
 
 
 def _segments(grid, sample):
