@@ -206,12 +206,20 @@ def solve(source, name="x"):
     if any(t.op in ("abs", "sqrt") for t in terms):
         return inequality(source if signs else str(source) + "=0", name, solving=True)
     expr = _ratio(tree, name)
-    holes = _distinct(z for p in expr.holes for z in _roots(p))
     if expr.top.is_zero:
+        holes = _distinct(z for p in expr.holes for z in _roots(p))
         return "All complex numbers" + (
             " except " + ", ".join(map(_complex_text, holes)) if holes else ""
         )
-    values = _distinct(z for z in _roots(expr.top) if not any(_near(z, h) for h in holes))
+    # Remove every excluded factor before numerical root finding. A computed
+    # zero and a separately computed pole need not agree to the last digits.
+    # Solve lists distinct roots, so one copy of each factor suffices here.
+    allowed = expr.top
+    if expr.holes:
+        allowed = allowed.sqf_part()
+        for pole in expr.holes:
+            allowed = allowed.exquo(allowed.gcd(pole))
+    values = _distinct(_roots(allowed))
     if not values:
         return "No solution"
     if all(z.imag == 0 for z in values):
