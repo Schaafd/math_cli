@@ -24,6 +24,8 @@ from utils.sessions import get_session_manager
 
 SLASH_COMMANDS: Dict[str, str] = {
     "/help": "Show help and shortcuts",
+    "/lab": "Explore advanced math or load an example · /lab solve",
+    "/level": "Choose student, grad, phd or whiz for guidance",
     "/guide": "Open the Field Guide · e.g. /guide graphs",
     "/operations": "Browse and insert math operations",
     "/history": "Show, clear, or insert history entries",
@@ -683,6 +685,10 @@ class FullScreenInteractiveApp:
             )
             if not refreshed or execution.kind in {"import", "info"} or "Session not saved" in execution.warning:
                 self._append_output(f"  = {result}")
+            if execution.kind in {"command", "expression"} and self._study_level != "whiz":
+                from cli.study import coaching
+                for step in coaching(text, execution.result, self._study_level, self.operations_metadata):
+                    self._append_output(f"  · {step}")
             if execution.warning:
                 self.status = execution.warning
                 self._append_output(f"  ! {execution.warning}")
@@ -1060,6 +1066,8 @@ class FullScreenInteractiveApp:
         handlers = {
             "/help": self._slash_help,
             "/guide": self._slash_guide,
+            "/lab": self._slash_lab,
+            "/level": self._slash_level,
             "/operations": self._slash_operations,
             "/history": self._slash_history,
             "/variables": lambda args: self.set_view("variables"),
@@ -1105,6 +1113,47 @@ class FullScreenInteractiveApp:
         if slash_command:
             return f"Use {slash_command} in interactive mode."
         return None
+
+    @property
+    def _study_level(self) -> str:
+        return self.config.get("study_level", "student")
+
+    @guarded_action
+    def _slash_level(self, args: List[str]) -> None:
+        from cli.study import LEVELS, level_key
+
+        if not args:
+            self._show_calculator()
+            for key, (title, detail) in LEVELS.items():
+                marker = "●" if key == self._study_level else " "
+                self._append_output(f"  {marker} /level {key:<8} {title} · {detail}")
+            return
+        level = level_key(" ".join(args))
+        if not self._save_preference("study_level", level):
+            return
+        if level == "whiz":
+            self.input_help_visible = False
+        if self._showing_intro:
+            self._append_intro()
+        else:
+            self.output_lines = [line for line in self.output_lines if not line.startswith("  · ")]
+            self._render_transcript()
+        self.status = " · ".join(LEVELS[level])
+
+    @guarded_action
+    def _slash_lab(self, args: List[str]) -> None:
+        from cli.study import overview
+
+        self._show_calculator()
+        query = " ".join(args).lower()
+        if query in self.operations_metadata:
+            example = example_for(query, self.operations_metadata[query])
+            if example:
+                self._set_input(example)
+                self.status = "Example ready to edit"
+                return
+        for line in overview(query, interactive=True):
+            self._append_output("  " + line)
 
     @guarded_action
     def _slash_guide(self, args: List[str]) -> None:
@@ -1431,7 +1480,7 @@ class FullScreenInteractiveApp:
         if self.config.get("show_footer"):
             if rows >= 15:
                 children.append(self._build_favorites_bar())
-            if self.config.get("show_shortcut_hints") and rows >= 9:
+            if self._study_level != "whiz" and self.config.get("show_shortcut_hints") and rows >= 9:
                 children.append(
                     self.Label(
                         self._shortcut_fragments, style="class:footer.hint", dont_extend_height=True
@@ -1467,7 +1516,7 @@ class FullScreenInteractiveApp:
         rows = self._terminal_rows()
         height = 1 + int(rows >= 15)
         if self.config.get("show_footer"):
-            height += int(rows >= 15) + int(self.config.get("show_shortcut_hints") and rows >= 9)
+            height += int(rows >= 15) + int(self._study_level != "whiz" and self.config.get("show_shortcut_hints") and rows >= 9)
             if rows >= 20:
                 height = max(height, min(int(self.config.get("footer_height")), rows // 4))
         if self._show_slash_completion_panel():
@@ -2464,7 +2513,7 @@ class FullScreenInteractiveApp:
         current_category = None
         fragments: List[Any] = []
         width = self._side_row_width()
-        key = (self._operation_list_key, selected, width)
+        key = (self._operation_list_key, selected, width, self._study_level)
         if key == self._operation_display_key:
             return self._operation_display
         for name in names:
@@ -2525,16 +2574,18 @@ class FullScreenInteractiveApp:
             for line in wrap(signature, max(8, width - 4), break_long_words=False):
                 fragments.append(("class:tape.command", f"    {line}\n"))
         help_text = self.operations_metadata[name].get("help", "")
-        if help_text:
+        if help_text and self._study_level in {"student", "grad"}:
             for line in wrap(help_text, max(8, width - 4), max_lines=3, placeholder="…"):
                 fragments.append(("class:side", f"    {line}\n"))
         example = example_for(name, self.operations_metadata[name])
-        if example and example != name:
+        if example and example != name and self._study_level == "student":
             for line in wrap(example, max(8, width - 4), break_long_words=False):
                 fragments.append(("class:tape.example", f"    {line}\n"))
         return fragments
 
     def _show_slash_completion_panel(self) -> bool:
+        if self._study_level == "whiz":
+            return False
         text = self.input.document.text_before_cursor.strip().lower()
         return bool(
             text.startswith("/")
@@ -2577,6 +2628,8 @@ class FullScreenInteractiveApp:
         return fragments
 
     def _show_completion_panel(self) -> bool:
+        if self._study_level == "whiz":
+            return False
         text = self.input.document.text_before_cursor
         if not text.strip() or text.lstrip().startswith("/") or text.endswith(" "):
             return False
@@ -2881,6 +2934,8 @@ class FullScreenInteractiveApp:
             "  ─ Find and reuse",
             "  Esc G       Field Guide for this command",
             "  /guide      All illustrated guides",
+            "  /lab        Advanced tools and editable examples",
+            "  /level      Student, Grad Student, PhD or Math Whiz",
             "  Ctrl+F      Search operations",
             "  Ctrl+R      Search calculations",
             "  Ctrl+G      Return to your draft",
@@ -3403,6 +3458,10 @@ class FullScreenInteractiveApp:
         self._render_transcript()
 
     def _intro_lines(self) -> List[str]:
+        if self._study_level == "whiz":
+            return []
+        if self._study_level in {"grad", "phd"}:
+            return ["  ─ Math Zen", "", "  /lab  ·  /guide  ·  /level"] if self._study_level == "grad" else ["  ─ Math Zen"]
         columns = self._terminal_columns()
         if columns < 36 or self._terminal_rows() < 15:
             return ["  7 + 5 * 2", "  ans / 2", "  /help"]
@@ -3419,7 +3478,7 @@ class FullScreenInteractiveApp:
             "  r = 12          Save a value",
             "  pi * r ^ 2      Use it",
             "",
-            "  /guide  ·  /help  ·  /history",
+            "  /guide · /lab · /help · /history",
         ]
         if self._terminal_rows() < 22:
             return [*lines[1:6], "", lines[-1]]

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-22
+
+### Added
+
+- Math Lab brings 45 new commands to the scientific installation. Solve real and complex equations, compare intervals, reduce systems, work with vectors, fit curves, evaluate calculus, explore sequences and plot implicit curves, surfaces, regions and direction fields.
+- Open `math lab` in a shell or `/lab` on the tape. Choose a persistent guidance level with `/level`. Command output, notebook values and local MCP results remain independent of coaching.
+
+### Changed
+
+- Plain comparisons now recognize worksheet notation. A single name followed by an equals sign still assigns a value.
+- Two-sided finite limits check both directions. Use `directional_limit` for one side.
+
 ## [0.6.0] - 2026-12-21
 
 ### Added

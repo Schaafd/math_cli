@@ -52,7 +52,8 @@ def search_operations(operations: dict, query: str) -> list[str]:
                 continue
             rank = 3
         matches.append((rank, name))
-    return [name for _, name in sorted(matches)]
+    # Keep short function completions together (sin, sinh, singular_values).
+    return [name for _, name in sorted(matches, key=lambda m: (m[0], bool(query) and m[0] == 1 and "_" in m[1], m[1]))]
 
 
 def _argument_specs(op_info: Dict[str, Any]) -> List[Dict[str, Any]]:

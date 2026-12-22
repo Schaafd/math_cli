@@ -1,6 +1,6 @@
 # Command reference
 
-The full installation includes 307 operations. Use `math --list-plugins` to see what
+The full installation includes 352 operations. Use `math --list-plugins` to see what
 is available locally, or `math inverse --help` for one operation. In the workspace,
 press `Ctrl+F` to find a command and `Tab` to put its example in the editor.
 
@@ -59,20 +59,40 @@ to the paths shown. Review paths before pressing Enter.
 
 | Usage | Try it | Install |
 | --- | --- | --- |
+| `arc_length <expression> <from> <to>` | `arc_length 'x^2' 0 1` | Scientific |
 | `derivative <expression> <variable>`<br>`derivative <coefficient> <exponent> <x>` | `derivative 'x^3 + 2*x' x` | Scientific |
 | `derivative2 <expression> <variable>`<br>`derivative2 <coefficient> <exponent> <x>` | `derivative2 'x^3' x` | Scientific |
+| `directional_limit <expression> <variable> <point> <side>` | `directional_limit 'abs(x)/x' x 0 left` | Scientific |
 | `divergence <x_values> <y_values>` | `divergence [0,1,4] [0,2,4]` | Base |
 | `expand <expression>` | `expand '(x+2)^3'` | Scientific |
+| `extrema <expression> <from> <to>` | `extrema 'x^3-3*x' -1.5 1.5` | Scientific |
 | `factor <expression>` | `factor 'x^2-9'` | Scientific |
+| `function_table <expression> <from> <to> <steps>` | `function_table 'x^2-1' -2 2 4` | Scientific |
 | `gradient <expression> <variables> ...` | `gradient 'x*y' x y` | Scientific |
+| `hessian <expression> <x> <y> [<z>]` | `hessian 'x^2+3*x*y+y^2' x y` | Scientific |
+| `implicit <expression> <from> <to>` | `implicit 'x^2+y^2=9' -4 4` | Scientific |
+| `inequality <comparison> [<variable>]` | `inequality '(x-2)/(x+1) ≤ 0'` | Scientific |
 | `integrate <function> <lower> <upper>`<br>`integrate <coefficient> <exponent> <a> <b>` | `integrate 'x^2' 0 3` | Scientific |
 | `integrate_symbolic <expression> <variable>`<br>`integrate_symbolic <coefficient> <exponent>` | `integrate_symbolic '2*x' x` | Scientific |
 | `laplacian <expression> <variables> ...` | `laplacian 'x^2+y^2' x y` | Scientific |
 | `limit <expression> <variable> <point>`<br>`limit <coefficient> <exponent> <point>` | `limit 'sin(x)/x' x 0` | Scientific |
+| `nth_derivative <expression> <variable> <order>` | `nth_derivative 'x^5' x 3` | Scientific |
 | `partial <expression> <variable> [<other_vars> ...]`<br>`partial <coefficient> <exponent> <x>` | `partial 'x^2*y' x` | Scientific |
+| `product_over <expression> <variable> <start> <end>` | `product_over 'k' k 1 6` | Scientific |
+| `recurrence <expression> <initial> <steps>` | `recurrence '3.2*y*(1-y)' 0.2 8` | Scientific |
+| `region <expression> <from> <to>` | `region 'x^2+y^2<=9; y>x' -4 4` | Scientific |
+| `rk4 <expression> <x0> <y0> <end> <steps>` | `rk4 'x+y' 0 1 1 8` | Scientific |
+| `roots_in <equation> <from> <to>` | `roots_in 'cos(x)=x' 0 1` | Scientific |
 | `series <start> <end> <step>` | `series 0 10 2` | Base |
 | `simplify <expression>` | `simplify '(x^2-1)/(x-1)'` | Scientific |
+| `slope_at <expression> <x>` | `slope_at 'x^3-2*x' 2` | Scientific |
+| `slope_field <expression> <from> <to>` | `slope_field 'x-y' -3 3` | Scientific |
+| `solve <equation> [<variable>]` | `solve 'x^3-1=0'` | Scientific |
 | `solve_ode <slope> <y0> <x0> <x_end> <steps>` | `solve_ode 2 1 0 4 4` | Base |
+| `summation <expression> <variable> <start> <end>` | `summation 'k^2' k 1 10` | Scientific |
+| `surface <expression> <from> <to>` | `surface 'sin(x)*cos(y)' -4 4` | Scientific |
+| `system <equations>` | `system '2x+y=5; x-y=1'` | Scientific |
+| `tangent <expression> <x>` | `tangent 'x^2' 2` | Scientific |
 | `taylor <expression> <variable> <point> <order>`<br>`taylor <function> <point> <terms>` | `taylor 'sin(x)' x 0 5` | Scientific |
 
 ## Charts
@@ -138,6 +158,7 @@ to the paths shown. Review paths before pressing Enter.
 | `from_polar <magnitude> <phase>` | `from_polar 2 1.5707963` | Base |
 | `imag_part <real> <imaginary>` | `imag_part 3 4` | Base |
 | `magnitude <real> <imaginary>` | `magnitude 3 4` | Base |
+| `nth_roots <real> <imaginary> <degree>` | `nth_roots -1 0 4` | Scientific |
 | `phase <real> <imaginary>` | `phase 3 4` | Base |
 | `polar <real> <imaginary>` | `polar 3 4` | Base |
 | `polar_to_rect <magnitude> <phase>` | `polar_to_rect 2 1.5707963` | Base |
@@ -240,20 +261,35 @@ to the paths shown. Review paths before pressing Enter.
 
 | Usage | Try it | Install |
 | --- | --- | --- |
+| `cross <u> <v>` | `cross [1,0,0] [0,1,0]` | Scientific |
 | `det <matrix> ...` | `det 2 2 1 1 2` | Scientific or Data |
 | `diagonal <values> ...` | `diagonal 2 4 6` | Scientific or Data |
+| `dot <u> <v>` | `dot [1,2,3] [4,5,6]` | Scientific |
 | `eigenvalues <matrix> ...` | `eigenvalues 2 2 1 1 2` | Scientific or Data |
 | `eigenvectors <matrix> ...` | `eigenvectors 2 2 1 1 2` | Scientific or Data |
 | `identity <n>` | `identity 3` | Scientific or Data |
 | `inverse <matrix> ...` | `inverse 2 2 1 1 2` | Scientific or Data |
+| `least_squares <augmented>` | `least_squares [[1,0,1],[1,1,2],[1,2,2]]` | Scientific |
+| `linsolve <augmented>` | `linsolve [[2,1,5],[1,-1,1]]` | Scientific |
 | `madd <matrices> ...` | `madd 2 2 1 2 3 4 5 6 7 8` | Scientific or Data |
 | `matrix <rows> <cols> <values> ...` | `matrix 2 2 1 2 3 4` | Scientific or Data |
 | `matrix_multiply <matrices> ...` | `matrix_multiply 2 2 1 2 3 4 2 1 5 6` | Scientific or Data |
+| `matrix_power <matrix> <power>` | `matrix_power [[1,1],[1,0]] 6` | Scientific |
 | `mmul <matrices> ...` | `mmul 2 2 1 2 3 4 2 1 5 6` | Scientific or Data |
+| `norm <vector>` | `norm [3,4]` | Scientific |
+| `null_space <matrix>` | `null_space [[1,2,3],[4,5,6]]` | Scientific |
 | `ones <rows> <cols>` | `ones 2 3` | Scientific or Data |
+| `polyroots <coefficients>` | `polyroots [1,0,0,-1]` | Scientific |
+| `project <u> <v>` | `project [3,4] [1,1]` | Scientific |
+| `pseudoinverse <matrix>` | `pseudoinverse [[1,2],[2,4]]` | Scientific |
 | `rank <matrix> ...` | `rank 2 2 1 2 2 4` | Scientific or Data |
+| `rref <matrix>` | `rref [[1,2,3],[4,5,6]]` | Scientific |
+| `singular_values <matrix>` | `singular_values [[3,0],[0,2],[0,0]]` | Scientific |
+| `spectrum <matrix>` | `spectrum [[0,-1],[1,0]]` | Scientific |
 | `trace <matrix> ...` | `trace 2 2 1 1 2` | Scientific or Data |
 | `transpose <matrix> ...` | `transpose 2 3 1 2 3 4 5 6` | Scientific or Data |
+| `unit_vector <vector>` | `unit_vector [3,4]` | Scientific |
+| `vector_angle <u> <v>` | `vector_angle [1,0] [0,1]` | Scientific |
 | `zeros <rows> <cols>` | `zeros 2 3` | Scientific or Data |
 
 ## Number theory
@@ -294,22 +330,31 @@ to the paths shown. Review paths before pressing Enter.
 
 | Usage | Try it | Install |
 | --- | --- | --- |
+| `binomial_cdf <k> <trials> <probability>` | `binomial_cdf 3 10 0.25` | Scientific |
+| `binomial_pmf <k> <trials> <probability>` | `binomial_pmf 3 10 0.25` | Scientific |
 | `correlation <n> <values> ...` | `correlation 3 1 2 3 2 4 6` | Scientific |
 | `count <numbers> ...` | `count 2 4 4 6 9` | Base |
 | `covariance <n> <values> ...` | `covariance 3 1 2 3 2 4 6` | Scientific |
+| `future_value <principal> <monthly_deposit> <annual_percent> <months>` | `future_value 5000 100 5 60` | Scientific |
 | `geometric_mean <numbers> ...` | `geometric_mean 2 4 4 6 9` | Base |
 | `harmonic_mean <numbers> ...` | `harmonic_mean 2 4 4 6 9` | Base |
+| `inv_normal <probability> [<mean>] [<std>]` | `inv_normal 0.975` | Scientific |
 | `iqr <values> ...` | `iqr 2 4 4 6 9` | Scientific |
 | `kurtosis <values> ...` | `kurtosis 2 4 4 6 9` | Scientific |
 | `linear_regression <n> <values> ...` | `linear_regression 3 1 2 3 2 4 6` | Scientific |
+| `loan_payment <principal> <annual_percent> <months>` | `loan_payment 10000 4 48` | Scientific |
 | `max <numbers> ...` | `max 2 4 4 6 9` | Base |
 | `mean <values> ...` | `mean 2 4 4 6 9` | Base |
 | `median <values> ...` | `median 2 4 4 6 9` | Base |
 | `min <numbers> ...` | `min 2 4 4 6 9` | Base |
 | `mode <values> ...` | `mode 2 4 4 6 9` | Base |
 | `normal_cdf <x> <mean> <std>` | `normal_cdf 1.96 0 1` | Scientific |
+| `normal_interval <from> <to> [<mean>] [<std>]` | `normal_interval -1 1` | Scientific |
 | `normal_pdf <x> <mean> <std>` | `normal_pdf 0 0 1` | Scientific |
 | `percentile <percentile> <values> ...` | `percentile 90 2 4 7 9 12` | Scientific |
+| `poisson_cdf <k> <rate>` | `poisson_cdf 2 3` | Scientific |
+| `poisson_pmf <k> <rate>` | `poisson_pmf 2 3` | Scientific |
+| `polyfit <x> <y> <degree>` | `polyfit [0,1,2,3] [1,2,5,10] 2` | Scientific |
 | `pop_std_dev <numbers> ...` | `pop_std_dev 2 4 4 6 9` | Base |
 | `pop_variance <numbers> ...` | `pop_variance 2 4 4 6 9` | Base |
 | `product <numbers> ...` | `product 2 4 4 6 9` | Base |

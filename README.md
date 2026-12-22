@@ -39,12 +39,29 @@ python -m pip install -e '.[all]'
 | Install target | Includes |
 | --- | --- |
 | `.` | 224 operations including arithmetic, statistics, unit conversions, complex numbers, scripts and basic charts |
-| `.[scientific]` | 280 operations including matrices, symbolic calculus, advanced statistics and number theory |
+| `.[scientific]` | 325 operations including Math Lab, matrices, symbolic calculus, advanced statistics and number theory |
 | `.[data]` | 266 operations including matrices, table operations, additional charts and list-based data tools |
 | `.[mcp]` | The base operations plus the local MCP server |
-| `.[all]` | All 307 operations and the local MCP server |
+| `.[all]` | All 352 operations and the local MCP server |
 
 The `plot` extra is still available for existing installations. Use `math --list-plugins` for the exact set available on your machine.
+
+## Explore Math Lab
+
+Install the scientific or all extras. Use `math lab` to find a topic, or `math lab matrices` for examples. Inside `math -i`, `/lab system` loads an editable problem. Press Return to run it. Select the amount of coaching with `/level student`, `/level grad`, `/level phd` or `/level whiz`. The choice stays local to the tape. All four levels have the same math.
+
+```sh
+math 'x^2 - 5x + 6 = 0'
+math inequality '(x-2)/(x+1) ≤ 0'
+math system '2x+y=5; x-y=1'
+math derivative 'sin(x^2)' x
+math roots_in 'cos(x)=x' 0 1
+math region 'x^2+y^2<=9; y>x' -4 4
+math surface 'sin(x)*cos(y)' -4 4
+math rk4 'x+y' 0 1 1 8
+```
+
+Quote comparisons in the shell. A single `x = 3` assigns a value. Use `solve 'x=3'` or `x==3` to ask for a solution. Use `solve` for polynomial and rational equations through degree 12 and `roots_in` for a numerical search on a finite interval. Clustered roots, discontinuities and rapid oscillations need a closer look. Angles are in radians. Read the [Math Lab guide](https://schaafd.github.io/math_cli_iOS/lab.html) for conventions and limits.
 
 ## Continue on iPhone
 

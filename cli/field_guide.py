@@ -11,6 +11,7 @@ from functools import lru_cache
 ROOT = "https://schaafd.github.io/math_cli_iOS/"
 CHAPTERS = {
     "start": "Your first calculation",
+    "lab": "Math Lab and study levels",
     "science": "Scientific keys",
     "graphs": "Graphing and tracing",
     "notebooks": "Notebooks and history",
@@ -22,7 +23,7 @@ CHAPTERS = {
     "widgets": "Home Screen widgets",
     "terminal": "Terminal calculator",
     "automation": "Pipes, scripts and MCP",
-    "commands": "All 307 commands",
+    "commands": "All 352 commands",
     "pro": "Free, trial and Pro",
     "help": "Troubleshooting",
 }
@@ -30,6 +31,9 @@ TOPICS = {
     "keypad": "start#controls",
     "keyboard": "terminal#keys",
     "scientific": "science#layers",
+    "math lab": "lab",
+    "calculus": "lab",
+    "levels": "lab",
     "graph": "graphs",
     "duo": "graphs#duo",
     "trace graph": "graphs#trace",

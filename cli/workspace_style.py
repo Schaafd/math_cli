@@ -121,6 +121,10 @@ class TapeLexer(MathLexer):
                     for i, part in enumerate(_BRAILLE.split(text))
                     if part
                 ]
+            if text.startswith("  · "):
+                return [("class:tape.hint", text)]
+            if text.startswith("│") or text.startswith("  = │"):
+                return [("class:tape.curve", text)]
             if text.startswith("  = "):
                 return [("class:tape.answer", text)]
             if text.startswith("  ! "):

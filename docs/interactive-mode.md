@@ -4,6 +4,12 @@ Start `math -i`. The session name and number of calculations appear at the top. 
 
 ![Tide with a plotted signal and a preview in the editor](images/workspace.png)
 
+## Math Lab
+
+Enter `/lab` to see topics or `/lab calculus` to list examples. Enter `/lab derivative` to place an editable calculation on the tape. It only runs after Return. For a sign chart, enter `-1 < x^2 ≤ 9`. For a system, enter `2x+y=5; x-y=1`. Use explicit `solve 'x=3'` for a one-variable assignment-shaped equation.
+
+Enter `/level` to list the four modes. Student includes methods and worked row operations. Grad Student shortens the explanation. PhD keeps numerical caveats. Math Whiz hides coaching, automatic suggestions and shortcut hints. `/help`, `/guide lab` and `/lab` remain available on demand. Settings are saved locally in the terminal preferences. Coaching stays out of synced history, plain output and MCP responses.
+
 ## Move around
 
 | Keys | Action |

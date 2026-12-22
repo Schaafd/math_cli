@@ -39,7 +39,7 @@ def format_quick_start(prog: str) -> str:
     lines.extend(["", "Explore"])
     option("-i, --interactive", "Open the calculator (--tui, --full-screen-tui)")
     option("--classic-interactive", "Start a line-by-line session")
-    option("guide [topic]", "Open the Field Guide or use guide --list")
+    option("lab  guide [topic]", "Math Lab examples and the Field Guide (guide --list)")
     option("--list-plugins [query]", "Find operations by name or topic")
     option("<operation> --help", f"See arguments, e.g. {prog} log --help")
     option("--notebook NAME", "Save a calculation and continue from ans")

@@ -117,6 +117,16 @@ def _run(argv: list[str], errors: Terminal) -> int:
     if options.list_plugins:
         output.help(format_plugin_list(metadata, " ".join(args)))
         return 0
+    if not interactive and args[:1] == ["lab"] and "lab" not in metadata:
+        from cli.examples import example_for
+        from cli.study import overview
+
+        topic = " ".join(args[1:]).lower()
+        if topic in metadata:
+            print(example_for(topic, metadata[topic]) or format_operation_help(prog, topic, metadata[topic]))
+        else:
+            print("\n".join(overview(topic)))
+        return 0
     if help_requested:
         if args[0] not in metadata:
             missing = manager.unavailable_operation(args[0])

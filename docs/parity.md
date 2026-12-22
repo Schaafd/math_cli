@@ -1,14 +1,18 @@
 # Terminal and iPhone compatibility
 
-The goal is to take a calculation from one interface to the other and get the same answer. There are three separate checks. Only the first two exercise both codebases or their published command names.
+The native development build regenerates its 352-command catalog from a pinned terminal revision. Its [exchange suite](https://github.com/Schaafd/math_cli_iOS/blob/agent/ios-calculator-workspace/Tools/check_exchange.py) runs the same calculations through Python and Swift. Math Lab checks cover 45 new operations, rejected inputs, numerical tolerances and portable text plots. Both clients can sync opt-in notebooks through a shared iCloud Drive folder.
+
+## Historical baseline
+
+These three earlier checks compare an older iOS checkout. Counts and differences in the tables below refer only to that snapshot.
 
 | Check | What was checked | Result |
 | --- | --- | --- |
-| Command names | The [iPhone guide](https://github.com/Schaafd/math_cli_iOS/blob/f44acc453bc0e5de3a8670f99d0afe18ac8b8b47/Docs/IOS_APP_GUIDE.md) against a full terminal installation | All 232 documented names are present among the CLI's 307 operations. Argument forms can differ. |
+| Command names | The [iPhone guide](https://github.com/Schaafd/math_cli_iOS/blob/f44acc453bc0e5de3a8670f99d0afe18ac8b8b47/Docs/IOS_APP_GUIDE.md) against a full terminal installation | All 232 documented names are present among the CLI's original 307 operations. Argument forms can differ. |
 | Direct operation results | One sample each from 199 compiled [Swift operations](https://github.com/Schaafd/math_cli_iOS/tree/f44acc453bc0e5de3a8670f99d0afe18ac8b8b47/MathCLI/Core/Operations) compared with the terminal engine | 190 agree. Nine differences are recorded below. |
-| Workflows | [23 portable cases](../tests/fixtures/portable_calculations.json) with 88 steps, including errors, formulas and previous results | Run by the terminal suite. The iPhone runner is a follow-up. |
+| Workflows | [23 portable cases](../tests/fixtures/portable_calculations.json) with 88 steps, including errors, formulas and previous results | Run by the terminal suite. This early check used the terminal runner. |
 
-The Swift check compiles the operation definitions on macOS with Foundation and Accelerate. It calls the operations directly with argument tokens. The Swift parser, app navigation, on-device rendering, storage and sharing still need an iPhone pass. The CLI does not sync or import the iPhone app's private storage.
+That Swift check compiles the operation definitions on macOS with Foundation and Accelerate. It calls the operations directly with argument tokens. The original checks did not exercise the Swift parser, rendering or storage.
 
 ## Nine differences in the samples
 

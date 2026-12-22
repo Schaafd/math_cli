@@ -7,6 +7,7 @@ from numbers import Real
 
 from cli.expression import Expression
 from core.base_operations import MathOperation
+from core.lab_formula import normalize, point as bound
 from core.numbers import power, require_integer, require_number
 from plugins.sequences import gradient
 from utils.lazy_import import LazyModule
@@ -58,7 +59,7 @@ class _SymbolicExpression(Expression):
 
 
 def _parse_expression(expression, allowed_symbols=()):
-    text = str(expression).strip()
+    text = normalize(expression) if isinstance(expression, str) else str(expression).strip()
     if len(text) > 1024:
         raise ValueError("Formula is too long")
     symbols = {name: _symbol(name) for name in allowed_symbols}
@@ -247,7 +248,7 @@ class IntegrateDefiniteOperation(MathOperation):
             if expr.free_symbols - {x}:
                 raise ValueError("Use only x in the formula")
             f = sp.lambdify(x, expr, "math")
-            result = integrate.quad(f, require_number(lower), require_number(upper), full_output=1)
+            result = integrate.quad(f, bound(lower), bound(upper), full_output=1)
             if len(result) > 3:
                 raise ValueError("Numerical integration did not converge")
             return require_number(float(result[0]))
@@ -270,7 +271,12 @@ class LimitOperation(MathOperation):
         if isinstance(point, str) and point in ("oo", "-oo", "inf", "-inf"):
             point = -sp.oo if point.startswith("-") else sp.oo
         else:
-            require_number(point)
+            point = sp.Rational(str(bound(point)))
+            left = sp.limit(expr, _symbol(variable), point, dir="-")
+            right = sp.limit(expr, _symbol(variable), point, dir="+")
+            if left != right or left.is_finite is False:
+                raise ValueError("No common finite limit. Try directional_limit.")
+            return str(left)
         return str(sp.limit(expr, _symbol(variable), point))
 
 
@@ -298,7 +304,7 @@ class TaylorSeriesOperation(MathOperation):
         if not 1 <= order <= 170:
             raise ValueError("Choose an order from 1 to 170")
         expr = _parse_expression(expression, [variable])
-        return str(sp.series(expr, _symbol(variable), require_number(point), order).removeO())
+        return str(sp.series(expr, _symbol(variable), sp.Rational(str(bound(point))), order).removeO())
 
 
 class SimplifyOperation(MathOperation):

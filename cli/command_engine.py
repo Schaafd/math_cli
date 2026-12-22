@@ -224,6 +224,14 @@ class MathCommandEngine:
         )
 
     def _step(self, text: str, previous: Any, *, piped: bool) -> tuple[Any, str]:
+        if not piped and any(c in text for c in "<>=≤≥≠"):
+            first = text.split(maxsplit=1)[0]
+            if first not in self.operations_metadata and not get_function_registry().exists(first):
+                from core.lab_formula import direct
+
+                relation = direct(text)
+                if relation is not None:
+                    return self._invoke(*relation), "command"
         assignment = _ASSIGNMENT.match(text)
         if assignment:
             name, expression = assignment.groups()

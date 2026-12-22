@@ -77,7 +77,7 @@ def test_full_stdio_runs_the_catalog_batches_notebooks_and_paper(operations):
                 if len(found) >= page["total"]:
                     break
                 assert page["operations"]
-            assert set(found) == names and len(names) >= 307
+            assert set(found) == names and len(names) >= 352
             help_item = await call(connection, "describe_operation", operation="mean")
             assert help_item["example"].startswith("mean ")
             out = await call(connection, "run_operation", operation="mean", arguments=[2, 6, 7])
