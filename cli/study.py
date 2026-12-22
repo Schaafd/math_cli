@@ -13,21 +13,90 @@ LEVELS = {
     "whiz": ("Math Whiz", "Answers without coaching"),
 }
 TOPICS = {
-    "equations": ("solve", "system", "polyroots", "nth_roots", "roots_in"),
-    "inequalities": ("inequality", "region", "implicit"),
+    "equations": (
+        "solve",
+        "inequality",
+        "system",
+        "roots_in",
+        "polyroots",
+        "factor",
+        "expand",
+        "simplify",
+    ),
     "calculus": (
         "derivative",
-        "nth_derivative",
         "integrate",
         "integrate_symbolic",
         "limit",
         "directional_limit",
+        "derivative2",
+        "nth_derivative",
         "slope_at",
         "tangent",
-        "arc_length",
         "extrema",
+        "arc_length",
         "taylor",
+        "partial",
+        "gradient",
+        "hessian",
+        "laplacian",
+        "rk4",
     ),
+    "matrices": (
+        "linsolve",
+        "rref",
+        "least_squares",
+        "null_space",
+        "spectrum",
+        "singular_values",
+        "pseudoinverse",
+        "matrix_power",
+        "inverse",
+        "det",
+        "transpose",
+        "rank",
+        "trace",
+        "matrix_multiply",
+    ),
+    "graphs": (
+        "surface",
+        "implicit",
+        "region",
+        "slope_field",
+        "function_table",
+        "roots_in",
+        "extrema",
+        "rk4",
+    ),
+    "vectors": ("dot", "cross", "norm", "unit_vector", "project", "vector_angle"),
+    "complex": (
+        "nth_roots",
+        "solve",
+        "polyroots",
+        "spectrum",
+        "complex_power",
+        "complex_conjugate",
+        "complex_magnitude",
+        "complex_phase",
+        "polar_to_rect",
+    ),
+    "sequences": ("summation", "product_over", "recurrence", "function_table", "taylor"),
+    "probability": (
+        "binomial_pmf",
+        "binomial_cdf",
+        "poisson_pmf",
+        "poisson_cdf",
+        "inv_normal",
+        "normal_interval",
+        "normal_pdf",
+        "normal_cdf",
+        "polyfit",
+    ),
+    "finance": ("loan_payment", "future_value"),
+}
+# Keep the original subject searches working without showing extra categories.
+_RELATED = {
+    "inequalities": ("inequality", "region", "implicit"),
     "multivariable": (
         "gradient",
         "partial",
@@ -37,30 +106,41 @@ TOPICS = {
         "slope_field",
         "rk4",
     ),
-    "matrices": (
-        "rref",
-        "linsolve",
-        "least_squares",
-        "null_space",
-        "spectrum",
-        "singular_values",
-        "pseudoinverse",
-        "matrix_power",
-    ),
-    "vectors": ("dot", "cross", "norm", "unit_vector", "project", "vector_angle"),
-    "sequences": ("summation", "product_over", "function_table", "recurrence"),
-    "probability": (
-        "binomial_pmf",
-        "binomial_cdf",
-        "poisson_pmf",
-        "poisson_cdf",
-        "inv_normal",
-        "normal_interval",
-        "polyfit",
-    ),
-    "finance": ("loan_payment", "future_value"),
+}
+_LAB_NAMES = frozenset(name for names in TOPICS.values() for name in names)
+# The general command reference illustrates alternate calling conventions,
+# including flat matrix dimensions. Lab uses the native, editable form.
+_FORM_INPUT = {
+    "solve": "'x^3-1=0' x",
+    "inequality": "'(x-2)/(x+1) ≤ 0' x",
+    "derivative": "'sin(x^2)' x",
+    "integrate": "'sin(x)' 0 pi",
+    "integrate_symbolic": "'x*exp(x^2)' x",
+    "derivative2": "'exp(3*x)' x",
+    "taylor": "'log(1+x)' x 0 6",
+    "partial": "'sin(x*y)' x",
+    "gradient": "'x^2*y+sin(y)' x y",
+    "inverse": "[[3,1],[2,4]]",
+    "det": "[[3,1],[2,4]]",
+    "transpose": "[[1,2,3],[4,5,6]]",
+    "rank": "[[1,2],[2,4]]",
+    "trace": "[[3,1],[2,4]]",
+    "matrix_multiply": "[[1,2],[3,4]] [[2,0],[0,3]]",
+    "complex_conjugate": "3 4",
+    "complex_magnitude": "3 4",
+    "complex_phase": "3 4",
+    "inv_normal": "0.975 0 1",
+    "normal_interval": "-1 1 0 1",
 }
 _METHOD = {
+    "complex_power": "Raise the magnitude to the power and multiply the angle by that power.",
+    "complex_phase": "Measure the angle from the positive real axis in radians.",
+    "complex_magnitude": "The magnitude is the distance from the origin on the complex plane.",
+    "complex_conjugate": "Reflect across the real axis by changing the sign of the imaginary part.",
+    "matrix_multiply": "Each entry is a dot product of a row of the first matrix and a column of the second.",
+    "inverse": "Multiply by the original matrix to check that the product is the identity.",
+    "factor": "Multiply the factors back together to recover the original expression.",
+    "simplify": "Keep the original domain even if a factor cancels.",
     "solve": "Move everything to one side. Keep denominator zeros out of the solution set.",
     "inequality": "Test each interval between zeros and poles. Brackets include endpoints. Parentheses exclude them.",
     "polyroots": "Each row is [real, imaginary]. Repeated roots occupy more than one row.",
@@ -80,6 +160,10 @@ _METHOD = {
     "null_space": "Each row is a basis vector. Multiplying A by any such column gives zero.",
 }
 _CAUTION = {
+    "linsolve": "Nearly dependent rows or very different scales can affect numerical rank and precision.",
+    "system": "Nearly dependent equations can make the solution sensitive to rounding.",
+    "inverse": "Nearly dependent rows can amplify rounding errors.",
+    "limit": "Numerical samples alone cannot establish a limit.",
     "roots_in": "Finite search. Check a narrower interval for clustered roots.",
     "extrema": "Numerical estimates assume a continuous function on the window.",
     "rk4": "Fixed step RK4. Double the steps and compare the endpoints.",
@@ -98,19 +182,32 @@ def level_key(text):
     return key
 
 
-def overview(topic="", *, interactive=False):
+def lab_example(name: str, info: dict | None = None) -> str | None:
+    """Give the editable Lab form priority over alternate command syntax."""
+    if name in _FORM_INPUT:
+        return f"{name} {_FORM_INPUT[name]}"
+    return example_for(name, info if info is not None else {"args": ["input"]})
+
+
+def overview(topic: str = "", *, interactive: bool = False) -> list[str]:
     prefix = "/lab" if interactive else "math lab"
     if not topic:
-        body = ["Math Lab", f"Use {prefix} followed by a topic or a command."]
+        body = [
+            f"Math Lab · {len(_LAB_NAMES)} tools",
+            f"Use {prefix} followed by a topic or a command.",
+        ]
         body.extend(f"{name:16}  {' · '.join(names[:3])}" for name, names in TOPICS.items())
         body.append("In math -i use /level student, grad, phd or whiz.")
         return body
-    if topic not in TOPICS:
+    names = TOPICS.get(topic) or _RELATED.get(topic)
+    if names is None:
         raise ValueError("Choose a Math Lab topic or command")
-    return [
-        name + "  " + example_for(name, {"args": ["input"]}).partition(" ")[2]
-        for name in TOPICS[topic]
-    ]
+    rows = []
+    for name in names:
+        example = lab_example(name)
+        if example:
+            rows.append(name + "  " + example.partition(" ")[2])
+    return rows
 
 
 def coaching(text, result, level, metadata):
@@ -143,7 +240,7 @@ def coaching(text, result, level, metadata):
             if len(reduced.steps) > 5:
                 steps.append(f"{len(reduced.steps) - 5} more row operations")
             return [*steps, summary]
-        if name not in {v for commands in TOPICS.values() for v in commands}:
+        if name not in _LAB_NAMES:
             return []
         help_text = _METHOD.get(name, metadata.get(name, {}).get("help"))
         checks = [_CAUTION[name]] if name in _CAUTION else []

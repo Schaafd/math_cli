@@ -1142,12 +1142,12 @@ class FullScreenInteractiveApp:
 
     @guarded_action
     def _slash_lab(self, args: List[str]) -> None:
-        from cli.study import overview
+        from cli.study import TOPICS, lab_example, overview
 
         self._show_calculator()
         query = " ".join(args).lower()
-        if query in self.operations_metadata:
-            example = example_for(query, self.operations_metadata[query])
+        if query in self.operations_metadata and query not in TOPICS:
+            example = lab_example(query, self.operations_metadata[query])
             if example:
                 self._set_input(example)
                 self.status = "Example ready to edit"

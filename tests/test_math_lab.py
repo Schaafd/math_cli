@@ -7,7 +7,7 @@ import pytest
 
 from cli.command_engine import MathCommandEngine
 from cli.interactive_app import FullScreenInteractiveApp
-from cli.study import LEVELS, TOPICS, coaching
+from cli.study import LEVELS, TOPICS, coaching, overview
 from cli.tui_config import TUIConfig
 from core.variables import get_variable_store
 
@@ -281,6 +281,47 @@ def test_equivalent_roots_in_worked_solutions(source, answer):
         assert answer in coaching(command, [], "student", {"solve": {}})
         assert answer in coaching(command, [], "grad", {"solve": {}})
         assert not coaching(command, [], "whiz", {"solve": {}})
+
+
+def test_browse_all_lab_examples(operations, run):
+    # Topic contents match the native forms. The same command can appear
+    # in two topics, e.g. finding zeros under both Equations and Graphs.
+    metadata = operations.get_operations_metadata()
+    commands = {name for group in TOPICS.values() for name in group}
+    assert len(commands) == 70
+    assert len(TOPICS) == 9
+    assert {"complex", "graphs", "equations", "matrices"} <= TOPICS.keys()
+    assert "inequality" in TOPICS["equations"]
+    assert "spectrum" in TOPICS["complex"]
+    assert "hessian" in TOPICS["calculus"]
+    for topic, names in TOPICS.items():
+        entries = overview(topic)
+        assert len(entries) == len(names)
+        for name, row in zip(names, entries, strict=True):
+            assert row.startswith(name + "  ")
+            example = row.replace("  ", " ", 1)
+            result = run(example)
+            assert result is not None, example
+            assert coaching(example, result, "student", metadata), name
+            assert not coaching(example, result, "whiz", metadata)
+    assert any(value.startswith("region ") for value in overview("inequalities"))
+    assert any(value.startswith("hessian ") for value in overview("multivariable"))
+
+
+def test_lab_topics_and_command_examples_are_distinct(operations):
+    app = FullScreenInteractiveApp(operations, operations.get_operations_metadata())
+    app.run_command("/lab complex")
+    assert "complex_power" in app.output.text
+    for name, args in [
+        ("complex_phase", "3 4"),
+        ("inverse", "[[3,1],[2,4]]"),
+        ("derivative", "'sin(x^2)' x"),
+        ("normal_interval", "-1 1 0 1"),
+    ]:
+        app._set_input("/lab " + name)
+        app.submit_input()
+        assert app.input.text == f"{name} {args}"
+    assert not app.session_manager.get_current_commands()
 
 
 def test_levels_change_coaching_only(operations):

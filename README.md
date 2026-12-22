@@ -48,7 +48,7 @@ The `plot` extra is still available for existing installations. Use `math --list
 
 ## Explore Math Lab
 
-Install the scientific or all extras. Use `math lab` to find a topic, or `math lab matrices` for examples. Inside `math -i`, `/lab system` loads an editable problem. Press Return to run it. Select the amount of coaching with `/level student`, `/level grad`, `/level phd` or `/level whiz`. The choice stays local to the tape. All four levels have the same math.
+Install the scientific or all extras. Use `math lab` to see the same nine topics and 70 tools as the app. Try `math lab matrices` or `math lab complex` for editable examples. Inside `math -i`, `/lab system` loads an editable problem. Press Return to run it. Select the amount of coaching with `/level student`, `/level grad`, `/level phd` or `/level whiz`. The choice stays local to the tape. All four levels have the same math.
 
 ```sh
 math 'x^2 - 5x + 6 = 0'
