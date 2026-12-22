@@ -71,7 +71,7 @@ When a symbolic step cancels a denominator, Math Zen keeps the original input fo
 
 On a Mac with Math Zen installed, `math speak` opens a local review panel. Press Start and allow microphone and speech recognition access. The panel uses on-device US English recognition. Confirm the formula to return it to the terminal. Press **Esc then V** on the tape to insert at the cursor. In either interactive mode, use `/speak` to prepare a draft. Nothing runs until you press Return.
 
-Try `math speak 'one third plus one sixth'` with a typed phrase on any platform. Use `math speak --insert 'x squared equals two'` to get the reviewed expression alone. If recognition is unavailable, type a phrase in the panel or enter your expression normally.
+Try `math speak 'one third plus one sixth'` with a typed phrase on any platform. The phrase `half plus a quarter` gives `3/4`. The identity `sine squared x plus cosine squared x` gives `1`. Use `math speak --insert 'x squared equals two'` to get the reviewed expression alone. If recognition is unavailable, type a phrase in the panel or enter your expression normally.
 
 ## Explore Math Lab
 

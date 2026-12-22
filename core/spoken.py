@@ -46,7 +46,13 @@ PREPARE = [
     (r"^solve\s+(?=.*(?:=|\bequals?\b|\bequal to\b))", ""),
     (r"[?.]$", ""),
     (r"\$(?=[0-9])", ""),
-    (r"^(?:a )?(half|quarter) of\b", "one $1 of"),
+    # Normalize the article before mixed-number handling, so "and a
+    # third" stays part of the quantity that precedes it.
+    (
+        r"\ba (half|quarter|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\b",
+        "one $1",
+    ),
+    (r"^(half|quarter) of\b", "one $1 of"),
     (
         r"\b(one|two|three|four|five|six|seven|eight|nine)[‐‑-](half|quarter|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)(s?)\b",
         "$1 $2$3",
@@ -120,6 +126,9 @@ PREPARE = [
 NUMBER = r"(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
 ATOM = rf"(?:{NUMBER}|pi|ans|theta|[a-z])"
 FUNCTION = r"(?:sin|cos|tan|asin|acos|atan|sqrt|cbrt|ln|log|exp|abs|factorial)"
+# Preserve the exponent on the function in sin² x. Match a simple argument
+# or an explicit group, without swallowing the next term of a sum.
+TRIG_POWER = r"\b(?:the )?(sin|cos|tan)\s*\^([23])(?![0-9])\s*(?:of\s+)?"
 TRANSFORM = [
     (r"\s+dollars?$", ""),
     (r"\b([0-9]+) point ([0-9]+)\b", "$1.$2"),
@@ -129,6 +138,7 @@ TRANSFORM = [
     (r"\b(?:sine)\b", "sin"),
     (r"\b(?:to the)\s+([0-9]+)(?:st|nd|rd|th)?(?: power)?\b", "^$1"),
     (r"(?<=[0-9])\s*x\s*(?=[0-9])", "*"),
+    (r"(^|[-+*/^=(,;<>])\s*(half|quarter)\b", "$1 1 $2"),
     (r"(?<![\w.])(" + NUMBER + r")\s+(?:half|halves)\b", "($1/2)"),
     (r"(?<![\w.])(" + NUMBER + r")\s+(?:quarter|fourth)s?\b", "($1/4)"),
     *[
@@ -149,6 +159,9 @@ TRANSFORM = [
     (rf"({NUMBER})\s*(?:percent|%) off\b", "(1-$1/100)*"),
     (rf"({NUMBER})\s*(?:percent|%) (?:of|tip on)\b", "($1/100)*"),
     (rf"({NUMBER})\s*(?:percent\b|%)", "($1/100)"),
+    (TRIG_POWER + rf"(-?\s*{NUMBER})\s*(?:degrees?\b|°)", "$1($3*pi/180)^$2"),
+    (TRIG_POWER + r"\(([^()]+)\)", "$1($3)^$2"),
+    (TRIG_POWER + rf"(-?\s*{ATOM}(?:\s*\^\s*-?\s*[0-9]+)?)\b(?: radians?)?", "$1($3)^$2"),
     (r"\b(?:the )?(" + FUNCTION + r")\s+(?:of\s+)?(?=\()", "$1"),
     (rf"\b(?:the )?(sin|cos|tan)\s+(?:of\s+)?(-?\s*{NUMBER})\s*(?:degrees?\b|°)", "$1($2*pi/180)"),
     (r"\b(?:the )?(" + FUNCTION + r")\s+(?:of\s+)?(-?\s*" + ATOM + r")\b(?: radians?)?", "$1($2)"),
@@ -169,6 +182,22 @@ EXAMPLES = [
     ("X² plus 2X minus 3 equals zero", "x^2+2*x-3=0"),
     ("open parenthesis x minus two close parenthesis cubed", "(x-2)^3"),
     ("one third plus two fifths", "(1/3)+(2/5)"),
+    ("half plus a quarter", "(1/2)+(1/4)"),
+    ("half of forty plus a quarter of twenty", "(1/2)*40+(1/4)*20"),
+    ("a third of sixty", "(1/3)*60"),
+    ("two thirds plus a fifth", "(2/3)+(1/5)"),
+    ("negative half times eight", "-(1/2)*8"),
+    ("one and a third", "(1+1/3)"),
+    ("square root of a half", "sqrt(1/2)"),
+    ("sine squared x plus cosine squared x", "sin(x)^2+cos(x)^2"),
+    ("sin²x + cos²x", "sin(x)^2+cos(x)^2"),
+    ("sin²(x) + cos²(x)", "sin(x)^2+cos(x)^2"),
+    ("two sine squared of theta", "2*sin(theta)^2"),
+    ("cosine squared of thirty degrees", "cos(30*pi/180)^2"),
+    ("tangent cubed of x", "tan(x)^3"),
+    ("sine squared of x squared", "sin(x^2)^2"),
+    ("cosine squared of open parenthesis x plus y close parenthesis", "cos(x+y)^2"),
+    ("sine of x plus cosine of x", "sin(x)+cos(x)"),
     ("square root of open parenthesis x squared plus one close parenthesis", "sqrt(x^2+1)"),
     ("sine of x plus cosine of y", "sin(x)+cos(y)"),
     ("sine of thirty degrees", "sin(30*pi/180)"),
