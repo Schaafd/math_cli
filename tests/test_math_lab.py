@@ -24,8 +24,30 @@ def run(operations):
     ("source", "expected"),
     [
         ("x² − 9 = 0", [-3, 3]),
+        ("limit '(3x^2-1)/(2x^2+x)' x inf", "3/2"),
+        ("limit '1/x' x ∞", "0"),
+        ("limit 'x^3' x −∞", "-∞"),
+        ("limit 'x^2' x -oo", "∞"),
+        ("derivative 'arcsin(x)' x", "1/sqrt(1 - x**2)"),
+        ("taylor 'sin(x)/x' x 0 6", "x**4/120 - x**2/6 + 1"),
         ("solve 'x^2-2*x+1=0'", [1]),
         ("solve 'x^2-0.2*x+0.01=0'", [0.1]),
+        ("2^x=8", [3]),
+        ("10^((x-1)^2+3)=1000", [1]),
+        ("solve '2^(x+1)=8'", [2]),
+        ("solve 'exp(x^2)=exp(4)'", [-2, 2]),
+        ("solve 'x^2=sin(pi/2)'", [-1, 1]),
+        ("solve 'log(x,2)=3'", [8]),
+        ("solve 'ln(x^2)=ln(2*x)'", [2]),
+        ("solve 'ln(x)=ln(x)'", "(0, ∞)"),
+        ("solve '2^x=-4'", "No solution"),
+        ("inequality '(1/2)^x<=4'", "[-2, ∞)"),
+        ("inequality '0<(1/2)^x<1'", "(0, ∞)"),
+        ("inequality '3^x<3^(2*x)'", "(0, ∞)"),
+        ("inequality 'ln(x²)<0'", "(-1, 0) ∪ (0, 1)"),
+        ("inequality '0<=log(x,2)<3'", "[1, 8)"),
+        ("inequality 'log(1/x,0.5)>1'", "(2, ∞)"),
+        ("inequality 'exp(1/x)>-1'", "(-∞, 0) ∪ (0, ∞)"),
         ("inequality 'x^2-0.2*x+0.01<=0'", "{0.1}"),
         ("inequality '(x-1.000000000001)*(x-1)<0'", "(1, 1.000000000001)"),
         ("inequality '(x-1.0000000002)/(x-1)>=0'", "(-∞, 1) ∪ [1.0000000002, ∞)"),
@@ -104,6 +126,13 @@ def test_exact_results(run, source, expected):
         ("extrema 'abs(x)' -1 3", [[0, 0], [3, 3]]),
         ("directional_limit 'abs(x)/x' x 0 left", -1),
         ("arc_length 'x' 1 0", math.sqrt(2)),
+        ("arc_length 'abs(x)' -1 1", 2 * math.sqrt(2)),
+        ("arc_length 'sqrt(1-x^2)' -1 1", math.pi),
+        ("integrate '1/sqrt(x)' 0 1", 2),
+        ("integrate 'log(x)' 0 1", -1),
+        ("integrate 'sin(x)/x' -1 1", 1.892166140734366),
+        ("dot [1,−3] [1,2]", -5),
+        ("linsolve [[2,1,5],[1,−1,1]]", [2, 1]),
         ("summation 'k^2' k 1 100", 338350),
         ("product_over 'k' k 1 6", 720),
         ("function_table 'x^2' -1 1 2", [[-1, 1], [0, 0], [1, 1]]),
@@ -129,6 +158,9 @@ def test_numeric_answers(run, source, expected):
 @pytest.mark.parametrize(
     "source",
     [
+        "solve '0^x=3'",
+        "solve 'exp(x)=x'",
+        "inequality 'log(x,1)<1'",
         "solve 'x^13=1'",
         "solve 'x^(2^20)'",
         "solve '1/(x-x)'",
@@ -157,6 +189,16 @@ def test_numeric_answers(run, source, expected):
         "nth_derivative x x 13",
         "slope_at 'abs(x)' 0",
         "limit 'abs(x)/x' x 0",
+        "limit 'sin(1/x)' x 0",
+        "limit 'sin(x)' x inf",
+        "directional_limit 'sin(1/x)' x 0 left",
+        "taylor '1/x' x 0 6",
+        "taylor 'abs(x)' x 0 4",
+        "taylor 'sqrt(x^2)' x 0 4",
+        "limit 'tan(x)' x pi/2",
+        "directional_limit 'tan(x)' x pi/2 right",
+        "integrate '1/x' -1 1",
+        "integrate '1/x' 0 1",
         "directional_limit '1/x' x 0 right",
         "summation k k 0 10000",
         "product_over '1/k' k 0 3",
@@ -209,6 +251,32 @@ def test_portable_plots_have_axes_and_strict_boundaries(run):
     surface = run("surface 'sin(x)*cos(y)' -4 4")
     assert len(surface.splitlines()) == 17
     assert {"·", "█"}.issubset(set(surface))
+
+
+@pytest.mark.parametrize(
+    ("source", "answer"),
+    [
+        ("3*x=2", "x = 2/3"),
+        ("2*x^2+3*x+1=0", "x ∈ {-1, -1/2}"),
+        ("x^2-x-1=0", "x = (1 ± √5)/2"),
+        ("-2*x^2+16=0", "x = ±2√2"),
+        ("x^2+3=0", "x = ±i√3"),
+        ("4*x^2+4*x+1=0", "x = -1/2"),
+        ("(x^2-1)/(x-1)=0", None),
+        ("x^2-1=0", None),
+        ("x^3=2", None),
+        ("1e9*x^2+7=0", None),
+    ],
+)
+def test_equivalent_roots_in_worked_solutions(source, answer):
+    from core.lab_solver import root_form
+
+    assert root_form(source) == answer
+    if answer:
+        command = f"solve '{source}'"
+        assert answer in coaching(command, [], "student", {"solve": {}})
+        assert answer in coaching(command, [], "grad", {"solve": {}})
+        assert not coaching(command, [], "whiz", {"solve": {}})
 
 
 def test_levels_change_coaching_only(operations):

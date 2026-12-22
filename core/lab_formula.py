@@ -22,6 +22,7 @@ _BINARY = {
     "^": math.pow,
     "%": operator.mod,
     "atan2": math.atan2,
+    "log": math.log,
     "min": min,
     "max": max,
 }
@@ -53,6 +54,9 @@ _UNARY = {
 _UNARY.update(
     abs=abs,
     ln=math.log,
+    arcsin=math.asin,
+    arccos=math.acos,
+    arctan=math.atan,
     tan=lambda x: math.tan(x) if abs(math.cos(x)) >= 1e-14 else math.nan,
     neg=operator.neg,
     round=round,

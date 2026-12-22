@@ -85,7 +85,7 @@ def _parse_expression(expression, allowed_symbols=()):
             "Abs",
         )
     }
-    functions.update(ln=sp.log, abs=sp.Abs)
+    functions.update(ln=sp.log, abs=sp.Abs, arcsin=sp.asin, arccos=sp.acos, arctan=sp.atan)
 
     def lookup(name):
         if name in symbols:
@@ -110,6 +110,33 @@ def _parse_expression(expression, allowed_symbols=()):
         return parser.check(parser.evaluate())
     except (ArithmeticError, TypeError, ValueError, AttributeError) as exc:
         raise ValueError(f"Invalid expression: {exc}") from exc
+
+
+def _exact_point(source):
+    """Preserve constants at a pole such as pi/2 instead of rounding first."""
+    value = bound(source)
+    if not isinstance(source, str):
+        return sp.Rational(str(value))
+    try:
+        exact = _parse_expression(source)
+        if exact.is_real and not exact.free_symbols and not exact.has(sp.Float):
+            return exact
+    except ValueError:
+        # The numeric grammar also supports functions outside the symbolic set.
+        pass
+    return sp.Rational(str(value))
+
+
+def _finite_limit(expr, x, at):
+    left = sp.limit(expr, x, at, dir="-")
+    right = sp.limit(expr, x, at, dir="+")
+    if (
+        left != right
+        or left.is_finite is False
+        or left.has(sp.AccumBounds, sp.Limit, sp.nan, sp.zoo)
+    ):
+        raise ValueError("No common finite limit. Try directional_limit.")
+    return left
 
 
 def _numeric(value):
@@ -248,7 +275,16 @@ class IntegrateDefiniteOperation(MathOperation):
             if expr.free_symbols - {x}:
                 raise ValueError("Use only x in the formula")
             f = sp.lambdify(x, expr, "math")
-            result = integrate.quad(f, bound(lower), bound(upper), full_output=1)
+
+            def sample(t):
+                try:
+                    return f(t)
+                except ZeroDivisionError:
+                    # A point like sin(x)/x at zero has a unique continuous
+                    # extension. Never assign a finite value to a pole.
+                    return require_number(float(_finite_limit(expr, x, sp.Rational(str(t)))))
+
+            result = integrate.quad(sample, bound(lower), bound(upper), full_output=1)
             if len(result) > 3:
                 raise ValueError("Numerical integration did not converge")
             return require_number(float(result[0]))
@@ -268,16 +304,18 @@ class LimitOperation(MathOperation):
         if _numeric(expression) and _numeric(variable):
             return require_number(expression * power(point, variable))
         expr = _parse_expression(expression, [variable])
-        if isinstance(point, str) and point in ("oo", "-oo", "inf", "-inf"):
-            point = -sp.oo if point.startswith("-") else sp.oo
+        target = str(point).strip().lower().replace("−", "-")
+        magnitude = target[1:] if target.startswith(("-", "+")) else target
+        if magnitude in ("oo", "inf", "infinity", "∞"):
+            point = -sp.oo if target.startswith("-") else sp.oo
         else:
-            point = sp.Rational(str(bound(point)))
-            left = sp.limit(expr, _symbol(variable), point, dir="-")
-            right = sp.limit(expr, _symbol(variable), point, dir="+")
-            if left != right or left.is_finite is False:
-                raise ValueError("No common finite limit. Try directional_limit.")
-            return str(left)
-        return str(sp.limit(expr, _symbol(variable), point))
+            return str(_finite_limit(expr, _symbol(variable), _exact_point(point)))
+        answer = sp.limit(expr, _symbol(variable), point)
+        if answer.has(sp.AccumBounds, sp.Limit, sp.nan, sp.zoo):
+            raise ValueError("No stable limit was found")
+        if answer in (-sp.oo, sp.oo):
+            return "-∞" if answer == -sp.oo else "∞"
+        return str(answer)
 
 
 class TaylorSeriesOperation(MathOperation):
@@ -304,7 +342,17 @@ class TaylorSeriesOperation(MathOperation):
         if not 1 <= order <= 170:
             raise ValueError("Choose an order from 1 to 170")
         expr = _parse_expression(expression, [variable])
-        return str(sp.series(expr, _symbol(variable), sp.Rational(str(bound(point))), order).removeO())
+        x = _symbol(variable)
+        center = _exact_point(point)
+        series = sp.series(expr, x, center, order).removeO()
+        if not series.is_polynomial(x) or series.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
+            raise ValueError("A regular Taylor series is unavailable at this point")
+        # A right expansion alone can turn a cusp such as |x| into x.
+        if expr.has(sp.Abs) or any(not p.exp.is_integer for p in expr.atoms(sp.Pow)):
+            left = sp.series(expr, x, center, order, dir="-").removeO()
+            if sp.expand(left - series) != 0:
+                raise ValueError("The Taylor expansions disagree on opposite sides")
+        return str(series)
 
 
 class SimplifyOperation(MathOperation):

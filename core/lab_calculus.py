@@ -200,8 +200,14 @@ def calculus(name, source, *args):
         side = {"left": "-", "right": "+", "-": "-", "+": "+"}.get(args[2])
         if not side:
             raise ValueError("Choose left or right")
-        value = sp.limit(expr, x, sp.Rational(str(point(args[1]))), dir=side)
-        if value.is_real is not True or value.is_finite is not True:
+        from plugins.calculus_plugin import _exact_point
+
+        value = sp.limit(expr, x, _exact_point(args[1]), dir=side)
+        if (
+            value.is_real is not True
+            or value.is_finite is not True
+            or value.has(sp.AccumBounds, sp.Limit)
+        ):
             raise ValueError("No stable finite limit was found")
         return float(value)
     expr, (x,) = _expression(source, ["x"])
@@ -211,7 +217,9 @@ def calculus(name, source, *args):
     fn = field(source)
     derivative = _diff(expr, x)
     if name == "arc_length":
-        slope = field(str(derivative).replace("Abs(", "abs("))
+        # Reflecting a continuous curve across the axis preserves its length.
+        slope_expr = _diff(expr.args[0], x) if expr.func == sp.Abs else derivative
+        slope = field(str(slope_expr).replace("Abs(", "abs("))
 
         def length(t):
             number(fn(t))

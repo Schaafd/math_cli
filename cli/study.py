@@ -147,6 +147,23 @@ def coaching(text, result, level, metadata):
             return []
         help_text = _METHOD.get(name, metadata.get(name, {}).get("help"))
         checks = [_CAUTION[name]] if name in _CAUTION else []
+        if name in {"solve", "inequality"} and args:
+            if any(fn in args[0] for fn in ("log(", "ln(", "log10(", "log2(")):
+                help_text = "Keep logarithm arguments positive. A base below 1 reverses order."
+            elif "exp(" in args[0]:
+                help_text = (
+                    "An exponential is positive. Take logs of positive sides to compare exponents."
+                )
+        if name == "solve" and len(args) in (1, 2):
+            from core.lab_solver import root_form
+
+            try:
+                form = root_form(*args)
+            except (ArithmeticError, ValueError):
+                # Non-polynomial forms use a separate real solver.
+                form = None
+            if form:
+                checks.append(form)
         if name == "solve" and isinstance(result, list):
             checks.append(
                 f"Substitute each of the {len(result)} real roots into the original equation."

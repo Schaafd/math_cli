@@ -21,7 +21,7 @@ def _list(value):
         if len(value) > 65536:
             raise ValueError("Array is too large")
         try:
-            value = json.loads(value)
+            value = json.loads(value.replace("−", "-"))
         except (ValueError, RecursionError) as exc:
             raise ValueError("Use square brackets around lists and matrix rows") from exc
     if not isinstance(value, (tuple, list)) or not 1 <= len(value) <= 256:

@@ -61,6 +61,8 @@ math surface 'sin(x)*cos(y)' -4 4
 math rk4 'x+y' 0 1 1 8
 ```
 
+Try `math solve '2^(x+1)=8'` for the real solution 2 or `math inequality '0<=log(x,2)<3'` for [1, 8). Keep the exponential or logarithm on one side and a constant or a matching function on the other. For limits of rational functions, use `inf` or `-inf` at the end of the command.
+
 Quote comparisons in the shell. A single `x = 3` assigns a value. Use `solve 'x=3'` or `x==3` to ask for a solution. Use `solve` for polynomial and rational equations through degree 12 and `roots_in` for a numerical search on a finite interval. Clustered roots, discontinuities and rapid oscillations need a closer look. Angles are in radians. Read the [Math Lab guide](https://schaafd.github.io/math_cli_iOS/lab.html) for conventions and limits.
 
 ## Continue on iPhone

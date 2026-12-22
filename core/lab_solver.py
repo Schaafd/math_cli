@@ -6,6 +6,7 @@ import cmath
 import math
 import operator
 from dataclasses import dataclass
+from fractions import Fraction
 
 from core.lab_formula import Node, difference, label, relation, variable
 from utils.lazy_import import LazyModule
@@ -82,7 +83,7 @@ def _ratio(tree: Node, name: str):
                 return _Ratio(poly(x), one)
             if f.value in ("i", "j", "I"):
                 return constant(1j)
-            if f.value in ("pi", "e"):
+            if f.value in ("pi", "e", "E"):
                 return constant(math.pi if f.value == "pi" else math.e)
             raise ValueError(f"Unexpected symbol {f.value}. Solve for {name} or use system.")
         if f.op == "neg":
@@ -91,6 +92,8 @@ def _ratio(tree: Node, name: str):
         if f.op == name and len(f.children) == 1:
             return parse(Node("name", value=name) * f.children[0])
         if f.op not in ("+", "-", "*", "/", "^") or len(f.children) != 2:
+            if (c := _constant(f)) is not None:
+                return constant(c)
             raise ValueError(_LIMIT)
         a, b = map(parse, f.children)
         if f.op == "^":
@@ -200,10 +203,67 @@ def _complex_text(z):
     return label(z.real) + (" - " if z.imag < 0 else " + ") + suffix
 
 
+def _constant(t):
+    try:
+        value = float(t.compile(())(0, 0))
+        return value if math.isfinite(value) else None
+    except (ValueError, ArithmeticError):
+        return None
+
+
+def _side(t):
+    """Recognize an exponential or logarithm of a variable expression."""
+    args = t.children
+    if t.op == "^" and (base := _constant(args[0])) is not None:
+        u, log = args[1], False
+    elif t.op == "exp" and len(args) == 1:
+        u, base, log = args[0], math.e, False
+    elif t.op in ("log", "ln", "log2", "log10") and len(args) == 1:
+        u, base, log = args[0], {"log2": 2, "log10": 10}.get(t.op, math.e), True
+    elif t.op == "log" and len(args) == 2 and (base := _constant(args[1])) is not None:
+        u, log = args[0], True
+    else:
+        return None
+    if _constant(u) is not None:
+        return None
+    if base <= 0 or base == 1:
+        raise ValueError("Choose a positive base other than 1")
+    return u, base, log
+
+
+def _inverse(a, b):
+    """Return a sign-equivalent difference plus strict positivity constraints."""
+    left, right = _side(a), _side(b)
+    if not (left or right):
+        return None
+    u, base, log = left or right
+    if left and right:
+        if left[1:] != right[1:]:
+            raise ValueError(_LIMIT)
+        v = right[0]
+        positive = [u, v] if log else []
+    else:
+        c = _constant(b if left else a)
+        if c is None:
+            raise ValueError(_LIMIT)
+        if not log and c <= 0:
+            # The exponential stays positive wherever its exponent exists.
+            return Node("number", value=0) * u + Node("number", value=1 if left else -1), []
+        target = math.pow(base, c) if log else math.log(c) / math.log(base)
+        if not math.isfinite(target) or (log and not target):
+            raise ValueError(_UNSTABLE)
+        # Keep repeated roots if the exact forward power agrees.
+        if not log and math.pow(base, round(target)) == c:
+            target = float(round(target))
+        v = Node("number", value=target)
+        positive = [u] if log else []
+    return (v - u if (base < 1) != (left is None) else u - v), positive
+
+
 def solve(source, name="x"):
     tree = difference(source)
     terms, signs = relation(source)
-    if any(t.op in ("abs", "sqrt") for t in terms):
+    if any(t.op in ("abs", "sqrt") or _side(t) for t in terms):
         return inequality(source if signs else str(source) + "=0", name, solving=True)
     expr = _ratio(tree, name)
     if expr.top.is_zero:
@@ -225,6 +285,58 @@ def solve(source, name="x"):
     if all(z.imag == 0 for z in values):
         return [z.real for z in values]
     return "[" + ", ".join(map(_complex_text, values)) + "]"
+
+
+def root_form(source: str, name: str = "x") -> str | None:
+    """Read a small quadratic or linear result as fractions or radicals.
+
+    Derive this form from the original coefficients. Never fit a fraction
+    to an approximate root, and skip expressions with excluded values.
+    """
+    expr = _ratio(difference(source), name)
+    if expr.holes or expr.top.degree() not in (1, 2):
+        return None
+    coefficients = expr.top.all_coeffs()
+    if not all(c.is_real for c in coefficients):
+        return None
+    scale = math.lcm(*(int(c.q) for c in coefficients))
+    terms = [int(c * scale) for c in coefficients]
+    common = math.gcd(*terms) * (1 if terms[0] > 0 else -1)
+    terms = [v // common for v in terms]
+    if max(map(abs, terms)) > 10_000:
+        return None
+    if len(terms) == 2:
+        return None if terms[0] == 1 else f"{name} = {Fraction(-terms[1], terms[0])}"
+
+    a, b, c = terms
+    disc = b * b - 4 * a * c
+    if disc == 0:
+        return None if b % (2 * a) == 0 else f"{name} = {Fraction(-b, 2 * a)}"
+    factor, radicand, k = 1, abs(disc), 2
+    while k * k <= radicand:
+        while radicand % (k * k) == 0:
+            radicand //= k * k
+            factor *= k
+        k += 1
+    if disc > 0 and radicand == 1:
+        low, high = Fraction(-b - factor, 2 * a), Fraction(-b + factor, 2 * a)
+        if low.denominator == high.denominator == 1:
+            return None
+        return f"{name} ∈ {{{low}, {high}}}"
+
+    common = math.gcd(b, factor, 2 * a)
+    offset, multiplier, denominator = -b // common, factor // common, 2 * a // common
+    if denominator == radicand == 1:
+        return None
+    term = "" if multiplier == 1 else str(multiplier)
+    if disc < 0:
+        term += "i"
+    if radicand > 1:
+        term += f"√{radicand}"
+    body = f"{offset} ± {term}" if offset else f"±{term}"
+    if denominator > 1:
+        body = f"({body})/{denominator}" if offset else f"{body}/{denominator}"
+    return f"{name} = {body}"
 
 
 def inequality(source, name="x", *, solving=False):
@@ -265,6 +377,13 @@ def inequality(source, name="x", *, solving=False):
 
     for a, b, sign in zip(terms[:-1], terms[1:], signs, strict=True):
         checks, other = [], None
+        inverse = _inverse(a, b)
+        if inverse:
+            delta, positive = inverse
+            for u in positive:
+                tests.append((operator.gt, part(u), [], None, 0))
+            tests.append((_COMPARE[sign], part(delta), [], None, 0))
+            continue
         left, right = square(a, checks), square(b, checks)
         if left or right:
             delta = (left or a * a) - (right or b * b)
