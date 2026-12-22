@@ -109,7 +109,22 @@ def _zeroes(fn, lo, hi):
     return sorted(roots)
 
 
-def _extrema(fn, lo, hi):
+def _stationary_points(source, lo, hi):
+    # Use the derivative where available. A corner or a function without
+    # a symbolic rule can still be found by sampling the original curve.
+    try:
+        expr, (x,) = _expression(source, ["x"])
+        derivative = _diff(expr, x)
+        if not derivative.free_symbols:
+            return []
+        slope = field(str(derivative).replace("Abs(", "abs("))
+    except (ArithmeticError, ValueError, TypeError, NotImplementedError):
+        return []
+    return _zeroes(slope, lo, hi)
+
+
+def _extrema(source, lo, hi):
+    fn = field(source)
     width = number(hi - lo)
     if width <= 0:
         raise ValueError("Use increasing finite bounds")
@@ -117,11 +132,14 @@ def _extrema(fn, lo, hi):
     points = [lo + i * h for i in range(1024)] + [hi]
     values = [number(fn(x)) for x in points]
     scale = max(map(abs, values))
+    candidates = [(lo, values[0]), (hi, values[-1])]
+    candidates.extend((x, number(fn(x))) for x in _stationary_points(source, lo, hi))
     result = []
     for direction in (1, -1):
+        x, y = min(candidates, key=lambda p: (direction * p[1], p[0]))
         i = min(range(len(values)), key=lambda i: direction * values[i])
-        x, y = points[i], values[i]
-        if 0 < i < len(values) - 1:
+        if direction * values[i] < direction * y:
+            x, y = points[i], values[i]
             low, high = points[i - 1], points[i + 1]
             for _ in range(96):
                 u, v = low + (high - low) / 3, high - (high - low) / 3
@@ -176,7 +194,7 @@ def calculus(name, source, *args):
             or "No roots detected"
         )
     if name == "extrema":
-        return _extrema(field(source), point(args[0]), point(args[1]))
+        return _extrema(source, point(args[0]), point(args[1]))
     if name in ("recurrence", "rk4", "function_table"):
         return _sequence(name, source, *args)
     if name in ("summation", "product_over"):
