@@ -117,11 +117,11 @@ def _ratio(tree: Node, name: str):
 
 
 def ordered(values):
-    return sorted(values, key=lambda z: (float(label(z.real)), z.imag))
+    return sorted(values, key=lambda z: (float(label(z.real)), z.imag, z.real))
 
 
 def _near(a, b):
-    return abs(a - b) <= max(abs(a), abs(b)) * 1e-11
+    return abs(a - b) <= max(abs(a), abs(b)) * 1e-14
 
 
 def _distinct(values):
@@ -154,7 +154,9 @@ def _roots(p):
         elif len(c) == 3:
             scale = math.ldexp(1.0, math.frexp(max(map(abs, c)))[1] - 1)
             a, b, d = [n / scale for n in c]
-            disc = cmath.sqrt(b * b - 4 * a * d)
+            # Computing b*b - 4*a*c after rounding each term can collapse
+            # distinct real roots into a double root (or a conjugate pair).
+            disc = cmath.sqrt(_coefficient(factor.discriminant() / sp.Rational(scale) ** 2))
             q = max((-b + disc, -b - disc), key=abs) / 2
             values = [q / a, d / q]
         else:
@@ -168,7 +170,7 @@ def _roots(p):
             )
             if clean.imag == 0 and abs(clean.real - round(clean.real)) < 10 * math.ulp(clean.real):
                 rounded = complex(round(clean.real))
-                if _eval(c, rounded)[0] == 0:
+                if factor.eval(int(rounded.real)) == 0:
                     clean = rounded
             residual, scale = _eval(c, clean)
             if abs(residual) <= 2e-14 * scale:
@@ -231,16 +233,17 @@ def inequality(source, name="x", *, solving=False):
         zeros = [z.real for z in _roots(expr.top) if not z.imag]
         boundaries.extend(zeros)
         holes.extend(z.real for p in expr.holes for z in _roots(p) if not z.imag)
-        top, bottom = ([float(c) for c in p.all_coeffs()] for p in (expr.top, expr.bottom))
+        poles = [z.real for z in _roots(expr.bottom) if not z.imag]
+        leading = 1 if expr.top.LC() * expr.bottom.LC() > 0 else -1
 
         def polarity(x, edge):
-            if edge and any(_near(x, r) for r in zeros):
+            if expr.top.is_zero or (edge and any(_near(x, r) for r in zeros)):
                 return 0
-            u, _ = _eval(top, x)
-            v, _ = _eval(bottom, x)
-            if not v:
-                raise ValueError(_UNSTABLE)
-            return u if v > 0 else -u
+            # Start at +infinity. Crossing a real zero or pole reverses
+            # the sign once per occurrence. This avoids cancellation when
+            # two distinct roots enclose a very narrow interval.
+            crossings = sum(r > x for r in zeros + poles)
+            return -leading if crossings % 2 else leading
 
         return polarity
 
@@ -304,11 +307,18 @@ def inequality(source, name="x", *, solving=False):
         if all(t[0] is not None and t[0] == t[1] for t in intervals):
             return [t[0] for t in intervals]
 
+    precision = 12
+    while precision < 17 and len({format(x, f".{precision}g") for x in cuts}) < len(cuts):
+        precision += 1
+
+    def mark(x):
+        return label(x) if precision == 12 else format(x, f".{precision}g")
+
     def text(left, right, lc, rc):
         if left == right and left is not None:
-            return "{" + label(left) + "}"
-        a = "-∞" if left is None else label(left)
-        b = "∞" if right is None else label(right)
+            return "{" + mark(left) + "}"
+        a = "-∞" if left is None else mark(left)
+        b = "∞" if right is None else mark(right)
         return ("[" if lc else "(") + a + ", " + b + ("]" if rc else ")")
 
     return " ∪ ".join(text(*part) for part in intervals) or "∅"

@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Plain comparisons now recognize worksheet notation. A single name followed by an equals sign still assigns a value.
 - Two-sided finite limits check both directions. Use `directional_limit` for one side.
+- Quadratics retain the exact discriminant until the square root. Sign charts count real roots and poles with multiplicity and expand the displayed precision when nearby endpoints would share a label.
 
 ## [0.6.0] - 2026-12-21
 
