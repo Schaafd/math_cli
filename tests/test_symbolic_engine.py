@@ -341,7 +341,9 @@ def test_exact_and_significant_figures_against_independent_fraction_and_decimal(
 
 
 def test_memory_references_insert_once_inside_a_formula(operations):
-    engine = MathCommandEngine(operations, operations.get_operations_metadata(), record_history=False)
+    engine = MathCommandEngine(
+        operations, operations.get_operations_metadata(), record_history=False
+    )
     assert engine.execute("ratio = exact 1/3").result == "1/3"
     assert engine.execute("exact '$ratio^2 + 2*ans'").result == "7/9"
     assert engine.execute("exact 1/7 | exact '$ratio * ans'").result == "1/21"
@@ -371,3 +373,25 @@ def test_real_axis_calculus_and_series_away_from_corners():
     assert answer("integral_exact", "abs(x)", "x", "-2", "2") == "4"
     assert answer("integral_exact", "sqrt(x^2)", "x", "-2", "2") == "4"
     assert "otherwise" in answer("integrate_symbolic", "abs(x)", "x")
+
+
+def test_every_symbolic_tool_has_a_separate_optional_method(operations):
+    from cli.study import coaching, lab_example
+    from core.symbolic_catalog import METHODS
+
+    metadata = operations.get_operations_metadata()
+    assert METHODS.keys() == FORMS.keys()
+    for name, lesson in METHODS.items():
+        assert lesson and lesson != metadata[name]["help"]
+        command = lab_example(name)
+        for level in ("student", "grad"):
+            assert lesson in coaching(command, "example", level, metadata), (name, level)
+        assert not coaching(command, "example", "whiz", metadata)
+
+
+def test_only_paired_roots_share_the_sign_in_typeset_output():
+    report = calculate("solve_exact", ["a*x^2+b*x+c=0", "x"])
+    assert report["answer"].count("sqrt") == 2
+    assert report["tex"] == r"\left\{\frac{- b \pm \sqrt{b^{2} - 4 a c}}{2 a}\right\}"
+    for question in ["(x-1)*(x-2)=0", "x^2=0", "x^2+x=0", "x^3-x=0"]:
+        assert r"\pm" not in calculate("solve_exact", [question])["tex"]

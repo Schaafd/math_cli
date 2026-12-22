@@ -108,7 +108,8 @@ def _format(value):
     """Plain text kept portable for history, clipboard, pipes and exports."""
     if isinstance(value, sp.Piecewise):
         return "; ".join(
-            _format(expr) + (" otherwise" if condition is sp.S.true else " for " + _format(condition))
+            _format(expr)
+            + (" otherwise" if condition is sp.S.true else " for " + _format(condition))
             for expr, condition in value.args
         )
     if isinstance(value, sp.MatrixBase):
@@ -482,6 +483,34 @@ def _transform(op, model, args):
     }[op](expr)
 
 
+def _paired_roots_tex(roots):
+    """Use ± only for two verified roots differing by one opposite term.
+
+    Keep both roots in the plain answer. This short form lets the native
+    calculator and its printed page show the quadratic formula at full size.
+    """
+    if not isinstance(roots, sp.FiniteSet) or len(roots) != 2:
+        return None
+    if not all(r.is_Add and len(r.args) == 2 and r.count_ops() <= 24 for r in roots):
+        return None
+    (first, p), (second, q) = [sp.fraction(sp.together(root)) for root in roots]
+    if p != q or p == 1 or not first.is_Add or not second.is_Add:
+        return None
+    common = set(first.args).intersection(second.args)
+    if len(common) != 1 or len(first.args) != 2 or len(second.args) != 2:
+        return None
+    base = common.pop()
+    term = first - base
+    if second - base != -term or term == 0:
+        return None
+    if term.could_extract_minus_sign():
+        term = -term
+    if term.is_Add:
+        return None
+    numerator = sp.latex(base) + r" \pm " + sp.latex(term, order="none")
+    return r"\left\{\frac{" + numerator + "}{" + sp.latex(p) + r"}\right\}"
+
+
 def _finish(op, result, notes, axes):
     if op == "precision":
         return result
@@ -525,7 +554,8 @@ def _finish(op, result, notes, axes):
         tex = sp.latex(sp.Tuple(*axes)) + r" \in " + sp.latex(result)
     else:
         text = _format(result)
-        tex = sp.latex(result)
+        paired = _paired_roots_tex(result) if op in {"solve_exact", "solve_real"} else None
+        tex = paired or sp.latex(result)
     if len(text.encode()) > 16384 or len(tex.encode()) > 32768:
         raise MathError("The result is too long to display. Try a smaller expression.")
     answer = {"answer": text, "tex": tex}

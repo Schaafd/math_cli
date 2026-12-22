@@ -5,7 +5,7 @@ from __future__ import annotations
 import shlex
 
 from cli.examples import example_for
-from core.symbolic_catalog import FORMS, NEW
+from core.symbolic_catalog import FORMS, METHODS, NEW
 
 LEVELS = {
     "student": ("Student", "Method, worked steps and examples"),
@@ -138,14 +138,13 @@ _FORM_INPUT = {
     "normal_interval": "-1 1 0 1",
 }
 _METHOD = {
+    **METHODS,
     "complex_power": "Raise the magnitude to the power and multiply the angle by that power.",
     "complex_phase": "Measure the angle from the positive real axis in radians.",
     "complex_magnitude": "The magnitude is the distance from the origin on the complex plane.",
     "complex_conjugate": "Reflect across the real axis by changing the sign of the imaginary part.",
     "matrix_multiply": "Each entry is a dot product of a row of the first matrix and a column of the second.",
     "inverse": "Multiply by the original matrix to check that the product is the identity.",
-    "factor": "Multiply the factors back together to recover the original expression.",
-    "simplify": "Keep the original domain even if a factor cancels.",
     "solve": "Move everything to one side. Keep denominator zeros out of the solution set.",
     "inequality": "Test each interval between zeros and poles. Brackets include endpoints. Parentheses exclude them.",
     "polyroots": "Each row is [real, imaginary]. Repeated roots occupy more than one row.",

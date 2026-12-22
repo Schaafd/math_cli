@@ -253,3 +253,44 @@ FORMS = {
 
 STANDARD = frozenset({"simplify", "expand", "factor"})
 NEW = FORMS.keys() - STANDARD
+
+
+# Shared after-answer lessons. Keep examples distinct from the user's input
+# and from the short descriptions used when browsing the tool catalog.
+METHODS = {
+    "exact": "Keep a fraction through each step. For example, 1/3 + 1/6 becomes 2/6 + 1/6, which reduces to 1/2.",
+    "precision": "Round only once. For a tie, keep an even last digit. At two significant digits 0.125 gives 0.12 and 0.135 gives 0.14.",
+    "simplify": "Look for equivalent pieces. Replacing sin²(x) + cos²(x) by 1 often reveals what cancels.",
+    "expand": "Distribute each term. In (x + 2)(x + 3), the two cross products give 3x + 2x = 5x.",
+    "factor": "Look for a common factor first. In 2x² − 8, take out 2 and split the difference of squares into (x − 2)(x + 2).",
+    "factor_complex": "Allow i² = −1. The real polynomial x² + 1 splits into (x − i)(x + i) over the complex numbers.",
+    "substitute": "Group every replacement. Substituting −3 into x² means (−3)², so the result is 9.",
+    "assume": "A condition can fix a sign. For real x, √(x²) = |x|. If x is negative, this becomes −x.",
+    "collect": "Group the coefficients of each power. For example, ax² + bx² becomes (a + b)x².",
+    "complete_square": "First normalize the leading coefficient. For x² + 6x, add and subtract 3² to obtain (x + 3)² − 9.",
+    "cancel": "Cancel shared factors. For example, (x² − 1)/(x − 1) reduces to x + 1, with x = 1 still excluded.",
+    "together": "Find a shared denominator. For example, 1/x + 1/y becomes (x + y)/(xy) when both variables are nonzero.",
+    "apart": "Split a fraction into simpler parts. For example, 1/(x(x + 1)) becomes 1/x − 1/(x + 1).",
+    "rationalize": "Multiply by a form of 1. For 1/√2, multiply the top and bottom by √2 to get √2/2.",
+    "polydiv": "Divide the leading terms, multiply back, then subtract. Repeat until the remainder has lower degree than the divisor.",
+    "poly_gcd": "Use successive remainders. The last nonzero remainder, normalized for the coefficient field, gives the common factor.",
+    "trigsimp": "Try the Pythagorean identity. Replacing 1 − cos²(x) by sin²(x) can expose a common factor.",
+    "expand_trig": "Break an angle into parts. For example, sin(a + b) = sin(a) cos(b) + cos(a) sin(b).",
+    "complex_expand": "Collect the real and imaginary terms. In (2 + i)² the last term is i² = −1, giving 3 + 4i.",
+    "solve_exact": "Gather the terms on one side and find the zeros. A square can give two roots. For x² = −4 they are 2i and −2i.",
+    "solve_real": "Determine the allowed inputs first. Squaring √x = x − 2 gives candidates 1 and 4, but only 4 satisfies the original equation.",
+    "inequality_exact": "Divide the number line at zeros and undefined points. Test one value in each interval and check each endpoint separately.",
+    "solve_system": "Use all equations together. Adding x + y = 5 and x − y = 1 removes y and gives 2x = 6.",
+    "diff_exact": "Differentiate with respect to one variable at a time. In sin(x²), the chain rule gives cos(x²) multiplied by 2x.",
+    "implicit_diff": "Treat the dependent variable as a function. In x² + y² = 1, differentiating with respect to x gives 2x + 2y(dy/dx) = 0.",
+    "integral_exact": "Think in signed areas. For y = x on [−1, 1], the two triangles have equal areas with opposite signs.",
+    "limit_exact": "A limit describes nearby values. For x ≠ 1, (x² − 1)/(x − 1) equals x + 1, so its limit at 1 is 2.",
+    "series_exact": "Use powers of the distance from the center. Check both sides. At zero, |x| agrees with x on the right and −x on the left.",
+    "sum_exact": "Pairing terms can reveal a pattern. The first and last terms of 1 + 2 + … + n sum to n + 1, as do the next pair.",
+    "product_exact": "Look for factors that cancel across terms. In (2/1) × (3/2) × (4/3), only 4/1 remains.",
+    "det_exact": "For a 2 × 2 matrix with rows [a,b] and [c,d], subtract the diagonal products to get ad − bc.",
+    "inverse_exact": "Place the identity beside the matrix. Row operations that turn the original matrix into the identity turn the other half into the inverse.",
+    "rref_exact": "Make each pivot 1 and clear the other entries in its column. The number of pivots gives the rank.",
+    "eigen_exact": "An eigenvector v is nonzero and satisfies Av = λv. Find the values of λ for which A − λI has a nontrivial null space.",
+    "charpoly": "Form tI − A and take its determinant. For a diagonal matrix, multiply the factors t minus each diagonal entry.",
+}
