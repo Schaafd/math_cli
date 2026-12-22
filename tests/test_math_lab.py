@@ -298,8 +298,8 @@ def test_browse_all_lab_examples(operations, run):
     # in two topics, e.g. finding zeros under both Equations and Graphs.
     metadata = operations.get_operations_metadata()
     commands = {name for group in TOPICS.values() for name in group}
-    assert len(commands) == 70
-    assert len(TOPICS) == 9
+    assert len(commands) == 102
+    assert len(TOPICS) == 10
     assert {"complex", "graphs", "equations", "matrices"} <= TOPICS.keys()
     assert "inequality" in TOPICS["equations"]
     assert "spectrum" in TOPICS["complex"]

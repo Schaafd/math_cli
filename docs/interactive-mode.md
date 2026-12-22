@@ -6,7 +6,11 @@ Start `math -i`. The session name and number of calculations appear at the top. 
 
 ## Math Lab
 
-Enter `/lab` to see the same nine topics as the Apple apps. Enter `/lab calculus`, `/lab matrices` or `/lab complex` to list examples. The 70 tools use the same inputs as **Example** on the phone. `/lab inequalities` and `/lab multivariable` also work as subject shortcuts. Enter `/lab derivative` to place an editable calculation on the tape. It only runs after Return. For a sign chart, enter `-1 < x^2 ≤ 9`. For a system, enter `2x+y=5; x-y=1`. Use explicit `solve 'x=3'` for a one-variable assignment-shaped equation.
+Press **Esc then V** to open Speak to Calculate on a Mac. Review the expression and insert at your cursor. Use `/speak` for a new draft or `/speak x squared plus two` for a typed phrase. Voice entry cannot run a command. The reviewed input goes onto the tape when you press Return.
+
+Enter `exact 1/3+1/6` for a fraction or `precision pi 100` for 100 significant digits. Use `/lab algebra` to find symbolic transformations, solvers and exact matrix tools.
+
+Enter `/lab` to see the same ten topics as the Apple apps. Enter `/lab calculus`, `/lab matrices` or `/lab complex` to list examples. The 102 tools use the same inputs as **Example** on the phone. `/lab inequalities` and `/lab multivariable` also work as subject shortcuts. Enter `/lab derivative` to place an editable calculation on the tape. It only runs after Return. For a sign chart, enter `-1 < x^2 ≤ 9`. For a system, enter `2x+y=5; x-y=1`. Use explicit `solve 'x=3'` for a one-variable assignment-shaped equation.
 
 Use `/lab point` to check coordinates without changing `ans` or recording a calculation. The syntax is `/lab point <plot type> '<formula>' <x> <y>`. Try `/lab point region 'x²+y²≤9; y>x' 0 3` for a point on the circle. Student and Grad Student show which conditions passed. You can also check a surface height, slope or difference between the two sides of an implicit equation using `surface`, `slope_field` or `implicit`.
 

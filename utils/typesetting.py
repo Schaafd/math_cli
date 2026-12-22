@@ -19,7 +19,7 @@ _directories = (Path.home() / "Applications", Path("/Applications"))
 _SIGNATURES = {"pdf": b"%PDF-", "png": b"\x89PNG\r\n\x1a\n", "tex": b"\\documentclass"}
 
 
-def renderer() -> Path:
+def renderer(*, voice: bool = False) -> Path:
     """Find a compatible signed app in an Applications folder, never via PATH."""
     if _mac:
         for parent in _directories:
@@ -37,6 +37,7 @@ def renderer() -> Path:
                     info.get("CFBundleIdentifier") != "com.codingzen.MathCLI.Quick"
                     or info.get("CFBundleExecutable") != "Math Zen"
                     or info.get("MathZenEquationRenderer") != 1
+                    or (voice and info.get("MathZenVoiceEntry") != 1)
                 ):
                     continue
                 check = subprocess.run(  # nosec B603
@@ -49,6 +50,11 @@ def renderer() -> Path:
                     return binary
             except (OSError, ValueError, plistlib.InvalidFileException, subprocess.SubprocessError):
                 continue
+    if voice:
+        raise ValueError(
+            "Install the latest Math Zen Mac app in Applications for live speech. "
+            "To enter a transcript anywhere, use math speak 'two plus three'."
+        )
     raise ValueError(
         "Install the latest Math Zen Mac companion in Applications for rendered math. "
         "Use 'math share latex' for plain LaTeX on any platform."

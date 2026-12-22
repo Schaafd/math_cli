@@ -602,10 +602,12 @@ def run_interactive_mode(
             prompt_continuation="... ",
         )
 
+    pending_formula = ""
     while True:
         try:
             if session:
-                user_input = session.prompt([("class:prompt", "❯ ")]).replace("\\\n", " ").strip()
+                default, pending_formula = pending_formula, ""
+                user_input = session.prompt([("class:prompt", "❯ ")], **({"default": default} if default else {})).replace("\\\n", " ").strip()
             else:
                 user_input = collect_multiline_input(
                     "Enter command: " if terminal else "", "... " if terminal else ""
@@ -634,6 +636,18 @@ def run_interactive_mode(
                 continue
 
             op_name, *arg_parts = shlex.split(user_input)
+            if op_name.lower() == "speak":
+                from cli.speech import draft
+
+                try:
+                    formula = draft(arg_parts)
+                    if session:
+                        pending_formula = formula
+                    else:
+                        print_info("Voice draft · " + formula)
+                except ValueError as exc:
+                    print_error(str(exc))
+                continue
             if op_name.lower() == "guide":
                 from cli.field_guide import guide
 
@@ -665,6 +679,10 @@ def run_interactive_mode(
                     execution = engine.execute(user_input)
                     result = execution.result
                 print_result(result)
+                from utils.results import math_details
+
+                for line in math_details(result):
+                    print_info(line)
                 if execution.warning:
                     print_error(execution.warning)
 

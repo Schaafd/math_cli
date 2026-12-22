@@ -1,6 +1,6 @@
 # Command reference
 
-The full installation includes 352 operations. Use `math --list-plugins` to see what
+The full installation includes 384 operations. Use `math --list-plugins` to see what
 is available locally, or `math inverse --help` for one operation. In the workspace,
 press `Ctrl+F` to find a command and `Tab` to put its example in the editor.
 
@@ -59,41 +59,73 @@ to the paths shown. Review paths before pressing Enter.
 
 | Usage | Try it | Install |
 | --- | --- | --- |
+| `apart <expression> <variable>` | `apart '(2*x+3)/(x^2-1)' x` | Base |
 | `arc_length <expression> <from> <to>` | `arc_length 'x^2' 0 1` | Scientific |
+| `assume <expression> <assumptions>` | `assume 'sqrt(x^2)' 'x>0'` | Base |
+| `cancel <expression>` | `cancel '(x^2-4)/(x-2)'` | Base |
+| `charpoly <matrix> <variable>` | `charpoly '[[1,1],[1,0]]' t` | Base |
+| `collect <expression> <variable>` | `collect 'a*x+b*x+2*x^2' x` | Base |
+| `complete_square <expression> <variable>` | `complete_square '2*x^2-8*x+5' x` | Base |
+| `complex_expand <expression>` | `complex_expand '(a+b*i)^3'` | Base |
 | `derivative <expression> <variable>`<br>`derivative <coefficient> <exponent> <x>` | `derivative 'x^3 + 2*x' x` | Scientific |
 | `derivative2 <expression> <variable>`<br>`derivative2 <coefficient> <exponent> <x>` | `derivative2 'x^3' x` | Scientific |
+| `det_exact <matrix>` | `det_exact '[[a,b],[c,d]]'` | Base |
+| `diff_exact <expression> <variable> [<order>]` | `diff_exact 'exp(a*x)*sin(x)' x 2` | Base |
 | `directional_limit <expression> <variable> <point> <side>` | `directional_limit 'abs(x)/x' x 0 left` | Scientific |
 | `divergence <x_values> <y_values>` | `divergence [0,1,4] [0,2,4]` | Base |
-| `expand <expression>` | `expand '(x+2)^3'` | Scientific |
+| `eigen_exact <matrix>` | `eigen_exact '[[1,1],[1,0]]'` | Base |
+| `exact <expression>` | `exact '1/3 + sqrt(8)/4'` | Base |
+| `expand <expression>` | `expand '(x+2)^3'` | Base |
+| `expand_trig <expression>` | `expand_trig 'sin(2*x+y)'` | Base |
 | `extrema <expression> <from> <to>` | `extrema 'x^3-3*x' -1.5 1.5` | Scientific |
-| `factor <expression>` | `factor 'x^2-9'` | Scientific |
+| `factor <expression>` | `factor 'x^2-9'` | Base |
+| `factor_complex <expression>` | `factor_complex 'x^4-1'` | Base |
 | `function_table <expression> <from> <to> <steps>` | `function_table 'x^2-1' -2 2 4` | Scientific |
 | `gradient <expression> <variables> ...` | `gradient 'x*y' x y` | Scientific |
 | `hessian <expression> <x> <y> [<z>]` | `hessian 'x^2+3*x*y+y^2' x y` | Scientific |
 | `implicit <expression> <from> <to>` | `implicit 'x^2+y^2=9' -4 4` | Scientific |
+| `implicit_diff <equation> <dependent> <independent>` | `implicit_diff 'x^2+y^2=25' y x` | Base |
 | `inequality <comparison> [<variable>]` | `inequality '(x-2)/(x+1) ≤ 0'` | Scientific |
+| `inequality_exact <comparison> [<variable>]` | `inequality_exact 'x^2<2' x` | Base |
+| `integral_exact <expression> <variable> <lower> <upper>` | `integral_exact 'exp(-x^2)' x -inf inf` | Base |
 | `integrate <function> <lower> <upper>`<br>`integrate <coefficient> <exponent> <a> <b>` | `integrate 'x^2' 0 3` | Scientific |
-| `integrate_symbolic <expression> <variable>`<br>`integrate_symbolic <coefficient> <exponent>` | `integrate_symbolic '2*x' x` | Scientific |
+| `integrate_symbolic <expression> <variable>`<br>`integrate_symbolic <coefficient> <exponent>` | `integrate_symbolic '2*x' x` | Base |
+| `inverse_exact <matrix>` | `inverse_exact '[[1,2],[3,4]]'` | Base |
 | `laplacian <expression> <variables> ...` | `laplacian 'x^2+y^2' x y` | Scientific |
 | `limit <expression> <variable> <point>`<br>`limit <coefficient> <exponent> <point>` | `limit 'sin(x)/x' x 0` | Scientific |
+| `limit_exact <expression> <variable> <point>` | `limit_exact '(1+1/x)^x' x inf` | Base |
 | `nth_derivative <expression> <variable> <order>` | `nth_derivative 'x^5' x 3` | Scientific |
 | `partial <expression> <variable> [<other_vars> ...]`<br>`partial <coefficient> <exponent> <x>` | `partial 'x^2*y' x` | Scientific |
+| `poly_gcd <first> <second> <variable>` | `poly_gcd 'x^3-1' 'x^2-1' x` | Base |
+| `polydiv <dividend> <divisor> <variable>` | `polydiv 'x^3+2*x+1' x-1 x` | Base |
+| `precision <expression> [<digits>]` | `precision pi 50` | Base |
+| `product_exact <expression> <variable> <lower> <upper>` | `product_exact k k 1 n` | Base |
 | `product_over <expression> <variable> <start> <end>` | `product_over 'k' k 1 6` | Scientific |
+| `rationalize <expression>` | `rationalize '1/(sqrt(3)+sqrt(2))'` | Base |
 | `recurrence <expression> <initial> <steps>` | `recurrence '3.2*y*(1-y)' 0.2 8` | Scientific |
 | `region <expression> <from> <to>` | `region 'x^2+y^2<=9; y>x' -4 4` | Scientific |
 | `rk4 <expression> <x0> <y0> <end> <steps>` | `rk4 'x+y' 0 1 1 8` | Scientific |
 | `roots_in <equation> <from> <to>` | `roots_in 'cos(x)=x' 0 1` | Scientific |
+| `rref_exact <matrix>` | `rref_exact '[[2,1,1],[1,-1,0]]'` | Base |
 | `series <start> <end> <step>` | `series 0 10 2` | Base |
-| `simplify <expression>` | `simplify '(x^2-1)/(x-1)'` | Scientific |
+| `series_exact <expression> <variable> <point> <order>` | `series_exact 'sin(x)/x' x 0 8` | Base |
+| `simplify <expression>` | `simplify '(x^2-1)/(x-1)'` | Base |
 | `slope_at <expression> <x>` | `slope_at 'x^3-2*x' 2` | Scientific |
 | `slope_field <expression> <from> <to>` | `slope_field 'x-y' -3 3` | Scientific |
 | `solve <equation> [<variable>]` | `solve 'x^3-1=0'` | Scientific |
+| `solve_exact <equation> [<variable>]` | `solve_exact 'a*x^2+b*x+c=0' x` | Base |
 | `solve_ode <slope> <y0> <x0> <x_end> <steps>` | `solve_ode 2 1 0 4 4` | Base |
+| `solve_real <equation> [<variable>]` | `solve_real 'sin(x)=1/2' x` | Base |
+| `solve_system <equations> <variables>` | `solve_system 'x+y=5; x*y=6' x,y` | Base |
+| `substitute <expression> <replacements>` | `substitute 'a*x^2+b' 'a=1/3; b=2; x=3'` | Base |
+| `sum_exact <expression> <variable> <lower> <upper>` | `sum_exact 'k^2' k 1 n` | Base |
 | `summation <expression> <variable> <start> <end>` | `summation 'k^2' k 1 10` | Scientific |
 | `surface <expression> <from> <to>` | `surface 'sin(x)*cos(y)' -4 4` | Scientific |
 | `system <equations>` | `system '2x+y=5; x-y=1'` | Scientific |
 | `tangent <expression> <x>` | `tangent 'x^2' 2` | Scientific |
 | `taylor <expression> <variable> <point> <order>`<br>`taylor <function> <point> <terms>` | `taylor 'sin(x)' x 0 5` | Scientific |
+| `together <expression>` | `together '1/x+1/(x+1)'` | Base |
+| `trigsimp <expression>` | `trigsimp 'sin(x)^4-cos(x)^4'` | Base |
 
 ## Charts
 

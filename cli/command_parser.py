@@ -83,7 +83,7 @@ def create_global_argument_parser() -> argparse.ArgumentParser:
     modes = parser.add_mutually_exclusive_group()
 
     modes.add_argument(
-        "--interactive", "-i", action="store_true", help="Run the full-screen interactive app"
+        "--interactive", action="store_true", help="Run the full-screen interactive app"
     )
     modes.add_argument(
         "--classic-interactive",
@@ -131,7 +131,22 @@ def parse_global_args(
 ) -> Tuple[argparse.Namespace, List[str]]:
     """Parse known global arguments and return the remainder of ``argv``."""
 
-    return parser.parse_known_args(argv)
+    # argparse groups short options even when allow_abbrev is False. That
+    # turned -inf (a common integral bound) into -i plus a broken option.
+    # Treat -i as a mode only before a command. In "exact -i" it is math.
+    values = list(argv)
+    takes_value = {"--theme", "--notebook", "--plugin-dir"}
+    skip = False
+    for index, value in enumerate(values):
+        if skip:
+            skip = False
+        elif value == "-i":
+            values[index] = "--interactive"
+        elif value in takes_value:
+            skip = True
+        elif value == "--" or value in ("--exact", "--digits") or not value.startswith("--"):
+            break
+    return parser.parse_known_args(values)
 
 
 def create_argument_parser(
@@ -191,7 +206,7 @@ def suggest_operation_names(
         candidate for candidate in candidates if candidate.lower().startswith(unknown_lower)
     ]
     if prefix_matches:
-        return prefix_matches[:max_suggestions]
+        return sorted(prefix_matches, key=len)[:max_suggestions]
 
     token_prefix_matches = [
         candidate

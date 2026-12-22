@@ -538,12 +538,14 @@ wheels = [
 
 [[package]]
 name = "math-cli"
-version = "0.7.0"
+version = "0.8.0"
 source = { editable = "." }
 dependencies = [
+    { name = "mpmath" },
     { name = "prompt-toolkit" },
     { name = "psutil" },
     { name = "rich" },
+    { name = "sympy" },
 ]
 
 [package.optional-dependencies]
@@ -554,7 +556,6 @@ all = [
     { name = "pandas" },
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "sympy" },
 ]
 data = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -576,14 +577,12 @@ plot = [
     { name = "pandas" },
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "sympy" },
 ]
 scientific = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "sympy" },
 ]
 test = [
     { name = "pytest" },
@@ -596,6 +595,7 @@ requires-dist = [
     { name = "build", marker = "extra == 'dev'", specifier = ">=1.2.0,<2" },
     { name = "mcp", marker = "extra == 'all'", specifier = ">=2.3,<3" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3,<3" },
+    { name = "mpmath", specifier = "==1.3.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.15.0,<2" },
     { name = "numpy", marker = "extra == 'all'", specifier = ">=1.24.0,<3" },
     { name = "numpy", marker = "extra == 'data'", specifier = ">=1.24.0,<3" },
@@ -613,9 +613,7 @@ requires-dist = [
     { name = "scipy", marker = "extra == 'all'", specifier = ">=1.10.0,<2" },
     { name = "scipy", marker = "extra == 'plot'", specifier = ">=1.10.0,<2" },
     { name = "scipy", marker = "extra == 'scientific'", specifier = ">=1.10.0,<2" },
-    { name = "sympy", marker = "extra == 'all'", specifier = ">=1.12,<2" },
-    { name = "sympy", marker = "extra == 'plot'", specifier = ">=1.12,<2" },
-    { name = "sympy", marker = "extra == 'scientific'", specifier = ">=1.12,<2" },
+    { name = "sympy", specifier = "==1.14.0" },
 ]
 provides-extras = ["mcp", "scientific", "data", "plot", "all", "test", "dev"]
 

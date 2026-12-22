@@ -24,6 +24,7 @@ from utils.sessions import get_session_manager
 
 SLASH_COMMANDS: Dict[str, str] = {
     "/help": "Show help and shortcuts",
+    "/speak": "Dictate into the editor · Esc V or /speak two plus three",
     "/lab": "Explore advanced math or load an example · /lab solve",
     "/level": "Choose student, grad, phd or whiz for guidance",
     "/guide": "Open the Field Guide · e.g. /guide graphs",
@@ -685,6 +686,9 @@ class FullScreenInteractiveApp:
             )
             if not refreshed or execution.kind in {"import", "info"} or "Session not saved" in execution.warning:
                 self._append_output(f"  = {result}")
+            from utils.results import math_details
+            for line in math_details(execution.result):
+                self._append_output(f"  · {line}")
             if execution.kind in {"command", "expression"} and self._study_level != "whiz":
                 from cli.study import coaching
                 for step in coaching(text, execution.result, self._study_level, self.operations_metadata):
@@ -1066,6 +1070,7 @@ class FullScreenInteractiveApp:
         handlers = {
             "/help": self._slash_help,
             "/guide": self._slash_guide,
+            "/speak": self._slash_speak,
             "/lab": self._slash_lab,
             "/level": self._slash_level,
             "/operations": self._slash_operations,
@@ -1139,6 +1144,19 @@ class FullScreenInteractiveApp:
             self.output_lines = [line for line in self.output_lines if not line.startswith("  · ")]
             self._render_transcript()
         self.status = " · ".join(LEVELS[level])
+
+    @guarded_action
+    def _slash_speak(self, args: List[str]) -> None:
+        from cli.speech import draft
+
+        formula = draft(args)
+        self._show_calculator()
+        buffer = self.input.buffer
+        if buffer.selection_state is not None:
+            buffer.cut_selection()
+        buffer.insert_text(formula, fire_event=False)
+        self.status = "Voice draft · edit, then press Enter to calculate"
+        self._refresh()
 
     @guarded_action
     def _slash_lab(self, args: List[str]) -> None:
@@ -2938,6 +2956,7 @@ class FullScreenInteractiveApp:
             "",
             "  ─ Find and reuse",
             "  Esc G       Field Guide for this command",
+            "  Esc V       Dictate into the formula at the cursor",
             "  /guide      All illustrated guides",
             "  /lab        Advanced tools and editable examples",
             "  /level      Student, Grad Student, PhD or Math Whiz",
@@ -3216,6 +3235,7 @@ class FullScreenInteractiveApp:
         self._bind(kb, "focus_input", lambda event: self._show_calculator())
 
         self._bind(kb, "guide", lambda event: self._contextual_guide())
+        self._bind(kb, "speak", lambda event: self._slash_speak([]))
 
         @kb.add("c-r", eager=True)
         def _(event: Any) -> None:

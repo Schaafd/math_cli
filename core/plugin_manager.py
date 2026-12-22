@@ -248,7 +248,15 @@ class PluginManager:
 
     def execute_operation(self, operation_name: str, *args, **kwargs):
         """Resolve values at call time, preserving names and unevaluated function bodies."""
-        if operation_name == "def" and args:
+        operation = self.operations.get(operation_name)
+        if getattr(operation, "preserve_literals", False):
+            # A decimal literal must reach the exact parser unchanged, even
+            # if it happens to look like a binary floating-point token.
+            args = tuple(
+                self._resolve(arg) if isinstance(arg, str) and arg.startswith("$") else arg
+                for arg in args
+            )
+        elif operation_name == "def" and args:
             if args[0] in self.operations:
                 raise ValueError(f"Cannot redefine built-in operation '{args[0]}'")
         else:
@@ -261,7 +269,6 @@ class PluginManager:
                 for key, value in kwargs.items()
             }
 
-        operation = self.operations.get(operation_name)
         if operation is not None:
             numeric = issubclass(operation, NumericOperation)
             if numeric:

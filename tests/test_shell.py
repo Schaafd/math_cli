@@ -9,6 +9,9 @@ from math_cli import main
     "args,expected",
     [
         (["-3 + 2"], "-1"),
+        (["integral_exact", "exp(-x^2)", "x", "-inf", "inf"], "sqrt(pi)"),
+        (["--exact", "-i"], "-I"),
+        (["exact", "-i*x"], "-I*x"),
         (["-2", "^", "2"], "-4"),
         (["-.25"], "-0.25"),
         (["add", "-1e-3", "2"], "1.999"),
@@ -110,7 +113,7 @@ def test_show_simple_decimals_without_binary_noise(capsys):
     assert main(["0.1+0.2"]) == 0
     assert capsys.readouterr().out == "Result: 0.3\n"
     assert main(["--plain", "0.1+0.2"]) == 0
-    assert capsys.readouterr().out == "0.30000000000000004\n"
+    assert capsys.readouterr().out == "0.3\n"
     assert main(["1.0000000000000002"]) == 0
     assert capsys.readouterr().out == "Result: 1.0000000000000002\n"
     assert main(["1e-24"]) == 0

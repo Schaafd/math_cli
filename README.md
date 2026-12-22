@@ -38,17 +38,40 @@ python -m pip install -e '.[all]'
 
 | Install target | Includes |
 | --- | --- |
-| `.` | 224 operations including arithmetic, statistics, unit conversions, complex numbers, scripts and basic charts |
-| `.[scientific]` | 325 operations including Math Lab, matrices, symbolic calculus, advanced statistics and number theory |
-| `.[data]` | 266 operations including matrices, table operations, additional charts and list-based data tools |
+| `.` | 276 operations including arithmetic, exact algebra, high precision, statistics, conversions and scripts |
+| `.[scientific]` | 357 operations including Math Lab, matrices, symbolic calculus, advanced statistics and number theory |
+| `.[data]` | 318 operations including matrices, table operations, additional charts and list-based data tools |
 | `.[mcp]` | The base operations plus the local MCP server |
-| `.[all]` | All 352 operations and the local MCP server |
+| `.[all]` | All 384 operations and the local MCP server |
 
 The `plot` extra is still available for existing installations. Use `math --list-plugins` for the exact set available on your machine.
 
+## Keep the fraction or choose the digits
+
+Type a calculation directly, or use a command from the Algebra section of Math Lab. Quote expressions with spaces, powers or parentheses to keep your shell from interpreting them.
+
+```sh
+math --exact '1/3 + 1/6'
+math --digits 60 'sqrt(2)'
+math factor 'x^4-1'
+math solve_exact 'x^2=2' x
+math diff_exact 'exp(a*x)*sin(x)' x 2
+math integral_exact 'exp(-x^2)' x -inf inf
+math det_exact '[[a,b],[c,d]]'
+math "exact '1/7' | precision 50"
+```
+
+`exact` keeps decimals as rational numbers. `precision` accepts 1 to 250 significant digits. Start from a formula or an exact result to use those digits. A rounded input has already lost information. Ordinary scientific functions and plots still use floating point. Check the displayed domain conditions before reusing an answer. Large expansions, unsupported functions and results that cannot be verified within the calculator’s limits can return an error.
+
+## Speak into a draft
+
+On a Mac with Math Zen installed, `math speak` opens a local review panel. Press Start and allow microphone and speech recognition access. The panel uses on-device US English recognition. Confirm the formula to return it to the terminal. Press **Esc then V** on the tape to insert at the cursor. In either interactive mode, use `/speak` to prepare a draft. Nothing runs until you press Return.
+
+Try `math speak 'one third plus one sixth'` with a typed phrase on any platform. Use `math speak --insert 'x squared equals two'` to get the reviewed expression alone. If recognition is unavailable, type a phrase in the panel or enter your expression normally.
+
 ## Explore Math Lab
 
-Install the scientific or all extras. Use `math lab` to see the same nine topics and 70 tools as the app. Try `math lab matrices` or `math lab complex` for editable examples. Inside `math -i`, `/lab system` loads an editable problem. Press Return to run it. Select the amount of coaching with `/level student`, `/level grad`, `/level phd` or `/level whiz`. The choice stays local to the tape. All four levels have the same math.
+Install the scientific or all extras. Use `math lab` to see the same ten topics and 102 tools as the app. Try `math lab matrices` or `math lab complex` for editable examples. Inside `math -i`, `/lab system` loads an editable problem. Press Return to run it. Select the amount of coaching with `/level student`, `/level grad`, `/level phd` or `/level whiz`. The choice stays local to the tape. All four levels have the same math.
 
 ```sh
 math 'x^2 - 5x + 6 = 0'

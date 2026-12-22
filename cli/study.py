@@ -5,6 +5,7 @@ from __future__ import annotations
 import shlex
 
 from cli.examples import example_for
+from core.symbolic_catalog import FORMS, NEW
 
 LEVELS = {
     "student": ("Student", "Method, worked steps and examples"),
@@ -94,6 +95,10 @@ TOPICS = {
     ),
     "finance": ("loan_payment", "future_value"),
 }
+for _command, _form in FORMS.items():
+    if _command in NEW:
+        TOPICS[_form.topic] = (*TOPICS.get(_form.topic, ()), _command)
+
 # Keep the original subject searches working without showing extra categories.
 _RELATED = {
     "inequalities": ("inequality", "region", "implicit"),

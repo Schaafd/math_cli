@@ -4,6 +4,10 @@ These are calculator input, never shell commands. Selecting an example only
 fills the editor. Data examples use measures.csv with city, day, units and cost.
 """
 
+import shlex
+
+from core.symbolic_catalog import FORMS, NEW
+
 # Keep operations with the same shape together. Every example is exercised
 # through the command engine in tests/test_examples.py.
 _ARGUMENTS = {
@@ -185,6 +189,10 @@ _GROUPS = [
 ]
 for _names, _sample in _GROUPS:
     _ARGUMENTS.update(dict.fromkeys(_names.split(), _sample))
+
+
+for _name in NEW:
+    _ARGUMENTS[_name] = shlex.join(FORMS[_name].sample)
 
 
 def example_for(name: str, info: dict) -> str | None:

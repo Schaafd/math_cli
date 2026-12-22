@@ -6,6 +6,7 @@ import math
 import operator
 import re
 from collections.abc import Callable
+from decimal import Context, Decimal, localcontext
 from typing import Any
 
 from core.numbers import factorial, power, require_number
@@ -78,6 +79,21 @@ class Expression:
         self._take()
 
     def evaluate(self) -> Any:
+        # The same grammar and 36-digit literal budget as the native apps.
+        # A sum or product of these finite decimals fits the 38-digit context.
+        # Round once when returning to the standard numeric workspace.
+        if (
+            type(self) is Expression
+            and "." in self.source
+            and len(self.tokens) > 2
+            and len(self.source) <= 256
+            and "**" not in self.source
+            and re.fullmatch(r"[0-9.()+*\s-]+", self.source)
+            and sum(c.isdigit() for c in self.source) <= 36
+        ):
+            with localcontext(Context(prec=38)):
+                value = _DecimalExpression(self.source, self.lookup, self.call).evaluate()
+                return float(value)
         try:
             value = self._parse(0)
         except RecursionError as exc:
@@ -148,3 +164,19 @@ EXTRA_FUNCTIONS = {
     "log10": math.log10,
     "pow": power,
 }
+
+
+class _DecimalExpression(Expression):
+    """Only +, -, * and parentheses reach this path. No variables or calls."""
+
+    @staticmethod
+    def literal(lexeme: str):
+        if lexeme == ".":
+            raise ValueError("A decimal point needs a digit")
+        return Decimal(lexeme)
+
+    @staticmethod
+    def check(value, *_):
+        if not isinstance(value, Decimal) or not value.is_finite():
+            raise ValueError("Expected a finite decimal")
+        return value

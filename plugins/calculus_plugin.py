@@ -234,22 +234,6 @@ class LaplacianOperation(MathOperation):
         return str(sum(sp.diff(expr, _symbol(var), 2) for var in variables))
 
 
-class IntegrateSymbolicOperation(MathOperation):
-    name = "integrate_symbolic"
-    category = "calculus"
-    args = ["expression", "variable"]
-    alternate_args = (("coefficient", "exponent"),)
-    help = "Return an antiderivative, omitting the arbitrary integration constant"
-
-    @classmethod
-    def execute(cls, expression, variable):
-        if _numeric(expression) and _numeric(variable):
-            x = sp.Symbol("x")
-            return str(sp.integrate(expression * x**variable, x))
-        expr = _parse_expression(expression, [variable])
-        return str(sp.integrate(expr, _symbol(variable)))
-
-
 class IntegrateDefiniteOperation(MathOperation):
     name = "integrate"
     category = "calculus"
@@ -353,60 +337,3 @@ class TaylorSeriesOperation(MathOperation):
             if sp.expand(left - series) != 0:
                 raise ValueError("The Taylor expansions disagree on opposite sides")
         return str(series)
-
-
-class SimplifyOperation(MathOperation):
-    name = "simplify"
-    category = "calculus"
-    args = ["expression"]
-    help = "Simplify a formula, e.g. simplify 'sin(x)^2 + cos(x)^2'"
-
-    @classmethod
-    def execute(cls, expression):
-        return str(sp.simplify(_parse_expression(expression)))
-
-
-def _expansion_size(expr):
-    """Conservative term count before SymPy distributes products over sums."""
-    if not expr.args:
-        return 1
-    sizes = [_expansion_size(child) for child in expr.args]
-    if expr.is_Add:
-        terms = sum(sizes)
-    elif expr.is_Mul:
-        terms = math.prod(sizes)
-    elif expr.is_Pow and expr.exp.is_Integer and sizes[0] > 1:
-        # Number of multisets of this degree over the terms in the base.
-        degree = abs(int(expr.exp))
-        if degree > 2048:
-            raise ValueError("Expansion too large. Reduce the exponent.")
-        terms = math.comb(sizes[0] + degree - 1, degree)
-    else:
-        terms = 1
-    if terms > 2048:
-        raise ValueError("Expansion too large. Reduce the number of terms or the exponent.")
-    return terms
-
-
-class ExpandOperation(MathOperation):
-    name = "expand"
-    category = "calculus"
-    args = ["expression"]
-    help = "Expand a polynomial, e.g. expand '(x+1)^3'"
-
-    @classmethod
-    def execute(cls, expression):
-        expr = _parse_expression(expression)
-        _expansion_size(expr)
-        return str(sp.expand(expr))
-
-
-class FactorOperation(MathOperation):
-    name = "factor"
-    category = "calculus"
-    args = ["expression"]
-    help = "Factor a polynomial, e.g. factor 'x^2-1'"
-
-    @classmethod
-    def execute(cls, expression):
-        return str(sp.factor(_parse_expression(expression)))

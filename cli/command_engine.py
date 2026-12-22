@@ -300,13 +300,20 @@ class MathCommandEngine:
                 args = [*shlex.split(header)[1:], "=", body.strip()]
             return self.plugin_manager.execute_operation(operation, *args), "command"
 
-        if piped and not any(arg.lower() in ("ans", "$", "$ans") for arg in args):
+        literal = getattr(self.plugin_manager.operations.get(operation), "preserve_literals", False)
+        # Expand ans only inside the data-only formula grammar, after
+        # splitting commands. Stored text can never introduce a new step.
+        placeholder = re.compile(r"(?<![\w$])(?:\$?ans)(?!\w)", re.IGNORECASE)
+        inline_answer = literal and any(placeholder.search(a) for a in args)
+        if piped and not inline_answer and not any(arg.lower() in ("ans", "$", "$ans") for arg in args):
             args.insert(0, "$")
         if operation in ("get", "unset", "undef", "eval"):
             values = args
         else:
             category = self.operations_metadata.get(operation, {}).get("category")
-            arrays = (
+            if literal and len(args) > 1 and len(self.operations_metadata[operation]["args"]) == 1:
+                args = [" ".join(args)]
+            arrays = not literal and (
                 self.operations_metadata.get(operation, {}).get("alternate_args")
                 or category in {"matrix", "statistics", "number_theory"}
                 or operation
@@ -326,8 +333,11 @@ class MathCommandEngine:
                         depth = 0
                 elif arg.lower() in ("ans", "$", "$ans"):
                     values.append(self._previous(previous))
+                elif literal and placeholder.search(arg):
+                    saved = str(self._previous(previous))
+                    values.append(placeholder.sub(lambda _, value=saved: f"({value})", arg))
                 else:
-                    values.append(coerce_argument_value(arg))
+                    values.append(arg if literal else coerce_argument_value(arg))
             if pending:
                 raise ValueError("Expected ']' to close the array")
         return self._invoke(operation, values), "command"

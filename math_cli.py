@@ -15,7 +15,7 @@ from cli.command_parser import (
     parse_global_args,
 )
 from core.plugin_manager import PluginManager
-from utils.results import display_result
+from utils.results import display_result, math_details
 from utils.terminal import Terminal
 from utils.helpers import format_operation_help, format_plugin_list, format_quick_start
 
@@ -80,6 +80,17 @@ def _run(argv: list[str], errors: Terminal) -> int:
             output.help(USAGE)
         else:
             print(guide(args[1:], plain=options.plain, reader=options.screen_reader))
+        return 0
+
+    if not interactive and not options.list_plugins and args[:1] == ["speak"]:
+        from cli.speech import USAGE, preview
+
+        if help_requested:
+            output.help(USAGE)
+        elif options.notebook:
+            raise ValueError("Use /speak inside the calculator to review before saving.")
+        else:
+            print(preview(args[1:], plain=options.plain))
         return 0
 
     if not interactive and not options.list_plugins and args[:1] == ["mcp"]:
@@ -148,6 +159,13 @@ def _run(argv: list[str], errors: Terminal) -> int:
 
     from cli.command_engine import MathCommandEngine
 
+    if args[0] in ("--exact", "--digits"):
+        if args[0] == "--exact" and len(args) >= 2:
+            args = ["exact", " ".join(args[1:])]
+        elif args[0] == "--digits" and len(args) >= 3:
+            args = ["precision", " ".join(args[2:]), args[1]]
+        else:
+            raise ValueError("Use --exact <expression> or --digits <count> <expression>")
     first = args[0]
     if first.startswith("--"):
         raise ValueError(f"Unknown option {first!r}. See --help")
@@ -180,6 +198,8 @@ def _run(argv: list[str], errors: Terminal) -> int:
         print(result)
     else:
         output.result(display_result(result))
+        for line in math_details(result):
+            print(output.paint("    " + line, "hint"))
     return 0
 
 

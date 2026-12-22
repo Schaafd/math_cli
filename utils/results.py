@@ -14,3 +14,27 @@ def display_result(value: Any) -> str:
         if not short.is_integer() and abs(value - short) <= math.ulp(value):
             return str(short)
     return str(value)
+
+
+class SymbolicText(str):
+    """A portable text value with optional, local-only display details.
+
+    History, pipes, MCP and sync still get an ordinary result string. Never
+    accept attached markup or executable content from imported workspaces.
+    """
+
+    def __new__(cls, value: str, details: dict[str, str] | None = None):
+        result = super().__new__(cls, value)
+        result.details = details or {}
+        return result
+
+
+def math_details(value: Any) -> list[str]:
+    if not isinstance(value, SymbolicText):
+        return []
+    rows = []
+    if estimate := value.details.get("approximation"):
+        rows.append("≈ " + estimate)
+    if note := value.details.get("note"):
+        rows.append(note)
+    return rows
