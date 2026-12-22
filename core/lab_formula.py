@@ -12,7 +12,8 @@ from cli.expression import Expression
 
 _SIGNS = re.compile(r"(<=|>=|!=|==|[<>=])")
 _SUPERSCRIPT = "⁰¹²³⁴⁵⁶⁷⁸⁹"
-_DIGITS = str.maketrans(_SUPERSCRIPT, "0123456789")
+_DIGITS = str.maketrans(_SUPERSCRIPT + "⁺⁻", "0123456789+-")
+_POWER = re.compile(f"(?<![{_SUPERSCRIPT}⁺⁻])[⁺⁻]?[{_SUPERSCRIPT}]+")
 _CONSTANTS = {"pi": math.pi, "e": math.e, "E": math.e}
 _BINARY = {
     "+": operator.add,
@@ -99,7 +100,7 @@ def normalize(source) -> str:
         source = str(number(source))
     if len(source.encode()) > 1024 or not source.strip() or "\n" in source:
         raise ValueError("Use one formula up to 1,024 bytes")
-    text = re.sub(f"[{_SUPERSCRIPT}]+", lambda m: "^" + m[0].translate(_DIGITS), source)
+    text = _POWER.sub(lambda m: "^" + m[0].translate(_DIGITS), source)
     text = re.sub(r"π(?=[^\W\d])", "pi*", text)
     return text.strip().translate(
         str.maketrans({"≤": "<=", "≥": ">=", "≠": "!=", "·": "*", "−": "-", "π": "pi"})
@@ -129,7 +130,10 @@ def direct(source: str):
         return None
     if ";" in source:
         return "system", [source]
-    if re.match(r"^([^\W\d]\w*)\s*=(?!=)", source):
+    # A superscript is a Unicode word character but represents a power
+    # here. Preserve assignments such as x2 = 9 while solving x² = 9.
+    assignment = re.match(r"^([^\W\d]\w*)\s*=(?!=)", source)
+    if assignment and assignment[1].isidentifier():
         return None
     terms, signs = relation(source)
     names = sorted({name for t in terms for name in t.names()} - {*_CONSTANTS, "i", "j", "I"})

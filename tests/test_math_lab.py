@@ -25,6 +25,12 @@ def run(operations):
     ("source", "expected"),
     [
         ("x² − 9 = 0", [-3, 3]),
+        ("x² = 9", [-3, 3]),
+        ("z²=-1", "[-i, i]"),
+        ("x⁻²=4", [-0.5, 0.5]),
+        ("x⁺²=4", [-2, 2]),
+        ("x¹²=0", [0]),
+        ("x⁴ + 4 = 0", "[-1 - i, -1 + i, 1 - i, 1 + i]"),
         ("limit '(3x^2-1)/(2x^2+x)' x inf", "3/2"),
         ("limit '1/x' x ∞", "0"),
         ("limit 'x^3' x −∞", "-∞"),
@@ -231,6 +237,9 @@ def test_assignments_and_method_boundaries(run):
     assert run("x=7") == 7
     assert run("x==3") == [3]
     assert run("x^2=4") == [-2, 2]
+    assert run("x2 = 17") == 17
+    assert run("x²=4") == [-2, 2]
+    assert get_variable_store().get("x2") == 17
     assert run("x<0") == "(-∞, 0)"
     assert get_variable_store().get("x") == 7
     assert run("x+1") == 8

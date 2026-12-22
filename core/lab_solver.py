@@ -197,7 +197,8 @@ def polyroots(coefficients):
 def _complex_text(z):
     if z.imag == 0:
         return label(z.real)
-    suffix = ("" if abs(z.imag) == 1 else label(abs(z.imag))) + "i"
+    magnitude = label(abs(z.imag))
+    suffix = ("" if magnitude == "1" else magnitude) + "i"
     if z.real == 0:
         return ("-" if z.imag < 0 else "") + suffix
     return label(z.real) + (" - " if z.imag < 0 else " + ") + suffix
