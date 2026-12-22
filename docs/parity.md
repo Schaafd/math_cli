@@ -1,6 +1,6 @@
 # Terminal and iPhone compatibility
 
-The native development build regenerates its 384-command catalog from a pinned terminal revision. Its [exchange suite](https://github.com/Schaafd/math_cli_iOS/blob/agent/ios-calculator-workspace/Tools/check_exchange.py) runs the same calculations through Python and Swift. Math Lab checks cover 102 editable examples, exact operations, rejected inputs, numerical tolerances and portable text plots. The Mac and iPhone share the Swift UI components for the Lab, the bounded formula grammar, the embedded engine and the offline speech editor. The full terminal installation adds the same formula tools. Select a notebook in the terminal or on iOS for persistent work. The Mac companion offers a separate scratchpad. Both clients can sync opt-in notebooks through a shared iCloud Drive folder.
+The native development build regenerates its 384-command catalog from a pinned terminal revision. The Apple project is private. Its exchange suite runs the same calculations through Python and Swift. You can try the examples in the public [Field Guide](https://schaafd.github.io/math_cli_iOS/lab.html). Math Lab checks cover 102 editable examples, exact operations, rejected inputs, numerical tolerances and portable text plots. The Mac and iPhone share the Swift UI components for the Lab, the bounded formula grammar, the embedded engine and the offline speech editor. The full terminal installation adds the same formula tools. Select a notebook in the terminal or on iOS for persistent work. The Mac companion offers a separate scratchpad. Both clients can sync opt-in notebooks through a shared iCloud Drive folder.
 
 ## Historical baseline
 
@@ -8,8 +8,8 @@ These three earlier checks compare an older iOS checkout. Counts and differences
 
 | Check | What was checked | Result |
 | --- | --- | --- |
-| Command names | The [iPhone guide](https://github.com/Schaafd/math_cli_iOS/blob/f44acc453bc0e5de3a8670f99d0afe18ac8b8b47/Docs/IOS_APP_GUIDE.md) against a full terminal installation | All 232 documented names are present among the CLI's original 307 operations. Argument forms can differ. |
-| Direct operation results | One sample each from 199 compiled [Swift operations](https://github.com/Schaafd/math_cli_iOS/tree/f44acc453bc0e5de3a8670f99d0afe18ac8b8b47/MathCLI/Core/Operations) compared with the terminal engine | 190 agree. Nine differences are recorded below. |
+| Command names | The [iPhone command list](../tests/fixtures/ios_commands.json) against a full terminal installation | All 232 documented names are present among the CLI's original 307 operations. Argument forms can differ. |
+| Direct operation results | One sample each from 199 compiled [Swift operations](../tests/fixtures/swift_samples.json) compared with the terminal engine | 190 agree. Nine differences are recorded below. |
 | Workflows | [23 portable cases](../tests/fixtures/portable_calculations.json) with 88 steps, including errors, formulas and previous results | Run by the terminal suite. This early check used the terminal runner. |
 
 That Swift check compiles the operation definitions on macOS with Foundation and Accelerate. It calls the operations directly with argument tokens. The original checks did not exercise the Swift parser, rendering or storage.

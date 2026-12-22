@@ -133,7 +133,7 @@ math --notebook Garden share printer history --hide-results worksheet.svg
 math --notebook Garden share markdown 1-2
 ~~~
 
-On macOS, install the [Math Zen companion](https://github.com/Schaafd/math_cli_iOS/tree/agent/ios-calculator-workspace/Tools/Mac) in `~/Applications` or `/Applications`. The **Ivory**, **Midnight** and **Clear** styles use the same offline LaTeX renderer as the phone. Choose PDF for a multipage notebook, transparent PNG for a slide, or a full `.tex` document for editing. The older `math share latex` command still prints a source fragment on any platform. No TeX installation is required to render the images or PDFs.
+On macOS, the [native Math Zen companion](https://schaafd.github.io/math_cli_iOS/terminal.html#mac) is available to private testers separately. If you have a trusted build, place it in `~/Applications` or `/Applications`. You can use typed voice phrases and export LaTeX source without it. The **Ivory**, **Midnight** and **Clear** styles use the same offline LaTeX renderer as the phone. Choose PDF for a multipage notebook, transparent PNG for a slide, or a full `.tex` document for editing. The older `math share latex` command still prints a source fragment on any platform. No TeX installation is required to render the images or PDFs.
 
 ```sh
 math share ivory --equation '(1 + sqrt(5))/2' ratio.pdf
