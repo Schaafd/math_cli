@@ -3,6 +3,7 @@ name: ci
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,6 +14,7 @@ concurrency:
 
 jobs:
   test:
+    if: github.event_name == 'workflow_dispatch' || vars.MATH_ZEN_HOSTED_CHECKS == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -45,6 +47,7 @@ jobs:
         run: python scripts/check_mcp_catalog.py
 
   package-smoke:
+    if: github.event_name == 'workflow_dispatch' || vars.MATH_ZEN_HOSTED_CHECKS == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

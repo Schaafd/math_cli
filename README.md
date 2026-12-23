@@ -236,6 +236,10 @@ uv run --frozen --all-extras python -m pytest -q
 uv run --frozen --all-extras python -m scripts.command_reference
 ```
 
+For a release, run `python3 scripts/check_local.py` from a trusted, clean commit on macOS or Linux. Use Python 3.11 or newer, Git and uv. If needed, run `uv python install 3.11 3.12 3.13 3.14 3.15` first. Each version runs in a temporary checkout with its own environment and empty home. The script checks the locked dependencies, syntax, lint, types, security, tests and coverage. Python 3.11 also verifies the source archive and an installed wheel. Python 3.13 exercises the full MCP catalog. The first run can download packages. Use `--python 3.13` to run just one version or `--report /path/to/new-file.json` to retain a receipt outside the checkout.
+
+Hosted checks are opt-in. Dispatch the **ci** workflow manually or set the repository variable `MATH_ZEN_HOSTED_CHECKS` to `true` for pushes and pull requests when hosted minutes are available. The local command runs only when you start it. Review changes before running them on your machine, especially contributions from others.
+
 Without uv, install `.[all,test,dev]` in a virtual environment. The comparison fixtures, including real Swift examples, run with pytest on the terminal side. See [the comparison procedure](docs/parity.md) for the optional Swift check on macOS.
 
 [Architecture](docs/package-structure.md) · [How calculations run](docs/command-execution.md) · [Write a plugin](docs/plugin-system.md) · [Changelog](CHANGELOG.md)
