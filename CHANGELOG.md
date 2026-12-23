@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-23
+
+### Added
+
+- Learn Math Zen with `math learn` or `/learn`. Choose a pace, explore 42 examples and try 14 quick checks without changing your notebook.
+- Read the Field Guide offline with `math guide --offline`, search with `math guide --find` or press G inside a lesson.
+- Move between examples with diagrams for graphs, slopes, angles, percentages and fractions. Use plain text or screen reader mode for a text-only lesson.
+
 ## [0.8.0] - 2026-12-22
 
 ### Added

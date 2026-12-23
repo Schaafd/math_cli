@@ -4,6 +4,28 @@ Start `math -i`. The session name and number of calculations appear at the top. 
 
 ![Tide with a plotted signal and a preview in the editor](images/workspace.png)
 
+## Learn Math Zen
+
+On the tape, run `/learn` and press a number followed by Enter.
+Choose **1** for Student, **2** for Grad Student, **3** for PhD or **4** for Math Whiz.
+The first three resume at your first unchecked lesson. Math Whiz switches off hints and returns to the calculator.
+Open the library with **L** or choose a topic directly, for example `/learn graph`.
+
+| During a lesson | What happens |
+| --- | --- |
+| 1, 2, 3 | Compare variations. On a roomy terminal, watch the diagram move. |
+| A, B, C | Answer the quick check. You can try again or move on. |
+| D | Reveal the worked steps. |
+| G | Read the matching section of the bundled guide. Press Enter to come back. |
+| E, when shown | Put the example in the editor without running it. |
+| N, P | Go forward or back. |
+| L, M, Q | Browse the lesson library, pick another level or close practice. |
+
+For a text reference use `math guide --offline`. To find a section, run `math guide --find fractions`.
+At the shell, `math learn student --plain` prints the whole introductory path with answers.
+Pipes and static output do not open a prompt or record progress.
+Progress lives with the local tape settings. Notebook sync never copies your responses.
+
 ## Math Lab
 
 Press **Esc then V** to open Speak to Calculate on a Mac. Review the expression and insert at your cursor. Use `/speak` for a new draft or `/speak x squared plus two` for a typed phrase. Voice entry cannot run a command. The reviewed input goes onto the tape when you press Return.

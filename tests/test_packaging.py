@@ -36,7 +36,7 @@ def test_pyproject_requires_supported_python_and_current_version():
     pyproject = tomllib.loads(pyproject_path.read_text())
 
     assert pyproject["project"]["requires-python"] == ">=3.11"
-    assert pyproject["project"]["version"] == "0.8.0"
+    assert pyproject["project"]["version"] == "0.9.0"
 
 
 @pytest.mark.skipif(os.name != "posix", reason="The source installer uses bash")

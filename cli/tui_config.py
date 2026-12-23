@@ -19,6 +19,7 @@ DEFAULT_TUI_CONFIG: Dict[str, Any] = {
     "theme": DEFAULT_THEME_NAME,
     "show_footer": True,
     "study_level": "student",
+    "learning_completed": [],
     "panel_gap": 1,
     "header_height": 1,
     "nav_height": 1,

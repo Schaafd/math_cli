@@ -2,6 +2,12 @@
 
 The native development build regenerates its 384-command catalog from a pinned terminal revision. The Apple project is private. Its exchange suite runs the same calculations through Python and Swift. You can try the examples in the public [Field Guide](https://schaafd.github.io/math_cli_iOS/lab.html). Math Lab checks cover 102 editable examples, exact operations, rejected inputs, numerical tolerances and portable text plots. The Mac and iPhone share the Swift UI components for the Lab, the bounded formula grammar, the embedded engine and the offline speech editor. The full terminal installation adds the same formula tools. Select a notebook in the terminal or on iOS for persistent work. The Mac companion offers a separate scratchpad. Both clients can sync opt-in notebooks through a shared iCloud Drive folder.
 
+## Guided practice
+
+The terminal package owns `cli/lessons.json`. The native build copies the reviewed file into both Apple targets and rejects differing contents. The tests execute all three variations for each of the 14 lessons. A shared lesson ID means the same question, options and answer on each device. Progress and guidance preferences stay local.
+
+To update the offline text from an approved copy of the public Field Guide, run `python scripts/refresh_field_guide.py /path/to/guide`. Pass `--check` to detect drift. The terminal reader includes the chapters and looks up examples in the installed command catalog. The illustrated version includes diagrams, screenshots and interactive controls.
+
 ## Historical baseline
 
 These three earlier checks compare an older iOS checkout. Counts and differences in the tables below refer only to that snapshot.

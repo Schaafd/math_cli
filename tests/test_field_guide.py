@@ -89,3 +89,34 @@ def test_classic_guide_without_browser(operations, monkeypatch, capsys):
     )
     output = capsys.readouterr().out
     assert manual.url("graphs") in output and manual.url("sqrt") in output
+
+
+def test_offline_reader_opens_every_lesson_without_a_browser(monkeypatch, capsys):
+    from cli.learn import course
+
+    monkeypatch.setattr(manual.webbrowser, "open_new_tab", lambda url: pytest.fail(url))
+    for lesson in course()["lessons"]:
+        chapter = lesson["chapter"]
+        text = manual.guide(["--offline", chapter])
+        assert chapter in text
+        assert "::demo" not in text and "~~~" not in text and "::screens" not in text
+    assert math_cli.main(["guide", "--offline", "mean"]) == 0
+    assert "mean 2 4" in capsys.readouterr().out
+    assert math_cli.main(["guide", "--find", "slope"]) == 0
+    assert "graphs#trace" in capsys.readouterr().out
+    assert "start#lessons" in manual.guide(["--offline", "learn"])
+    assert "Offline search" in manual.guide(["--find", "tangent"])
+    assert "No matching" in manual.guide(["--find", "123private123"])
+    assert "math guide --offline" in manual.guide(["--offline"])
+    assert "mean" in manual.guide(["--offline", "commands"])
+    for chapter in manual.CHAPTERS:
+        assert len(manual.guide(["--offline", chapter])) > 50
+
+
+@pytest.mark.parametrize(
+    "topic", ["../top", "sync#hidden", "https://example.com", "file:///etc", "_name", "--open"]
+)
+def test_offline_reader_rejects_unsafe_or_unknown_sections(topic, monkeypatch):
+    monkeypatch.setattr(manual.webbrowser, "open_new_tab", lambda url: pytest.fail(url))
+    with pytest.raises(ValueError):
+        manual.guide(["--offline", topic])

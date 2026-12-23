@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import sys
+import textwrap
 import webbrowser
 from functools import lru_cache
+from importlib.resources import files
 
 ROOT = "https://schaafd.github.io/math_cli_iOS/"
 CHAPTERS = {
@@ -28,6 +31,8 @@ CHAPTERS = {
     "help": "Troubleshooting",
 }
 TOPICS = {
+    "learn": "start#lessons",
+    "onboarding": "start#lessons",
     "keypad": "start#controls",
     "keyboard": "terminal#keys",
     "scientific": "science#layers",
@@ -73,6 +78,9 @@ TOPICS = {
 }
 USAGE = """Math Zen Field Guide
   math guide                    Open the illustrated manual
+  math guide --offline graphs   Read a chapter without a browser
+  math guide --offline mean     Read a local command example
+  math guide --find slope       Search bundled sections
   math guide --list             Browse chapters here
   math guide graphs             Open a chapter
   math guide mean               Jump to a command and its example
@@ -111,6 +119,84 @@ def url(topic: str = "") -> str:
     return ROOT + page + ".html" + ("#" + anchor if anchor else "")
 
 
+@lru_cache(maxsize=1)
+def articles() -> dict:
+    """The read-only manual is bundled. A query can never specify a file path."""
+    try:
+        data = json.loads(files("cli").joinpath("articles.json").read_text(encoding="utf-8"))
+        if isinstance(data, dict) and set(data) == set(CHAPTERS) - {"commands"}:
+            return data
+    except (OSError, ValueError, TypeError):
+        pass
+    raise ValueError("Cannot read the bundled manual. Reinstall Math Zen or use math guide.")
+
+
+def find_sections(query: str) -> str:
+    terms = query.strip().casefold().split()
+    if not terms or len(query) > 128:
+        raise ValueError("Enter a short topic, for example math guide --find trace.")
+    matches = []
+    for page, sections in articles().items():
+        for anchor, section in sections.items():
+            title = section["title"]
+            haystack = (title + " " + section["body"]).casefold()
+            if all(term in haystack for term in terms):
+                rank = sum(term in title.casefold() for term in terms)
+                matches.append((-rank, f"{page}#{anchor}", title))
+    if not matches:
+        return "No matching guide sections. Try math guide --list."
+    lines = ["Math Zen Field Guide  ·  Offline search", ""]
+    for _, slug, title in sorted(matches)[:15]:
+        lines.append(f"  {slug:<28} {title}")
+    lines += ["", "Read a match with math guide --offline followed by its section name."]
+    return "\n".join(lines)
+
+
+def offline(topic: str, width: int | None = None) -> str:
+    topic = " ".join(topic.strip().casefold().split())
+    if topic in ("", "home", "index"):
+        return guide(["--list"]) + "\nRead locally with math guide --offline start."
+    if topic in TOPICS:
+        topic = TOPICS[topic]
+    page, _, anchor = topic.partition("#")
+    if page == "commands" or page not in CHAPTERS:
+        name = anchor if page == "commands" and anchor else topic
+        if not re.fullmatch(r"[a-z][a-z0-9_]{0,79}", name):
+            raise ValueError("Unknown guide section. Try math guide --list.")
+        from cli.command_parser import format_operation_usage
+        from cli.examples import example_for
+
+        operations = _commands().get_operations_metadata()
+        if topic == "commands":
+            return "\n".join(
+                ["Command reference  ·  math guide --offline NAME", ""]
+                + sorted(key for key in operations if not key.startswith("_"))
+            )
+        if name in operations:
+            info = operations[name]
+            sample = example_for(name, info)
+            return "\n".join(
+                [format_operation_usage(name, info), info["help"]]
+                + ([f"  {sample}"] if sample and sample != name else [])
+            )
+        raise ValueError("Unknown or unavailable command. See math guide --list.")
+    rows = articles()[page]
+    if anchor and anchor not in rows:
+        raise ValueError("Unknown guide section. Try math guide --find followed by a topic.")
+    result = [f"Math Zen  ·  {CHAPTERS[page]}"]
+    for key, section in rows.items():
+        if anchor and key != anchor:
+            continue
+        result.extend(["", section["title"] + f"   ·   {page}#{key}", ""])
+        for line in section["body"].splitlines():
+            if width and line and not line.startswith("    "):
+                line = textwrap.fill(
+                    line, max(width, 16), subsequent_indent="  " if line.startswith("- ") else ""
+                )
+            result.append(line)
+    return "\n".join(result)
+
+
 def guide(args: list[str], *, plain: bool = False, reader: bool = False) -> str:
     if args == ["--list"]:
         items = [f"  {slug:<12} {name}" for slug, name in CHAPTERS.items()]
@@ -118,8 +204,22 @@ def guide(args: list[str], *, plain: bool = False, reader: bool = False) -> str:
     if args in (["--help"], ["-h"]):
         return USAGE
     flags = [a for a in args if a.startswith("-")]
+    if flags in (["--offline"], ["--find"]):
+        import shutil
+
+        topic = " ".join(a for a in args if not a.startswith("-"))
+        if flags == ["--find"]:
+            return find_sections(topic)
+        width = (
+            min(88, shutil.get_terminal_size().columns)
+            if sys.stdout.isatty() and not plain
+            else None
+        )
+        return offline(topic, width)
     if flags not in ([], ["--url"], ["--open"]) or (plain and flags == ["--open"]):
-        raise ValueError("Choose one of --url, --open or --list. See guide --help.")
+        raise ValueError(
+            "Choose one of --url, --open, --offline, --find or --list. See guide --help."
+        )
     target = url(" ".join(a for a in args if not a.startswith("-")))
     if plain or flags == ["--url"]:
         return target

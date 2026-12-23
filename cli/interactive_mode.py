@@ -637,6 +637,14 @@ def run_interactive_mode(
                 continue
 
             op_name, *arg_parts = shlex.split(user_input)
+            if op_name.lower() in {"learn", "/learn"}:
+                from cli.learn import learn
+
+                draft_example = learn(arg_parts, edit=bool(session), reader=bool(reader),
+                                      colors=bool(preferences.colors_enabled))
+                if draft_example and session:
+                    pending_formula = draft_example
+                continue
             if op_name.lower() == "speak":
                 from cli.speech import draft
 

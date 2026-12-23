@@ -39,6 +39,7 @@ def format_quick_start(prog: str) -> str:
     lines.extend(["", "Explore"])
     option("-i, --interactive", "Open the calculator (--tui, --full-screen-tui)")
     option("--classic-interactive", "Start a line-by-line session")
+    option("learn [lesson]", "Take a guided tour or try a lesson (learn --list)")
     option("speak [phrase]", "Speak a calculation or use a transcript")
     option("--exact  --digits N", "Exact math or 1–250 significant digits")
     option("lab  guide [topic]", "Math Lab examples and the Field Guide (guide --list)")
@@ -47,12 +48,11 @@ def format_quick_start(prog: str) -> str:
     option("--notebook NAME", "Save a calculation and continue from ans")
     option("sync  share  format  mcp", "iCloud Drive, cards, equations and local tools")
     option("--plain", "Print just the result for a pipeline")
-    option("--version", "Show the installed version")
     option("--plugin-dir PATH", "Load trusted plugins from a directory")
     option("--theme NAME", "Try a palette, e.g. " + prog + " -i --theme tide")
     lines.append(
         textwrap.fill(
-            "--no-color  --no-animations  --screen-reader  --high-contrast",
+            "--no-color  --no-animations  --screen-reader  --high-contrast  --version",
             width,
             initial_indent="  ",
             subsequent_indent="  ",

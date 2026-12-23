@@ -27,6 +27,7 @@ SLASH_COMMANDS: Dict[str, str] = {
     "/help": "Show help and shortcuts",
     "/speak": "Dictate into the editor · Esc V or /speak two plus three",
     "/lab": "Explore advanced math or load an example · /lab solve",
+    "/learn": "Learn Math Zen at your level · /learn graph",
     "/level": "Choose student, grad, phd or whiz for guidance",
     "/guide": "Open the Field Guide · e.g. /guide graphs",
     "/operations": "Browse and insert math operations",
@@ -50,6 +51,7 @@ SLASH_COMMANDS: Dict[str, str] = {
 LEGACY_APP_COMMAND_HINTS: Dict[str, str] = {
     "help": "/help",
     "guide": "/guide",
+    "learn": "/learn",
     "history": "/history",
     "settings": "/settings",
     "config": "/settings",
@@ -1071,6 +1073,7 @@ class FullScreenInteractiveApp:
         handlers = {
             "/help": self._slash_help,
             "/guide": self._slash_guide,
+            "/learn": self._slash_learn,
             "/speak": self._slash_speak,
             "/lab": self._slash_lab,
             "/level": self._slash_level,
@@ -1180,6 +1183,39 @@ class FullScreenInteractiveApp:
             self._append_output("  " + line)
 
     @guarded_action
+    def _slash_learn(self, args: List[str]) -> None:
+        from cli.learn import lesson_topic, practice, printable
+
+        topic = lesson_topic(" ".join(args))
+        app = getattr(self, "app", None)
+        if not app or not app.is_running or topic == "--list":
+            for line in printable(topic).splitlines():
+                self._append_output("  " + line)
+            return
+
+        from prompt_toolkit.application import run_in_terminal
+
+        async def open_lessons() -> None:
+            try:
+                example = await run_in_terminal(
+                    lambda: practice(topic, self.config, edit=True, colors=self.colors),
+                    in_executor=True,
+                )
+                if self._study_level == "whiz":
+                    self.input_help_visible = False
+                if self._showing_intro:
+                    self._append_intro()
+                self.status = "Practice closed · /learn to return"
+                if example and not self.input.text:
+                    self._set_input(example)
+                    self.status = "Example ready · Enter to calculate"
+            except (OSError, ValueError, RuntimeError):
+                self.status = "Cannot open practice. Use math learn --plain at a shell."
+            finally:
+                self._refresh()
+
+        app.create_background_task(open_lessons())
+
     def _slash_guide(self, args: List[str]) -> None:
         from cli.field_guide import guide
 
@@ -2958,6 +2994,7 @@ class FullScreenInteractiveApp:
             "  ─ Find and reuse",
             "  Esc G       Field Guide for this command",
             "  Esc V       Dictate into the formula at the cursor",
+            "  /learn      Practice with worked examples",
             "  /guide      All illustrated guides",
             "  /lab        Advanced tools and editable examples",
             "  /level      Student, Grad Student, PhD or Math Whiz",
@@ -3487,13 +3524,13 @@ class FullScreenInteractiveApp:
         if self._study_level == "whiz":
             return []
         if self._study_level in {"grad", "phd"}:
-            return ["  ─ Math Zen", "", "  /lab  ·  /guide  ·  /level"] if self._study_level == "grad" else ["  ─ Math Zen"]
+            return ["  ─ Math Zen", "", "  /learn · /lab · /guide · /level"] if self._study_level == "grad" else ["  ─ Math Zen"]
         columns = self._terminal_columns()
         if columns < 36 or self._terminal_rows() < 15:
-            return ["  7 + 5 * 2", "  ans / 2", "  /help"]
+            return ["  7 + 5 * 2", "  ans / 2", "  /learn · /help"]
         lines = [
             "",
-            "  ─ Try a calculation",
+            "  ─ Try a calculation  ·  /learn",
             "",
             "  7 + 5 * 2       Expression",
             "  mean 2 4 6      Operation",
@@ -3504,7 +3541,7 @@ class FullScreenInteractiveApp:
             "  r = 12          Save a value",
             "  pi * r ^ 2      Use it",
             "",
-            "  /guide · /lab · /help · /history",
+            "  /learn · /guide · /lab · /help",
         ]
         if self._terminal_rows() < 22:
             return [*lines[1:6], "", lines[-1]]

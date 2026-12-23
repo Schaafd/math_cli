@@ -12,6 +12,26 @@ math -i
 
 [Interactive guide](docs/interactive-mode.md) · [Command reference](docs/Core_Plugins.md) · [Workflows](docs/user-interaction.md) · [iPhone compatibility](docs/parity.md)
 
+## Learn by doing
+
+Run `math learn`, enter `/learn` on the tape, or type `learn` at the classic prompt.
+Choose Student for a step-by-step introduction, Grad Student for a shorter path
+through graphs and matrices, PhD for precision and domain checks, or Math Whiz to
+go straight to work. All 14 lessons remain available at every level.
+
+```sh
+math learn --list
+math learn graph
+math learn fractions --plain
+math guide --offline graphs#trace
+math guide --find slope
+```
+
+Choose a variation, answer the quick check and press **G** for the matching offline section.
+The tape can place an example in the editor with **E**. You decide when to run it.
+Only your level and checked lesson names are stored locally. Practice leaves `ans` and notebooks alone.
+See the [lesson controls](docs/interactive-mode.md#learn-math-zen).
+
 ## Open the [Math Zen Field Guide](https://schaafd.github.io/math_cli_iOS/)
 
 Run `math guide` to open the illustrated manual, `math guide --list` for a chapter list or `math guide mean` for a worked example. Press **Esc then G** on the tape to jump from the current operation to its reference. Use `/guide graphs` in either interactive mode. In SSH, redirected output and screen reader mode you get the URL. Use `--url` for just the link or `--open` to ask for a browser.

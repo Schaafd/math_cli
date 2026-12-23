@@ -1,0 +1,754 @@
+{
+  "version": 1,
+  "paths": {
+    "student": [
+      "order",
+      "answer",
+      "fractions",
+      "percent",
+      "angles",
+      "graph"
+    ],
+    "grad": [
+      "graph",
+      "equations",
+      "slope",
+      "matrix"
+    ],
+    "phd": [
+      "precision",
+      "domain"
+    ],
+    "whiz": []
+  },
+  "lessons": [
+    {
+      "id": "order",
+      "title": "What goes first?",
+      "subject": "Keypad",
+      "chapter": "start#first-answer",
+      "intro": "Two friends buy a $9 ticket each and share a $7 ride. Which cost do you count twice?",
+      "examples": [
+        {
+          "label": "Tickets",
+          "input": "7 + 9 * 2",
+          "value": "25",
+          "note": "Only the $9 ticket repeats."
+        },
+        {
+          "label": "Both costs",
+          "input": "(7 + 9) * 2",
+          "value": "32",
+          "note": "Each friend now pays $7 and $9."
+        },
+        {
+          "label": "Three friends",
+          "input": "7 + 9 * 3",
+          "value": "34",
+          "note": "The shared ride still costs $7 in total."
+        }
+      ],
+      "steps": [
+        "Multiply before adding. Two tickets cost 9 × 2 = 18. Add the ride to get 25.",
+        "Parentheses tell Math Zen to do the inside first. In (7 + 9) × 2 you double 16 instead."
+      ],
+      "method": "Multiplication binds more tightly than addition. Compare the grouped and ungrouped expressions.",
+      "caution": "Use parentheses to make the intended grouping explicit. The asterisk means multiply.",
+      "phone": "Enter the expression on the keypad and tap =. Use () to open or close a group.",
+      "mac": "In Scientific, type the expression and press Return. The star key multiplies.",
+      "terminal": "Type the expression on the tape and press Enter. At a shell, quote it after math to protect the star.",
+      "prompt": "What is 5 + 4 × 3?",
+      "choices": [
+        {
+          "label": "27",
+          "feedback": "That groups 5 and 4 first. Try multiplying 4 by 3 first."
+        },
+        {
+          "label": "17",
+          "feedback": "Three fours make 12. Adding 5 gives 17."
+        },
+        {
+          "label": "12",
+          "feedback": "That counts the three fours. Include the first 5 too."
+        }
+      ],
+      "answer": 1
+    },
+    {
+      "id": "answer",
+      "title": "Keep the last answer",
+      "subject": "Equation bar",
+      "chapter": "start#first-answer",
+      "intro": "How much would four identical trips cost? Keep the first total and reuse it without typing the number again.",
+      "examples": [
+        {
+          "label": "One trip",
+          "input": "7 + 9 * 2",
+          "value": "25",
+          "note": "One ride and two tickets cost 25."
+        },
+        {
+          "label": "Round trip",
+          "input": "(7 + 9 * 2) * 2",
+          "value": "50",
+          "note": "After 25, entering ans * 2 gives the same 50."
+        },
+        {
+          "label": "Four trips",
+          "input": "(7 + 9 * 2) * 4",
+          "value": "100",
+          "note": "After 25, entering ans * 4 gives the same 100."
+        }
+      ],
+      "steps": [
+        "First calculate 7 + 9 × 2. The calculator keeps that successful result as ans.",
+        "With 25 still current, type ans * 4. The next result is 100. Now ans means 100."
+      ],
+      "method": "Use ans for the last successful result. The examples above spell out both operations so each stands alone.",
+      "caution": "Ans uses the stored value. Copying a rounded display may lose digits.",
+      "phone": "Tap × after a result to start with Ans. Use History to revisit an earlier calculation.",
+      "mac": "In Scientific, choose Ans to insert the last result into your new expression.",
+      "terminal": "In math -i enter ans * 4 after the first calculation. Press ↑ to edit the previous line.",
+      "prompt": "You get 25 and then enter ans * 4. What does ans / 2 give next?",
+      "choices": [
+        {
+          "label": "12.5",
+          "feedback": "That halves the older 25. Which result replaced it?"
+        },
+        {
+          "label": "100",
+          "feedback": "That is the new value of ans, before dividing."
+        },
+        {
+          "label": "50",
+          "feedback": "Ans now means 100, and 100 ÷ 2 is 50."
+        }
+      ],
+      "answer": 2
+    },
+    {
+      "id": "fractions",
+      "title": "Add equal pieces",
+      "subject": "Exact answers",
+      "chapter": "lab#precision",
+      "intro": "A pie has four equal slices. You saved one and your friend saved two. How much is left?",
+      "examples": [
+        {
+          "label": "Two slices",
+          "input": "exact '1/4 + 1/4'",
+          "value": "1/2",
+          "note": "Two of four slices make half a pie."
+        },
+        {
+          "label": "Three slices",
+          "input": "exact '1/4 + 2/4'",
+          "value": "3/4",
+          "note": "Add the two counts, 1 and 2. A slice is still one quarter."
+        },
+        {
+          "label": "Whole pie",
+          "input": "exact '1/4 + 3/4'",
+          "value": "1",
+          "note": "Four quarters fill the whole pie."
+        }
+      ],
+      "steps": [
+        "The bottom number tells you how many equal pieces make a whole. It stays 4 when you combine quarters.",
+        "The top number counts the pieces. For two quarters, divide both parts of 2/4 by 2 to get 1/2."
+      ],
+      "method": "With a common denominator, add numerators and reduce. Exact keeps the result as a fraction.",
+      "caution": "Write a ratio or an exact decimal before rounding. A finite approximation of one third is a different input.",
+      "phone": "Use the keyboard button to type the full command, or choose Exact and enter just the fraction expression.",
+      "mac": "Choose Exact above the equation bar and enter the fraction expression, or use the full command in Standard.",
+      "terminal": "Enter the exact command on the tape. Keep the quotes so the expression stays together.",
+      "prompt": "What is 2/5 + 1/5?",
+      "choices": [
+        {
+          "label": "3/5",
+          "feedback": "Two fifths and one fifth give three fifths."
+        },
+        {
+          "label": "3/10",
+          "feedback": "You added both denominators. The pieces are still fifths."
+        },
+        {
+          "label": "2/5",
+          "feedback": "Count the extra fifth too."
+        }
+      ],
+      "answer": 0
+    },
+    {
+      "id": "percent",
+      "title": "Find the sale price",
+      "subject": "Percentages",
+      "chapter": "science#percent",
+      "intro": "A jacket costs $80. A discount of 20% removes 20 of every 100 equal parts. How much do you pay?",
+      "examples": [
+        {
+          "label": "10% off",
+          "input": "80 * (1 - 10/100)",
+          "value": "72",
+          "note": "Save 8 and pay 72."
+        },
+        {
+          "label": "20% off",
+          "input": "80 * (1 - 20/100)",
+          "value": "64",
+          "note": "Save 16 and pay 64."
+        },
+        {
+          "label": "25% off",
+          "input": "80 * (1 - 25/100)",
+          "value": "60",
+          "note": "A quarter off leaves three quarters of the price."
+        }
+      ],
+      "steps": [
+        "Divide the percent by 100. For 20%, that gives 0.20. Subtract from 1 to find the share you keep, 0.80.",
+        "Multiply the original price by that share. 80 × 0.80 = 64. Check that 64 + 16 = 80."
+      ],
+      "method": "For a p percent reduction, multiply the original by 1 − p/100. Reverse the calculation by dividing by the same factor.",
+      "caution": "Consecutive discounts multiply. A second discount uses the already reduced price.",
+      "phone": "Use () around the subtraction. Tap the result to inspect its full value.",
+      "mac": "Type the expression in Scientific. Change only the discount inside the parentheses and press Return.",
+      "terminal": "Press ↑ on the tape to change only the discount. Divide by 100 explicitly.",
+      "prompt": "What do you pay after 25% off $60?",
+      "choices": [
+        {
+          "label": "$15",
+          "feedback": "That is the amount saved. Subtract it from 60."
+        },
+        {
+          "label": "$35",
+          "feedback": "A 25% reduction removes a quarter of the price. Find a quarter of 60 and subtract it."
+        },
+        {
+          "label": "$45",
+          "feedback": "A quarter of 60 is 15. You pay the other 45."
+        }
+      ],
+      "answer": 2
+    },
+    {
+      "id": "voice",
+      "title": "Check what you said",
+      "subject": "Voice and input",
+      "chapter": "shortcuts#dictation",
+      "intro": "Math Zen turns speech into a formula. Compare a phrase with its written form before using the result.",
+      "examples": [
+        {
+          "label": "Multiply",
+          "input": "15 * 8",
+          "value": "120",
+          "note": "Say “fifteen times eight”."
+        },
+        {
+          "label": "Fraction",
+          "input": "(3/4) * 80",
+          "value": "60",
+          "note": "Say “three quarters of eighty”."
+        },
+        {
+          "label": "Average",
+          "input": "mean 2 4 9",
+          "value": "5",
+          "note": "Say “mean of two, four and nine”."
+        }
+      ],
+      "steps": [
+        "The word “of” can mean multiply. Three quarters of 80 is (3/4) × 80.",
+        "Read the draft first. If a word or number is wrong, edit it or cancel and type the expression."
+      ],
+      "method": "Review the transcription and precedence before insertion. These examples work by typing, too.",
+      "caution": "Speech depends on device support and permission. A spoken phrase can lose grouping. Check the preview.",
+      "phone": "Tap the microphone in an equation field. Check the preview, then insert the formula. The lesson never records.",
+      "mac": "Press Shift–Command–M in an equation field. Confirm the preview or type the formula.",
+      "terminal": "Use Esc then V on a Mac with the companion installed. To try a phrase without a mic, run math speak \"half of eighty\" at the shell.",
+      "prompt": "Which expression means “half of eighty”?",
+      "choices": [
+        {
+          "label": "80 + 2",
+          "feedback": "Half splits the amount into two equal parts."
+        },
+        {
+          "label": "80 / 2",
+          "feedback": "Two equal parts of 80 are 40 each."
+        },
+        {
+          "label": "2 / 80",
+          "feedback": "Place the quantity you are sharing above the divisor."
+        }
+      ],
+      "answer": 1
+    },
+    {
+      "id": "angles",
+      "title": "Turn around a circle",
+      "subject": "Scientific keys",
+      "chapter": "science#angles",
+      "intro": "Picture a point moving counterclockwise on a circle of radius 1. Sine measures its height above the center.",
+      "examples": [
+        {
+          "label": "30°",
+          "input": "sin(pi/6)",
+          "value": "0.5",
+          "note": "One twelfth of a turn puts the point halfway up."
+        },
+        {
+          "label": "90°",
+          "input": "sin(pi/2)",
+          "value": "1",
+          "note": "A quarter turn reaches the top."
+        },
+        {
+          "label": "270°",
+          "input": "sin(3*pi/2)",
+          "value": "-1",
+          "note": "Three quarters of a turn takes you to the bottom."
+        }
+      ],
+      "steps": [
+        "One full turn is 360° or 2π radians. Divide the angle in degrees by 180, then multiply by π.",
+        "For 30°, that gives π/6. The point sits half a unit above the center, so its sine is 0.5."
+      ],
+      "method": "The sine is the vertical coordinate on the unit circle. Convert degrees using radians = degrees × π/180.",
+      "caution": "Typed trig functions use radians. The degree switch changes inserted keypad tokens. The displayed 0.5 is rounded.",
+      "phone": "Open ƒx, select DEG, then tap sin and enter 30. To type the same angle in radians, use sin(pi/6).",
+      "mac": "In Scientific, choose DEG before inserting the sine key. Typed sin(pi/6) works in radians in either setting.",
+      "terminal": "Type sin(pi/6) in math -i. A typed 30 without conversion would be 30 radians.",
+      "prompt": "What is sin(π) at the leftmost point?",
+      "choices": [
+        {
+          "label": "0",
+          "feedback": "The point is level with the center. Its horizontal coordinate is −1, but its height is 0."
+        },
+        {
+          "label": "1",
+          "feedback": "That is the height at π/2, a quarter turn."
+        },
+        {
+          "label": "−1",
+          "feedback": "That is the horizontal coordinate. Sine measures height."
+        }
+      ],
+      "answer": 0
+    },
+    {
+      "id": "graph",
+      "title": "Read a curve",
+      "subject": "Graph and trace",
+      "chapter": "graphs#trace",
+      "intro": "A graph pairs an input x with an output y. For y = x² − 4, square the input and subtract four.",
+      "examples": [
+        {
+          "label": "x = −2",
+          "input": "(-2)^2 - 4",
+          "value": "0",
+          "note": "The point (−2, 0) is on the horizontal axis."
+        },
+        {
+          "label": "x = 0",
+          "input": "0^2 - 4",
+          "value": "-4",
+          "note": "The lowest point is (0, −4)."
+        },
+        {
+          "label": "x = 3",
+          "input": "3^2 - 4",
+          "value": "5",
+          "note": "The point (3, 5) is five units above the axis."
+        }
+      ],
+      "steps": [
+        "Move left or right to choose x. The curve shows y at that input. Negative two squared is positive four.",
+        "Where y is zero the curve touches or crosses the x-axis. Here the two crossings are x = −2 and x = 2."
+      ],
+      "method": "Trace x² − 4 near each intercept, then substitute the x coordinates to verify the roots.",
+      "caution": "A plotted crossing is a sample. Test the original function. Enclose a negative input in parentheses before squaring.",
+      "phone": "Open Graph, edit the first curve to x^2 - 4, then trace along it. On Duo the graph can sit beside the keypad.",
+      "mac": "Choose Graph or press Command–2. Enter x^2 - 4 in the first curve. Compare the plotted points with these samples.",
+      "terminal": "On the tape run plot \"x^2 - 4\" -3 3. Check individual points by entering the expressions above.",
+      "prompt": "At x = 1, what is y for this curve?",
+      "choices": [
+        {
+          "label": "−4",
+          "feedback": "That is the value when x is zero. Square 1 first."
+        },
+        {
+          "label": "−3",
+          "feedback": "One squared is 1. Subtract 4 to get −3."
+        },
+        {
+          "label": "3",
+          "feedback": "Check the sign when you subtract 4 from 1."
+        }
+      ],
+      "answer": 1
+    },
+    {
+      "id": "equations",
+      "title": "Find every solution",
+      "subject": "Math Lab",
+      "chapter": "lab#equations",
+      "intro": "Which numbers square to nine? Solving means finding every input that makes an equation true.",
+      "examples": [
+        {
+          "label": "Two roots",
+          "input": "solve_real 'x^2=9' x",
+          "value": "{-3, 3}",
+          "note": "Both −3 and 3 square to 9."
+        },
+        {
+          "label": "One root",
+          "input": "solve_real 'x^2=0' x",
+          "value": "{0}",
+          "note": "Only zero squares to zero."
+        },
+        {
+          "label": "Larger roots",
+          "input": "solve_real 'x^2=25' x",
+          "value": "{-5, 5}",
+          "note": "The distance from zero is 5 in either direction."
+        }
+      ],
+      "steps": [
+        "The square root key gives the nonnegative square root. An equation asks a different question. Try both signs.",
+        "Check by substitution. (−3) × (−3) = 9 and 3 × 3 = 9. Braces collect the possible answers."
+      ],
+      "method": "Select the real solution set. Check both signs in the original equation, especially after squaring a relation.",
+      "caution": "The solution domain matters. Real solution sets omit nonreal roots. Check any excluded denominator values.",
+      "phone": "In Math Lab, search for solve_real. Type x^2=9 for the equation and x for the variable.",
+      "mac": "Press Command–4 to open Math Lab. Search for solve_real and use x as the variable.",
+      "terminal": "In math -i enter the full command. The last x tells Math Zen which letter to solve for.",
+      "prompt": "Which real numbers satisfy x² = 16?",
+      "choices": [
+        {
+          "label": "4 only",
+          "feedback": "Also try a negative number. Two negatives multiply to a positive."
+        },
+        {
+          "label": "−8 and 8",
+          "feedback": "Dividing 16 by 2 undoes doubling. Here you need to undo squaring."
+        },
+        {
+          "label": "−4 and 4",
+          "feedback": "Each choice gives 16 when multiplied by itself."
+        }
+      ],
+      "answer": 2
+    },
+    {
+      "id": "data",
+      "title": "Spot an outlier",
+      "subject": "Statistics",
+      "chapter": "science#statistics",
+      "intro": "Three people waited 2, 4 and 60 minutes. A single long wait can change the story told by an average.",
+      "examples": [
+        {
+          "label": "Mean",
+          "input": "mean 2 4 60",
+          "value": "22",
+          "note": "The total is 66 minutes. Divide by 3."
+        },
+        {
+          "label": "Median",
+          "input": "median 2 4 60",
+          "value": "4",
+          "note": "In order, the middle wait is 4 minutes."
+        },
+        {
+          "label": "New mean",
+          "input": "mean 2 4 6",
+          "value": "4",
+          "note": "Replace 60 with 6 and the mean drops to 4."
+        }
+      ],
+      "steps": [
+        "The mean spreads the total evenly. Add all the numbers and divide by how many there are.",
+        "The median uses position instead. Sort the list and take the middle. For two middle values, average those two."
+      ],
+      "method": "Compare the mean to the median before summarizing a skewed sample. Consider what an extreme value represents.",
+      "caution": "The median is less sensitive to extreme values. A large discrepancy alone does not justify deleting an observation.",
+      "phone": "Open ƒx, use the arrow beside the layer name and choose Stats. You can also type the mean or median command.",
+      "mac": "In Scientific, use the arrow next to the function layer and choose Stats. Or type the command directly.",
+      "terminal": "On the tape, separate numbers with spaces. Recall the line with ↑ and change mean to median.",
+      "prompt": "Which number is the median of 50, 3 and 5?",
+      "choices": [
+        {
+          "label": "5",
+          "feedback": "Sorted from smallest to largest the list is 3, 5, 50."
+        },
+        {
+          "label": "3",
+          "feedback": "Sort the values first. The original order can be misleading."
+        },
+        {
+          "label": "≈ 19.33",
+          "feedback": "That is the mean. The median uses the middle position after sorting."
+        }
+      ],
+      "answer": 0
+    },
+    {
+      "id": "slope",
+      "title": "Measure a change",
+      "subject": "Calculus",
+      "chapter": "lab#calculus",
+      "intro": "A slope tells you how fast a curve rises or falls as you move right. Compare three places on y = x².",
+      "examples": [
+        {
+          "label": "x = −2",
+          "input": "slope_at 'x^2' -2",
+          "value": "-4",
+          "note": "Here the tangent falls four units for each unit to the right."
+        },
+        {
+          "label": "x = 0",
+          "input": "slope_at 'x^2' 0",
+          "value": "0",
+          "note": "The tangent is horizontal at the bottom."
+        },
+        {
+          "label": "x = 3",
+          "input": "slope_at 'x^2' 3",
+          "value": "6",
+          "note": "The tangent rises six units for each unit to the right."
+        }
+      ],
+      "steps": [
+        "A straight line has one slope. For a curve, zoom in near one point until the curve looks nearly straight.",
+        "The slope of that local line is the derivative. For x² the derivative is 2x. At 3 this gives 2 × 3 = 6."
+      ],
+      "method": "For f(x) = x² use f′(x) = 2x. Compare the tangent at zero with the two other samples.",
+      "caution": "A horizontal tangent need not be an extremum. Check the derivative on both sides and verify the domain.",
+      "phone": "In Math Lab search for slope_at, then enter x^2 and the x coordinate in separate fields.",
+      "mac": "Open Math Lab with Command–4, search for slope_at and change the evaluation point.",
+      "terminal": "Enter slope_at \"x^2\" 3 on the tape. To see the formula instead, enter derivative \"x^2\" x.",
+      "prompt": "What is the slope of y = x² at x = 5?",
+      "choices": [
+        {
+          "label": "25",
+          "feedback": "That is the height of the curve. The slope uses its derivative."
+        },
+        {
+          "label": "10",
+          "feedback": "The derivative is 2x. At 5 it equals 10."
+        },
+        {
+          "label": "2",
+          "feedback": "The derivative of x² still includes x. Evaluate 2x at 5."
+        }
+      ],
+      "answer": 1
+    },
+    {
+      "id": "matrix",
+      "title": "See area in a matrix",
+      "subject": "Linear algebra",
+      "chapter": "data#matrix",
+      "intro": "A 2 × 2 matrix can stretch a unit square into a parallelogram. The determinant tells you the signed area.",
+      "examples": [
+        {
+          "label": "Stretch",
+          "input": "det_exact '[[2,0],[0,3]]'",
+          "value": "6",
+          "note": "A rectangle 2 wide and 3 high has area 6."
+        },
+        {
+          "label": "Slant",
+          "input": "det_exact '[[2,1],[1,3]]'",
+          "value": "5",
+          "note": "The two diagonal products are 6 and 1. Subtract to get 5."
+        },
+        {
+          "label": "Collapse",
+          "input": "det_exact '[[2,1],[4,2]]'",
+          "value": "0",
+          "note": "The second row is twice the first. The square collapses onto a line."
+        }
+      ],
+      "steps": [
+        "Read the rows left to right. For rows [a, b] and [c, d], multiply a by d. Then subtract b times c.",
+        "The area is the absolute value of the result. A negative sign means the orientation flipped. Zero means the transformation lost a dimension."
+      ],
+      "method": "For a 2 × 2 matrix, det = ad − bc. A zero determinant rules out a two-sided inverse.",
+      "caution": "Use exact inputs to test singularity here. Determinant magnitude alone is a poor general test for ill-conditioning.",
+      "phone": "In Math Lab, search for det_exact. Type the bracketed rows into the matrix field or use the full command.",
+      "mac": "Open Math Lab, search for det_exact and enter the matrix as two rows.",
+      "terminal": "Use the full command. Keep the quotes around the nested brackets, especially at a shell.",
+      "prompt": "What is the determinant of [[3, 1], [2, 2]]?",
+      "choices": [
+        {
+          "label": "8",
+          "feedback": "Use the first diagonal product minus the second product."
+        },
+        {
+          "label": "6",
+          "feedback": "That is the first product. Subtract 1 × 2."
+        },
+        {
+          "label": "4",
+          "feedback": "3 × 2 minus 1 × 2 gives 4."
+        }
+      ],
+      "answer": 2
+    },
+    {
+      "id": "precision",
+      "title": "Keep the digits you need",
+      "subject": "Precision",
+      "chapter": "lab#precision",
+      "intro": "Divide one by seven. The digits repeat forever. Compare an exact fraction with two rounded views.",
+      "examples": [
+        {
+          "label": "Exact",
+          "input": "exact '1/7'",
+          "value": "1/7",
+          "note": "A fraction can store this number exactly."
+        },
+        {
+          "label": "6 digits",
+          "input": "precision '1/7' 6",
+          "value": "0.142857",
+          "note": "The first six significant digits form the repeating block."
+        },
+        {
+          "label": "12 digits",
+          "input": "precision '1/7' 12",
+          "value": "0.142857142857",
+          "note": "Recalculate the original division to get the second block."
+        }
+      ],
+      "steps": [
+        "A fraction stores the relationship between two numbers. Writing only some decimal digits changes the value slightly.",
+        "Count significant digits from the first nonzero digit. For 0.00123 the three significant digits are 1, 2 and 3."
+      ],
+      "method": "Start again from the original formula when increasing precision. More printed digits cannot recover discarded information.",
+      "caution": "Precision is specified in significant digits. Ordinary graph samples still use machine precision.",
+      "phone": "Use the precision menu near the notebook name, or type the full precision command in the equation bar.",
+      "mac": "Select the calculation mode above the equation bar. For a specific digit count, enter the full command.",
+      "terminal": "Type the full command on the tape. To compare results, edit the last number and run it again.",
+      "prompt": "Which input gives a high-precision value of one third?",
+      "choices": [
+        {
+          "label": "precision '1/3' 40",
+          "feedback": "The engine can divide the original integers at the requested precision."
+        },
+        {
+          "label": "precision '0.333' 40",
+          "feedback": "More digits of 0.333 still describe exactly 333 thousandths."
+        },
+        {
+          "label": "exact '0.33'",
+          "feedback": "The exact value of the entered decimal is 33/100."
+        }
+      ],
+      "answer": 0
+    },
+    {
+      "id": "domain",
+      "title": "Keep the missing point",
+      "subject": "Symbolic algebra",
+      "chapter": "lab#algebra",
+      "intro": "Cancelling a factor shortens a formula. It cannot put back an input where the original denominator was zero.",
+      "examples": [
+        {
+          "label": "x ≠ 2",
+          "input": "cancel '(x^2-4)/(x-2)'",
+          "value": "x + 2",
+          "note": "The simplified line has a hole at x = 2."
+        },
+        {
+          "label": "x ≠ −2",
+          "input": "cancel '(x^2-4)/(x+2)'",
+          "value": "x - 2",
+          "note": "Changing the denominator moves the hole to x = −2."
+        },
+        {
+          "label": "x ≠ 3",
+          "input": "cancel '(x^2-9)/(x-3)'",
+          "value": "x + 3",
+          "note": "Exclude 3 even though the simplified expression is defined there."
+        }
+      ],
+      "steps": [
+        "Factor the top. x² − 4 equals (x − 2)(x + 2). The first example divides by x − 2.",
+        "When x is 2 that division is impossible. At every other input the common factor cancels and x + 2 remains."
+      ],
+      "method": "Find denominator zeros before reducing. Carry the restriction through substitution and into shared work.",
+      "caution": "A removable discontinuity remains excluded. Keep the original command with the simplified result.",
+      "phone": "Choose Cancel factors in Math Lab. Check the restriction below the result before reusing it.",
+      "mac": "Choose Math Lab and search for Cancel factors. Read the restriction with the answer.",
+      "terminal": "Run the cancel command, then add | substitute \"x=2\" on the same line to test the first restriction.",
+      "prompt": "For (x² − 4)/(x − 2), what happens at x = 2?",
+      "choices": [
+        {
+          "label": "4",
+          "feedback": "The limit is 4, but the original fraction has a zero denominator."
+        },
+        {
+          "label": "Undefined",
+          "feedback": "The original denominator vanishes. The line has a hole at (2, 4)."
+        },
+        {
+          "label": "0",
+          "feedback": "The numerator is zero too. Division by zero is still undefined."
+        }
+      ],
+      "answer": 1
+    },
+    {
+      "id": "share",
+      "title": "Show your work",
+      "subject": "Format and share",
+      "chapter": "sharing#selection",
+      "intro": "A print can be 3 units wide and 4 units tall. Find the diagonal and share a formula someone else can check.",
+      "examples": [
+        {
+          "label": "3 by 4",
+          "input": "sqrt(3^2 + 4^2)",
+          "value": "5",
+          "note": "The squares add to 25. Its positive square root is 5."
+        },
+        {
+          "label": "5 by 12",
+          "input": "sqrt(5^2 + 12^2)",
+          "value": "13",
+          "note": "25 plus 144 gives 169. Its square root is 13."
+        },
+        {
+          "label": "8 by 15",
+          "input": "sqrt(8^2 + 15^2)",
+          "value": "17",
+          "note": "64 plus 225 gives 289. Its square root is 17."
+        }
+      ],
+      "steps": [
+        "A diagonal cuts the rectangle into two right triangles. The square of the longest side equals the sum of the other two squares.",
+        "Put both squares inside sqrt(). Include the expression and units in your explanation. Check the preview for private numbers."
+      ],
+      "method": "Use the Pythagorean theorem with consistent units. Preserve the grouping when exporting the expression.",
+      "caution": "Formatting preserves notation. It does not validate units, significant figures or the domain of a model.",
+      "phone": "After calculating, tap the result and choose Format & share. In History you can select only the rows you want to share.",
+      "mac": "After a calculation, press Shift–Command–E to format the equation. Review what will appear before copying.",
+      "terminal": "At a shell, run math format latex \"sqrt(3^2 + 4^2)\" to generate a typeset source expression.",
+      "prompt": "A rectangle measures 6 by 8. What is its diagonal?",
+      "choices": [
+        {
+          "label": "14",
+          "feedback": "Adding the sides follows the edges. The diagonal is shorter."
+        },
+        {
+          "label": "100",
+          "feedback": "That is the squared length. Take its square root."
+        },
+        {
+          "label": "10",
+          "feedback": "36 plus 64 equals 100. Its square root is 10."
+        }
+      ],
+      "answer": 2
+    }
+  ]
+}

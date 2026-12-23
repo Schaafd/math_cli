@@ -1,0 +1,468 @@
+{
+  "start": {
+    "first-answer": {
+      "title": "From zero to 100",
+      "body": "If you’re joining the beta, install the app from TestFlight first. Open Math Zen. Choose a guided path or tap Skip to go straight to the keypad. You can calculate offline, with no account. The name at the top tells you which notebook will keep the result.\n\n1. Tap `7 + 9 × 2 =`. You get 25 because multiplication comes first.\n2. Leave 25 on the display and tap `× 4 =`. Math Zen inserts Ans, the last successful answer. The result is 100.\n3. Tap the answer to see its full value. Choose the bookmark to keep it handy.\n\nTo take a different route, enter `(7 + 9) × 2`. The parentheses put addition first, so you get 32. The () key opens a group or closes the one you’re in."
+    },
+    "lessons": {
+      "title": "Learn Math Zen",
+      "body": "Pick a pace when you first open the calculator. In a hurry? Tap Skip. If you came from a widget or shortcut, or have an equation in progress, the calculator gives you that first.\n\n- iPhone, Duo and iPad — Open Settings → Learn Math Zen. You can also tap the level in Math Lab and choose Learn Math Zen.\n- Mac — Click the graduation cap beside the calculator tabs or choose Help → Learn Math Zen (Shift-Command-L).\n- Terminal — Run `math learn` at the shell or enter `/learn` on the tape. Use `learn` at the classic prompt. See the keys.\n\n  Choose  ·  Where you start  ·  What to expect\n  Student  ·  Keypad, then six short lessons in all  ·  Work out which calculation goes first, reuse an answer, add fractions, find a sale price, check an angle and read a graph.\n  Grad Student  ·  Graphs, then equations, slopes and matrices  ·  Start with a method and a check. Open Show worked steps only when you need it.\n  PhD  ·  Two checks on precision and domains  ·  See why extra digits matter and what gets lost when you cancel a factor.\n  Math Whiz  ·  Calculator  ·  Start immediately with coaching off. Open All 14 lessons whenever you want a refresher.\n\nTry a complete lesson. Choose Student. Two people share a $7 ride and each buys a $9 ticket. Only the ticket price gets doubled. Compare Tickets with Both costs. Moving the parentheses changes the total from 25 to 32 because now you’re paying for two rides.\n\n1. Pick each variation to see the calculation change. The graph and slope lessons move the point with you.\n2. Try the Quick check. A wrong choice explains what to reconsider at Student and Grad Student levels. Try again or move on. A correct answer checks off the lesson.\n3. Choose Next lesson or Done. The same path opens at your first unchecked lesson. Use the list to revisit any topic, including speech, statistics and sharing.\n4. To change the numbers yourself, choose Edit in calculator with an empty equation bar. Press equals only when you want a result. If you have a draft or you opened the lesson inside a form, use Copy example instead.\n\nYour choice of level also sets the guidance in Math Lab. Practice works offline. Only the level and completed lesson names stay on this device. Practice leaves the current answer, notebook and history alone. You can change levels without losing check marks or starting a trial."
+    },
+    "guide": {
+      "title": "Keep help close",
+      "body": "Open Settings → Field Guide in Math Zen to read, search and share a guide link. The chapters, examples and command index work offline. The browser button opens the latest web version when you have a connection.\n\n- Touch and hold Library on the calculator and choose Field Guide. Inside a command, tap Read in Field Guide for its full example.\n- Put a Quick Tools widget on the Home Screen and choose Field Guide as its favorite.\n- Use Speak a Calculation for a hands-free question, or type `math guide mean` at the terminal."
+    },
+    "controls": {
+      "title": "Read the controls",
+      "body": "Look for  ·  What it does\n  Notebook name  ·  Switch projects, make a backup or set up iCloud.\n  Graph  ·  Open the graph workspace. On a narrow display, open the menu beside the name.\n  Clock with an arrow  ·  Find a result in History.\n  Sliders  ·  Change your theme, layout, rounding and other settings.\n  Small keyboard  ·  Type a formula or command. Tap again for the keypad.\n  ƒx or 123  ·  Show scientific keys or switch back to numbers.\n  Library or four squares  ·  Browse commands, variables, tables and recipes.\n  ±  ·  Change the sign of the last number, function or group.\n  AC  ·  Clear the draft. If it’s empty, clear the readout while keeping history."
+    },
+    "type": {
+      "title": "Type an expression",
+      "body": "Tap the small keyboard beside the answer. Paste this line, then press Go or tap the arrow.\n\n    sqrt(16) + 2^3\n\nThe square root of 16 is 4. Two cubed is 8. You’ll see 12. The same syntax works at the terminal prompt.\n\nUse `*` for multiplication, `/` for division and `^` or `` for powers. On iOS 18 or later, place the cursor inside the expression to change just one part. Select some text and tap `(` to wrap it in parentheses.\n\nAns uses the stored value, even if the display shows fewer decimals. Type `1/3`, press Go, then enter `ans * 3`. You should get 1."
+    },
+    "library": {
+      "title": "Find a command",
+      "body": "Open Library → Commands and search for `square root`. Choose sqrt. You can pin a command, insert its name or bring the complete example back to the calculator. Use example lets you check the input before you press equals.\n\nYou can also type the command and its input, separated by a space.\n\n    sqrt 144\n\nThe result is 12. In the command reference, angle brackets in the usage line mark a value to supply. Copy the example underneath."
+    },
+    "correct": {
+      "title": "Correct a mistake",
+      "body": "Try `8 ÷ 0 =`. Tap the error for an explanation. Delete the zero, enter `4`, and press equals to get 2. A failed calculation leaves Ans alone.\n\nTap the expression above a completed answer to bring it back for editing. On an empty prompt, the delete key recalls the last command. You can also find it in History."
+    },
+    "keyboard": {
+      "title": "Use a physical keyboard",
+      "body": "Press  ·  Action\n  ⌘ L  ·  Switch input modes\n  ⌘ K  ·  Open Library\n  ⌘ Y  ·  Open History\n  ⇧ ⌘ E  ·  Make a LaTeX page\n  ⌘ ,  ·  Open Settings\n\nThese shortcuts apply inside the calculator. In this guide, press the slash key or ⌘ K to search for a topic or command."
+    }
+  },
+  "science": {
+    "layers": {
+      "title": "Jump to a key set",
+      "body": "Tap ƒx above the number pad. On the 1st button, tap the name to advance one set, tap the arrow to see all eight, or swipe the scientific keys left or right. Your current expression stays in place.\n\n  Choose  ·  Useful keys\n  1st  ·  Sine, cosine, tangent, logs, square root, powers, π and percent\n  2nd  ·  Inverse trig, atan2, reciprocal, absolute value, exponential and factorial\n  Powers  ·  Cubes, cube roots, nth roots, base-specific logs and scientific notation\n  Hyp  ·  Hyperbolic functions, their inverses and angle conversions\n  Stats  ·  Mean, median, minimum, maximum, sum, product, sample deviation, variance and range\n  Count  ·  Combinations, permutations, factorial, remainder, GCD, LCM and Fibonacci\n  Const  ·  π, e, τ, the golden ratio, square roots and physical constants\n  Mem  ·  Memory register, rounding, truncation, ceiling and floor"
+    },
+    "angles": {
+      "title": "Get the angle right",
+      "body": "For a 30° angle, switch RAD to DEG before tapping sin → 3 → 0 → =. You should see about 0.5. The switch applies to the trig keys you insert next.\n\nTyped expressions and graph formulas take radians. To reproduce that calculation in a notebook or the terminal, make the conversion explicit.\n\n    sin(to_radians(30))\n\nYou can also write `sin(pi/6)`. Entering `sin(30)` from the keyboard asks for the sine of 30 radians."
+    },
+    "statistics": {
+      "title": "Average a list",
+      "body": "Select Stats → mean. Tap `2 , 4 , 9` and press equals. The three numbers total 15, so the mean is 5. The comma key separates the inputs.\n\nFor a typed list, you can do arithmetic inside each item.\n\n    mean([2^2, 3!, 8])\n\nThat gives 6, the mean of 4, 6 and 8. When measuring spread, choose std_dev for a sample or pop_std_dev if you have the entire population."
+    },
+    "percent": {
+      "title": "Percent or remainder",
+      "body": "The keypad % divides the previous operand by 100. To find 15 percent of 80, tap `80 × 15 % =`. You’ll see 12.\n\nA percent sign between numbers in a typed expression has a different job. `17 % 5` gives 2, the remainder after dividing 17 by 5."
+    },
+    "register": {
+      "title": "Store a number",
+      "body": "Calculate `6 × 7`, then open Mem and tap MS. You can now clear the expression, recall 42 with MR and multiply it by 2 to get 84.\n\nM+ and M− change the register by the current value. MC clears it. Each notebook has its own register. To keep several numbers or sync a named value, save a variable."
+    },
+    "rounding": {
+      "title": "Round deliberately",
+      "body": "Use Settings → Appearance to control the decimals you see. Changing that setting leaves the value intact. Use round when the rounded number should become the next answer.\n\n    round 7.125 2\n\nThe answer is 7.12. An exact halfway case goes to the nearest even last digit. Some decimal values have no exact binary representation. For example, `2.675` is stored just below the halfway point and rounds to 2.67 at two places."
+    }
+  },
+  "graphs": {
+    "curves": {
+      "title": "Put two curves on one graph",
+      "body": "Tap the graph beside your notebook name. If the screen is narrow, look in the menu beside it. A new graph starts with `sin(x)`.\n\n1. Use the pencil to edit the first curve. Enter `sin(x)` and choose Save if you changed it.\n2. Choose Add → Cartesian, enter `cos(x)` and tap Plot.\n3. Select an equation to make it active. The eye beside a curve hides it without removing it.\n4. Drag the graph to pan. Pinch to zoom, or open Window to set bounds. You can type `-2*pi` and `2*pi` as the horizontal limits."
+    },
+    "lab": {
+      "title": "Beyond a single curve",
+      "body": "Open Math Lab from the graph menu, or tap Lab at the top of the calculator. Choose Graphs for 3D surfaces, implicit curves, slope fields and overlapping inequalities. Try the shaded half disk. The regular graph workspace keeps your existing curves."
+    },
+    "sliders": {
+      "title": "Move a slider",
+      "body": "Replace the first equation with `a*sin(x)+b`. Save the edit and scroll the equation list to find a and b. Use a dollar sign for a value from memory, such as `$radius`.\n\nTry the same controls here. Start at x = π/2. Move a to 2 and b to 1. The peak should move up to 3. Slide x to zero. The wave crosses the vertical axis at 1.\n\nThe amplitude sets the distance from the centerline to a peak. The offset shifts that centerline up or down. Typed formulas use radians."
+    },
+    "trace": {
+      "title": "Trace and analyze",
+      "body": "Tap Trace and move along a curve. Step with the arrows to compare nearby readings. With your two original curves visible, choose Analyze. The first positive intersection of sine and cosine lies near `x = 0.7854`, or π/4. Both values are about 0.7071.\n\nFor a second exercise, change one curve to `x^2-1`. Find its zeros at −1 and 1, then look for its minimum at (0, −1).\n\nAnalyze can also estimate a slope or a definite integral. The visible window affects what it finds. Zoom around a feature to inspect it. A break near an asymptote is a good reason to check the equation and the table before treating a crossing as a solution."
+    },
+    "rose": {
+      "title": "Make the cover’s rose",
+      "body": "With Pro or an active trial, choose Add → Polar. Enter this expression for the radius. Set the angle range from `0` to `2*pi` and tap Plot.\n\nThe number before `theta` controls symmetry. For odd values like 3, 5 or 7 you get that many petals. A leading 3 puts each tip three units from the origin. Use Graph options → Equal axis scale so horizontal and vertical distances match.\n\nFor a circle, choose Parametric. Enter `3*cos(t)` for x and `3*sin(t)` for y, with t from `0` to `2*pi`. Free includes two Cartesian curves. Pro raises the total to six and includes polar and parametric curves."
+    },
+    "duo": {
+      "title": "Unfold iPhone Duo",
+      "body": "In Settings → Workspace → Layout, choose Automatic. Unfold with the graph closed to use the entire width for the calculator. Tap Graph to dock it on the left and move the keys to the right. If the graph is already open on the cover screen, unfolding brings back the graph and calculator side by side.\n\nTap the expand control on the graph for more room. Use the split control to restore the calculator, or close the graph to give the keypad the entire display.\n\nGraph snap sound and Haptic feedback have separate switches in Settings → Calculator. Reduce Motion changes the layout immediately. A partial fold can change how the app positions the panes."
+    },
+    "save": {
+      "title": "Keep a result",
+      "body": "Choose Table, set a start and step, then export CSV to work with the samples. Share an image for a visual record. Graph options → Save curve to history records a snapshot. For just the equations, choose Format equations in LaTeX. Hidden curves stay out of that export.\n\nThe editable graph is part of the local notebook. Use a notebook archive to preserve its settings. Sync carries history, including saved results, while the editable graph stays on the device."
+    }
+  },
+  "lab": {
+    "first": {
+      "title": "Start with a question",
+      "body": "Tap Lab at the top of the calculator. In a very narrow window, open More → Math Lab. With a hardware keyboard, press Command-Shift-L when Lab is visible. The Mac companion uses Command-4. Type `x² + 1 = 0` into the search field and open Solve an equation. The fields are filled in, so you can check the variable and tap Calculate.\n\nThe answer is −i and i. Each point has real part 0. The imaginary parts are −1 and 1. Tap either point on the plane, or use the arrows to read the values one at a time.\n\nChange the constant to −4. The two points move onto the horizontal axis because −2 and 2 both square to 4. Set the constant to zero and the two solutions coincide. Positive constants give a conjugate pair on the vertical axis.\n\nYou can also open a topic and tap the tool name to choose another calculation. Try Calculus → Tangent line or Matrices → Row reduction. On wider screens, the inputs and result share one page. A smaller window stacks the result below your work."
+    },
+    "levels": {
+      "title": "Choose how much help to see",
+      "body": "Tap the level in Math Lab, or change it in Settings. For a guided example, open Learn Math Zen from the same menu and try a practice path. You can switch in the middle of a problem without retyping it. Every level gives you all 102 forms and the same calculation engine.\n\n  Level  ·  What you see\n  Student  ·  A worked example on the Lab home screen, input hints, methods, steps and checks\n  Grad Student  ·  Examples on request, a short method and one check or caution\n  PhD  ·  Numerical cautions where they apply\n  Math Whiz  ·  Results and plots with no coaching\n\nTap Example on a blank form to fill it and run the calculation. If you’ve already entered your own values, the example opens separately. Try editing the example, then go back to your original inputs and answer. Switching tools preserves each form while you stay in that topic. Switching levels changes the guidance on the current result.\n\nIn Student and Grad Student, a problem can offer a related tool if it cannot be solved in its current form. For example, enter `cos(x) = x` in Solve an equation. Tap Try Roots in an interval, adjust the two bounds and calculate. Back returns to your original entry. You can also move from an unsupported antiderivative to a definite integral, or from a two-sided limit to a one-sided limit.\n\nThe choice stays on this device. Validation errors and labels stay visible at every level. You can always open the command reference."
+    },
+    "algebra": {
+      "title": "Keep an exact result",
+      "body": "Open Math Lab → Algebra → Exact value. Enter `1/3 + sqrt(8)/4` and tap Calculate. The fraction stays a fraction and the square root reduces to √2 / 2. The line starting with ≈ gives a decimal you can use to check the size of the answer. Copy keeps the underlying expression. The more menu can also copy the result as LaTeX when the symbols are supported.\n\nWhere did the missing point go?\n\nChoose Cancel factors. Enter the expression below.\n\n    cancel '(x^2-4)/(x-2)'\n\nThe result is x + 2. The original denominator was zero at x = 2, so that point still has to be excluded. Math Zen shows the restriction below the answer, even in Math Whiz. Keep that condition with your working if you copy the shorter expression.\n\nTry `cancel '(x^2-4)/(x-2)' | substitute 'x=2'`. The calculator checks the original denominator and reports the excluded point. Now change the last field to `x=3`. The result is 5.\n\nThe full expression stays available to the next symbolic operation in a live chain. Copying a shorter answer or moving it between notebooks carries the value alone. When you return to saved work, open the original calculation to see all its conditions.\n\nSolve with letters\n\nChoose Exact solutions. Put `a*x^2+b*x+c=0` in Equation and `x` in Variable. Treat the other letters as parameters. The two answers use the quadratic formula and assume a ≠ 0. If you set a to zero, solve the resulting linear equation separately. Pick Real solutions to exclude complex roots.\n\nTry these in the calculator’s equation bar. You can also find each form by searching Math Lab.\n\n    assume 'sqrt(x^2)' 'x>0'\n\nWith a positive x, the result is x. The assumption lasts for that step. A later substitution checks the original expression, so replacing x with −4 in `sqrt(x^2)` gives 4.\n\n    solve_system 'x+y=5; x*y=6' x,y\n\nThe requested order is (x, y). Both (2, 3) and (3, 2) work.\n\n    integral_exact 'exp(-x^2)' x -inf inf\n\nThis is the integral of a bell curve over the whole real line. Its value is √π. For a derivative with respect to one letter, try Symbolic derivative. For an equation linking x and y, use Implicit derivative.\n\n    det_exact '[[a,b],[c,d]]'\n\nIn Matrices → Exact determinant, you can put a fraction or a letter in any cell. This matrix gives ad − bc. Its exact inverse exists only when that value is nonzero."
+    },
+    "precision": {
+      "title": "Choose precision",
+      "body": "Try `ratio = exact 1/3` and then `exact '$ratio^2 + 2*ans'` to get 7/9. The saved fraction stays grouped when you use it in a larger expression.\n\nTap the precision menu beside the notebook name. On Mac, look above the equation bar. You can change the mode without losing the current draft.\n\n  Mode  ·  When to use it\n  Standard  ·  Everyday keypad work, scientific functions and graphing.\n  Exact  ·  Fractions, symbols, radicals or a calculation that must keep all its original digits.\n  30, 50, 100 or 250  ·  Evaluate a numeric expression to a chosen number of significant digits.\n\nTry `1/7` in Exact and then choose 50 digits and enter `ans`. Tap the answer on iPhone or expand it on Mac to copy the complete number. On the command line, you can request any whole number of significant digits from 1 through 250. A tie rounds to the even last digit. At two significant digits, `0.125` gives `0.12` and `0.135` gives `0.14`.\n\nFor the real cube root of a negative number use `cbrt(-8)`. A fractional power uses the principal complex value. In calculus the variable runs along a real axis. A series has to agree on both sides. Try expanding `abs(x)` near 2 and then near 0 to see why the corner matters.\n\n    exact '1/7' | precision 50\n\nStarting with a rounded value cannot recover missing digits. Start from the fraction, a decimal typed in full or a constant such as `pi`. Existing commands keep their own behavior. For example, use `integral_exact` for an exact integral and `integrate` for a numerical one. Large symbolic expansions and difficult integrals can exceed the local work limit. Try a smaller part or a numerical method. Graph points still use floating point."
+    },
+    "save": {
+      "title": "Keep a result or share it",
+      "body": "Opening a saved problem fills the fields. Tap Calculate or Plot to run it. Trying a problem leaves your notebook and previous answer alone.\n\n- On a narrow screen, tap Edit inputs above the answer to return to the fields. On a wide screen, edit the fields on the left.\n- Save to notebook adds the command and result to history and sets `ans`. The expression on the main keypad stays in place.\n- Copy on the result copies the underlying answer. The more menu can copy the command or move it into the calculator for editing.\n- Share calculation opens the sharing studio. Choose LaTeX for a typeset result. A set of distinct roots uses braces, while a continuous interval uses brackets or parentheses.\n- For a plot, the share button below the result sends the equation and window. Use the share button inside the plot for a PNG of the view, including any point you picked. Copy keeps the portable text plot.\n- When you share a saved graph from History, LaTeX uses the same equation and window. Plain text keeps the drawing. To make a practice sheet, select several rows in Share history → LaTeX and turn off Include results. Turn it back on for the answer key.\n- For a supported command in History, open the result and choose Open in Math Lab. You can also start from a command’s library page.\n- Add the Quick Tools widget and choose Math Lab as your favorite for a direct shortcut."
+    },
+    "equations": {
+      "title": "Solve equations and inequalities",
+      "body": "These command examples work in the calculator’s keyboard editor and the interactive terminal. When using a Lab form, put just the formula in the first field. Leave out the command name and the quotes.\n\n    solve 'x^3-1=0'\n\nOne root is 1. The other two have real part −0.5 and imaginary parts about ±0.8660254. Use `i` for the imaginary unit. A second argument specifies a different variable, as in `solve 'z^2+(1+i)*z+i=0' z`.\n\nPasted superscripts work too. Try `x² = 9` or `x^2 = 9` for −3 and 3. Change the exponent to `x⁻² = 4` and the roots become −½ and ½. In the command editor, `x2 = 9` stores 9 in a variable named x2.\n\nIn Student or Grad Student, try `x² − x − 1 = 0`. Along with the two decimal values, look for (1 ± √5)/2. Math Zen derives fractions and radicals from the coefficients of small linear and quadratic equations.\n\nSolve lists distinct solutions. Roots by coefficient keeps repeated roots. Give it coefficients from the highest power down, including zeros for missing powers. Each output row contains the real and imaginary parts.\n\n    polyroots [1,0,0,-1]\n\nFor a real exponential or logarithmic relation, put the function on its own side and a number or a matching function on the other. Try `2^(x+1)=8`. Matching the exponent gives x + 1 = 3, so x = 2. In `(1/2)^x ≤ 4`, the base is between zero and one. The order reverses, giving x ≥ −2. A logarithm needs a positive argument. `0 ≤ log(x,2) < 3` gives [1, 8). Here `log(x,2)` means log base 2, and `ln(x)` and `log(x)` both use base e.\n\nFor a comparison, try this rational expression.\n\n    inequality '(x-2)/(x+1) ≤ 0'\n\nThe answer is (−1, 2]. At −1 the denominator vanishes, so that endpoint is hollow. At 2 the fraction equals zero, so that endpoint is filled. The sign chart spaces breakpoints for readability. Use the printed values to judge distance.\n\nTry a chain like `-2 ≤ x < 3`, an absolute value like `abs(x-2)<3`, or a radical like `sqrt(x-1)<=3`. Keep each square root or absolute value on its own side of a comparison. For intersecting inequalities in two variables, use Shade a region.\n\nIn the regular editor, `x = 3` assigns a value. To solve instead, enter `x==3` or `solve 'x=3'`. Single-variable polynomial and rational equations support degree through 12, including complex coefficients. Use Roots in an interval to search numerically for other real zeros.\n\n    roots_in 'cos(x)=x' 0 1\n\nA solution is approximately 0.7390851332. Narrow the interval and check both sides of the original equation. A finite search can miss close roots, rapid oscillations or a discontinuity."
+    },
+    "calculus": {
+      "title": "Differentiate and integrate",
+      "body": "Start with a composition. Use parentheses to distinguish the sine of a square from the square of a sine.\n\n    derivative 'sin(x^2)' x\n\nThe outer derivative is cosine. Multiply by the inner derivative, 2x, to get 2x cos(x²). The sketch compares the original curve and the result. Tap the graph icon on a supported result to open the graph editor.\n\n  Try  ·  Read the result\n  `nth_derivative 'x^5' x 3`  ·  The third derivative is 60x²\n  `tangent 'x^2' 2`  ·  The line y = 4x − 4 touches the parabola at (2, 4)\n  `integrate 'sin(x)' 0 pi`  ·  The signed area is 2\n  `integrate '1/sqrt(x)' 0 1`  ·  Approach 0 from within the interval. The integral converges to 2\n  `arc_length 'sqrt(1-x^2)' -1 1`  ·  The upper half of the unit circle has length π\n  `integrate_symbolic 'x*exp(x^2)' x`  ·  One antiderivative is ½ exp(x²). Add + C for the family\n  `arc_length 'x^2' 0 1`  ·  The distance along the curve is about 1.47894\n  `hessian 'x^2+3*x*y+y^2' x y`  ·  The second partial derivatives form two rows, [2, 3] and [3, 2]\n  `taylor 'sin(x)' x 0 6`  ·  Terms below order 6 give x − x³/6 + x⁵/120 around zero\n\nTo see integration by parts, enter `x^2*exp(x)` in Antiderivative. Choose u = x² and dv = exp(x) dx. Each time you apply the rule, the power on x drops by one. You get exp(x) · (x² − 2x + 2) + C. Differentiate that expression to check your work. In Student, you can see a numerical check on a point in the domain.\n\nFor a fraction like `1/(x^2-1)`, the logarithms in the antiderivative have absolute values. The original fraction is undefined at −1 and 1. Keep each interval separate when using the result.\n\nAt a removable discontinuity, try `taylor 'sin(x)/x' x 0 6`. The quotient approaches 1 at zero. The series starts with 1 − x²/6 + x⁴/120. In contrast, `1/x` has a pole at zero and no ordinary Taylor series there.\n\nAngles in these formulas use radians. Symbolic rules cover supported expressions. If a rule is unavailable, try a definite integral, a simpler expression or a numerical interval. In commands, both `^` and `` denote powers.\n\nOne-sided limits are useful when the sides disagree. Approach zero from each direction.\n\n    directional_limit 'abs(x)/x' x 0 left\n\nThe left limit is −1. Change `left` to `right` and you get 1. With different answers, a two-sided limit does not exist. Numerical samples help identify a trend. They cannot prove convergence.\n\nFor a polynomial or a ratio of polynomials, use `∞`, `-∞` or `inf` as the point. Try `limit '(3x^2-1)/(2x^2+x)' x inf`. Both highest powers are x². Their coefficients give the limiting ratio 3/2.\n\nTwo more patterns are worth trying. For `limit 'sin(x)/x' x inf`, the numerator stays between −1 and 1 as the denominator grows, so the quotient tends to zero. For `limit '(1+1/x)^x' x inf`, take the logarithm first. The product x · ln(1 + 1/x) approaches 1. Undo the logarithm to get e."
+    },
+    "linear": {
+      "title": "Work with matrices and vectors",
+      "body": "Use Equations → Linear system to type several equations separated by semicolons.\n\n    system '2x+y=5; x-y=1'\n\nThe result is x = 2, y = 1. Substitute the values into both equations. You get 5 and 1 as required. A dependent system can return a family of solutions with parameters like `t1`. Vary each free parameter independently.\n\nThe same problem works as an augmented matrix. Open Matrices, enter the two rows below and tap Calculate. The tinted final column holds the right-hand sides. Adjust Rows and Cols to resize the grid. Empty cells mean zero. Switch to Text to paste a rectangular array.\n\n    linsolve [[2,1,5],[1,-1,1]]\n\nFor more control, use row reduction to inspect pivots or null space to find independent directions that map to zero. For noisy data use least squares. Singular values help identify directions with little information. A pseudoinverse can be useful even for a rectangular matrix.\n\n- `spectrum [[0,-1],[1,0]]` gives the eigenvalues −i and i of a quarter turn.\n- `project [3,4] [1,1]` gives [3.5, 3.5], the component along the diagonal.\n- `cross [1,0,0] [0,1,0]` gives [0, 0, 1], perpendicular to both inputs.\n\nThe grid editor supports up to 12 rows and 12 columns. Text fields accept up to 1,024 UTF-8 bytes each. Individual commands also have size and shape limits. Nearly dependent rows can make a numerical rank sensitive to rounding."
+    },
+    "plots": {
+      "title": "Plot a region or rotate a surface",
+      "body": "Tap Graphs in Math Lab. Choose the tool at the top and set the window minimum and maximum. Both axes start with the same range.\n\n    region 'x^2+y^2<=9; y>x' -4 4\n\nThis shades points inside a radius-three circle and above the diagonal. The solid arc includes equality. The dashed diagonal excludes equality. All the comparisons must hold at once. Separate conditions with semicolons and use up to four comparisons.\n\nTap the readout below the plot to Check a point. Enter coordinates or a short expression such as `π/2`. A blank field keeps the coordinate shown. The calculator checks the formulas at that point. Tap Mark point to pin the result for zooming or sharing.\n\nTry (0, 3). It sits on the circle, and both conditions hold. Now try (0, 0). That point lies on the diagonal. The strict comparison excludes it. Turn on Include the diagonal below to see what changes when you replace `y > x` with `y ≥ x` in the formula.\n\n- Implicit curve traces points where both sides of an equation agree. Try `x^2 + y^2 = 9`. Tap to see the difference Δ at a point.\n- 3D surface maps height to color. Try `sin(x)*cos(y)`. Drag the mesh to rotate it. Tap near a vertex to see a sampled height. Try Check a point with x = π/2 and y = 0. The height is 1, even if there’s no sample at exactly that point.\n- Slope field draws the direction of a solution to an equation such as dy/dx = x − y. Enter just `x-y`. Along the diagonal, the strokes are horizontal.\n\nTap a point, then zoom to center the view there. The circular arrow restores the original window. Expand the plot for a larger view. A finite grid can miss a narrow region or a curve that barely touches zero. Try a smaller window to inspect the boundary."
+    },
+    "sequences": {
+      "title": "Follow a changing quantity",
+      "body": "Differential equation uses fourth-order Runge–Kutta steps. For dy/dx = x + y, start with y(0) = 1, finish at x = 1 and use eight steps.\n\n    rk4 'x+y' 0 1 1 8\n\nThe table starts at (0, 1) and ends near (1, 3.43655). Repeat with 16 steps and compare the last row. Very fast changes can call for smaller steps.\n\nFor discrete changes, Recurrence uses `y` for the current value and `n` for the index starting at zero.\n\n    recurrence '3.2*y*(1-y)' 0.2 8\n\nUse Function table for evenly spaced samples. The starting point counts, so four steps give five rows. Finite sum and Finite product include both integer endpoints."
+    },
+    "probability": {
+      "title": "Try probability and finance",
+      "body": "A coin comes up heads with probability 0.5. What is the chance of at most two heads in four independent flips?\n\n    binomial_cdf 2 4 0.5\n\nThe answer is 0.6875. Change `binomial_cdf` to `binomial_pmf` for exactly two heads. Normal interval shades the probability between two cutoffs. Normal quantile goes from a probability back to a cutoff.\n\nFor Polynomial regression, enter paired lists of x and y values and a degree. The coefficients start with the highest power. The diagram compares the observations with the fitted curve.\n\nLoan payment and Future value take an annual rate as a percentage. Enter 4 for 4%. These examples use monthly compounding and end-of-month payments or deposits. They exclude taxes and fees."
+    },
+    "terminal": {
+      "title": "Work from a terminal",
+      "body": "With the full installation, open a topic, run a calculation directly or start the interactive tape. The nine topic menus match the app, including the order of the examples. You can also use `math lab inequalities` and `math lab multivariable` as shortcuts.\n\n    math lab matrices\n    math lab complex\n    math solve 'x^2+1=0'\n    math inequality '(x-2)/(x+1) <= 0'\n    math lab point region 'x²+y²≤9; y>x' 0 3\n    math lab point surface 'sin(x)*cos(y)' pi/2 0\n    math -i\n\nThe two point checks give Inside and z = 1. To check a point on the tape, use `/lab point` with the same plot type, formula and coordinates. These checks leave your previous answer and notebook alone.\n\nInside the tape, type `/lab` to browse or `/lab system` to load an editable example. Press Return to run it. Choose `/level student`, `/level grad`, `/level phd` or `/level whiz` for local coaching. Use `math guide lab` at a shell prompt to return to this page.\n\nQuote formulas in a shell so spaces, parentheses, comparisons and semicolons reach the calculator. Plots use a portable text grid in the terminal. Reopen the command in Math Lab to rotate, zoom or export the native plot."
+    }
+  },
+  "notebooks": {
+    "new": {
+      "title": "Give a project a home",
+      "body": "Tap the notebook name at the top of the calculator, choose New notebook and name it Garden. Enter these two lines, one at a time.\n\n    width = 12\n    width * 2\n\nYou should see 24. Switch to a different notebook, make a calculation, then return to Garden. Type `ans + 1` to get 25. Each notebook has its own previous answer, variables, functions, draft and history.\n\nClose notebook keeps the work. Look in the closed notebooks section when you want to reopen it. Use Delete only when you intend to remove the notebook. Deletions propagate to connected devices."
+    },
+    "history": {
+      "title": "Find a result again",
+      "body": "Open History with the clock icon. Search for part of an expression or result. Switch to Bookmarks for entries you marked, or return to Recent for the full tape.\n\nTap an entry to copy its value, edit it, save a variable or open Format & share. To make a handout with several rows, use Share history instead."
+    },
+    "retention": {
+      "title": "Decide what to keep",
+      "body": "By default, each local notebook keeps up to 1,000 recent unbookmarked entries. A bookmark protects a calculation from the rotating limit. Change the limit or select Keep all history in Settings. Once a notebook has been synced, automatic trimming is disabled to protect work from other devices.\n\nAC clears the current draft or display. To remove one saved entry, swipe it in History. To clear more, open Settings → Clear notebook data. Read the confirmation carefully. Make an archive before confirming a change you may need to undo."
+    },
+    "files": {
+      "title": "Choose a file",
+      "body": "Open the notebook name and choose Export current notebook. Pick the format based on what you’ll need later.\n\n  Format  ·  Use it for\n  Notebook archive · JSON  ·  A native backup with calculator and graph drafts, memory, bookmarks, results and charts.\n  Terminal session · JSON  ·  Move the calculations, answer, notebook variables, functions and history to the command line.\n  Terminal with shared values · JSON  ·  Include device-wide variables and any legacy shared functions. Check for private data first.\n  Readable notes · Markdown  ·  Read the transcript outside Math Zen. Use JSON to resume calculating.\n\nTo save every notebook, choose Back up all notebooks. The archive includes open and closed notebooks and remembers the selection. Keep a copy outside Math Zen’s own storage. Save open tables separately as CSV files."
+    },
+    "restore": {
+      "title": "Import a backup",
+      "body": "Tap the notebook name, choose Import notebook and pick a native archive or terminal session in Files. Imported work gets a separate identity. If the name is already in use, Math Zen can add a number. Opening a notebook restores the stored results without running old commands.\n\nCheck a bookmark, a variable and the last answer in the imported copy before you remove an original. A single notebook JSON file can be up to 32 MiB. Large histories are best backed up by project."
+    },
+    "transfer": {
+      "title": "Make a one-time transfer",
+      "body": "To move work without signing in, start in an interactive terminal notebook and enter the following command. Use a new filename.\n\n    export_session garden.json\n\nMove the file to the phone, then choose Import notebook. Terminal exports can include visible shared values, so inspect the file before sending it anywhere.\n\nTo go back, export a Terminal session · JSON from the phone. Save it on the computer under a fresh name, then enter `import_session garden-return.json` in a terminal session. For ongoing exchange, follow Sync with iCloud."
+    }
+  },
+  "sync": {
+    "prepare": {
+      "title": "Before you connect",
+      "body": "Use sync to keep working on the same notebook across devices. To send one notebook once, transfer a JSON file instead. Local calculations work without signing in.\n\n> Connecting a folder includes all notebooks, their history and deletions. Anyone with access to that folder can read or change the JSON files. Choose a private folder you control. Keep a separate backup before you connect.\n\nUse the same iCloud Drive account on each device. Let iCloud Drive finish downloading the folder before you connect another device. If you already use the terminal, start with Check the Mac folder below."
+    },
+    "phone": {
+      "title": "Connect an iPhone or iPad",
+      "body": "1. In Files → Browse → iCloud Drive, find the folder you want to use. If you are starting fresh with two Apple devices, make an empty private folder named Math Zen.\n2. In Math Zen, tap the notebook name and open iCloud Drive. Tap Sign in with Apple and complete Apple’s prompt.\n3. Tap Choose iCloud Drive folder. Browse to the folder, select it and check its name in Sync all notebooks?.\n4. Choose Connect this folder. Repeat on the other device, picking the exact same folder. Choose Sync now to check for changes.\n\nSign in with Apple authorizes sync. The Files picker gives access to the folder. The App Store account handles purchases separately. Signing out of sync leaves Pro access alone."
+    },
+    "mac": {
+      "title": "Check the Mac folder",
+      "body": "With the terminal calculator installed, open Terminal on your Mac. Use this first to see whether a folder is already configured.\n\n    math sync status\n\nIf you’re connected, keep the path shown there. Older installations can use a folder named Math CLI. If you are starting fresh on the Mac, run these commands separately. The second turns on sync for all notebooks.\n\n    math sync login\n    math sync on\n    math sync status\n\nThe login command checks the Mac’s existing iCloud identity. You do not need to type an Apple password into the terminal. Open the same folder in Files on each iPhone or iPad."
+    },
+    "check": {
+      "title": "Check both directions",
+      "body": "Pick a new notebook name so you can recognize the test. This example uses Garden Test. In Terminal, run the two lines in order.\n\n    math --notebook \"Garden Test\" 'width = 12'\n    math --notebook \"Garden Test\" 'width * 2'\n\nAfter iCloud transfers the change, tap Sync now on your phone. Open Garden Test and look for 24. Enter `ans + 1` to get 25 and bookmark it.\n\nAllow the new result to upload. On the Mac, run these lines.\n\n    math sync now\n    math --notebook \"Garden Test\" 'ans + 1'\n\nYou should see 26. In an open terminal session, use `/sync now` to refresh. A successful local folder check can happen before iCloud finishes moving the file."
+    },
+    "scope": {
+      "title": "Know what moves",
+      "body": "Travels with the notebook  ·  Stays separate\n  History, recorded results and bookmarks  ·  Unfinished calculations and editable graph settings\n  Last successful answer, notebook variables and functions  ·  Calculator memory register, shared device values and preferences\n  Notebook names and explicit deletions  ·  Recipes, open data tables and purchases\n\nA stored calculation can still contain the value of a device-only variable. Two notebooks with identical names remain separate. Use a distinctive name to tell them apart."
+    },
+    "conflicts": {
+      "title": "Reconnect after offline work",
+      "body": "The app checks on return, after changes and roughly every 30 seconds while active. If work is missing, compare the selected folders, then open the files in Finder or Files so the system downloads any waiting items. Check the Apple Account on both devices. Retry Sync now.\n\nEdits to different values can merge. If both devices changed the same variable offline, a change counter and then a device identifier decide which value remains. Compare the history before using it. A notebook deleted on one device can reappear as Recovered notebook if another device had an unseen edit."
+    },
+    "stop": {
+      "title": "Stop syncing",
+      "body": "Choose Disconnect this device to release the folder or Sign out and pause sync to remove the local sign-in too. In Terminal use `math sync off`. Repeat on every connected device before removing a shared copy.\n\nDisconnecting leaves both local notebooks and folder files in place. Reconnecting can merge changes made while you were away. Keep a separate backup for recovery."
+    }
+  },
+  "sharing": {
+    "selection": {
+      "title": "Select your work",
+      "body": "Tap a completed result and choose Format & share. For a page of calculations, open History → Share history, tap the count and select the entries you want. Review their order in the preview.\n\nIf you’re still writing an equation, use History → Format draft equation. Formatting the draft leaves it unevaluated. To format a graph, open Graph options → Format equations in LaTeX. Hidden curves stay private.\n\n> Read the preview before sending. Even if you hide the answers, expressions can contain private numbers or filenames. An exported notebook includes much more than a page of math."
+    },
+    "paper": {
+      "title": "Print it on paper",
+      "body": "Choose Paper and pick a style. A receipt works well for a running total. A napkin is good for a quick explanation. Printer paper lines up a list, and a blueprint gives a diagram or calculation a dark background.\n\nTap the preview for a closer look. For a multi-page selection, use the arrows to move between pages. Image or This page sends a PNG of the visible page. PDF or Full PDF includes all selected pages."
+    },
+    "latex": {
+      "title": "Typeset an equation",
+      "body": "Try the golden ratio. Enter the expression below and tap the superscript icon beside the keyboard. On a wider screen, look for LaTeX. With a physical keyboard, press ⇧ ⌘ E.\n\n    (1+sqrt(5))/2\n\nThe preview turns the division into a fraction and places the radical over the 5. If you want the numerical result too, press equals in the calculator and then open the completed result.\n\nYou can also paste LaTeX directly into the prompt. Choose LaTeX before pressing equals. This line already includes its answer.\n\n    \\int_0^\\pi \\sin(x)\\,dx = 2\n\nThe offline renderer handles common notation, fractions and matrices. It does not execute TeX scripts. If the preview leaves a line as typed, look for an incomplete expression, check the supported notation or split a large selection."
+    },
+    "formats": {
+      "title": "Choose the right format",
+      "body": "Destination  ·  Choose\n  Paste back into Math Zen  ·  Text → original syntax to keep commands editable.\n  A message or note  ·  Formatted text or Markdown from Text.\n  A slide  ·  LaTeX → Clear → Image for a transparent PNG. The checkerboard stays in the preview.\n  A printout  ·  PDF for every selected page. LaTeX produces a vector PDF.\n  An existing math document  ·  TeX for a fragment. Put multiple rows inside a display block with `amsmath` available.\n  An editable document  ·  LaTeX source → Share .tex file includes package declarations."
+    },
+    "worksheet": {
+      "title": "Make a worksheet",
+      "body": "Enter the following lines separately. Open History → Share history, select the rows, choose Paper or LaTeX and turn off Include results. Check the preview before exporting the PDF. Turn answers back on to make a separate answer key.\n\n    miles_to_kilometers 10\n    det 2 2 1 1 2\n    prime_factors 84"
+    },
+    "precision": {
+      "title": "Control rounding",
+      "body": "Calculate `sin(pi/6)`. On screen and on paper, the result can appear as 0.5. A ≈ symbol indicates rounding. Turn on Full precision to see the stored digits. This control appears when the choice would change the output.\n\nDisplay precision leaves the original value intact. Named expressions use their recorded answers, even if you changed the variable later."
+    },
+    "shell": {
+      "title": "Share from the shell",
+      "body": "Run these in Terminal from a folder where you can create new files. The first command formats a draft. The next two use the Kitchen example. Substitute your own notebook name if needed. Rows count back from 1, the newest entry. Review the selection before sharing it.\n\n    math format latex 'sqrt(9) + x^2'\n    math --notebook Kitchen share receipt 1-3 tape.svg\n    math --notebook Kitchen share printer history --hide-results worksheet.svg\n\nThe local Mac companion adds Ivory, Midnight and Clear rendering. With it installed, try `math share ivory --equation '(1+sqrt(5))/2' ratio.pdf`."
+    }
+  },
+  "memory": {
+    "values": {
+      "title": "Save a value",
+      "body": "Calculate `38 + 4`. Tap the result, choose Save as variable, enter `cost` and tap Save. The value keeps its full precision. The original calculation and previous answer stay in place.\n\n1. Enter `cost * 3` to calculate 126.\n2. Enter `multiply $cost 3` to use the same value as a command argument.\n3. Open Library → Memory to find it. Tap the value to insert it, or press and hold to copy the value or its reference.\n\nYou can also create a variable directly. Use a fresh name if you’re following along.\n\n    radius = 12\n    pi * radius^2\n\nThe area is approximately 452.3893 square units. Use `radius` in expressions and `$radius` where a command expects an argument."
+    },
+    "scope": {
+      "title": "Decide where it belongs",
+      "body": "Notebook variables belong to the open project. Turn on Use in all notebooks or enter `persist radius` to keep a shared value on this device. Look for the globe in Memory.\n\nA local value with the same name takes priority. If both exist, `unset radius` removes the local one and reveals the shared value. Check Memory before removing a value. For a single temporary number, try the scientific memory register."
+    },
+    "functions": {
+      "title": "Define a function",
+      "body": "A function lets you reuse a calculation without filling a recipe slot. Enter these two lines in sequence.\n\n    def twice x = multiply $x 2\n    twice 9\n\nThe answer is 18. In the definition, `x` names the input. Within the command, `$x` supplies that input. Use `funcs` to see your definitions.\n\nTo reuse one function in a different notebook, open Library → Memory. Tap the copy button beside the function. Paste the definition in the new notebook and run it there. This moves just the formula."
+    },
+    "split": {
+      "title": "Split a bill",
+      "body": "Go to Library → Recipes → Everyday → Split evenly. Set the total to 84 and the group size to four. Each person owes 21. Increase the group size to six and the amount drops to 14.\n\nIn the app, tap Use calculation to take the expression back to the keypad. Review it and press equals to record the result. When a share has more than two decimal places, check the rounding before collecting payments."
+    },
+    "personal": {
+      "title": "Build a personal recipe",
+      "body": "Use Library → Recipes to add a recipe named Floor area. Give it this formula.\n\n    {width} * {length}\n\nEach different name in braces becomes a numeric field. Enter 8 and 12 to preview 96. If the measurements are in feet, the result is in square feet. Use the same units for both inputs.\n\nSwipe a saved recipe to edit or delete it. Free includes three personal recipes. An expired trial leaves your saved recipes available, even above that limit. Compare Free and Pro for the guided packs."
+    }
+  },
+  "data": {
+    "sample": {
+      "title": "Open the sample table",
+      "body": "Go to Library → Memory → Load example data. This creates a table called `measures`. You can also [download the matching CSV](measures.csv) and choose Open CSV or JSON table. For a terminal session, save the CSV in the current folder and enter `load_data measures.csv`.\n\n  city  ·  day  ·  units  ·  cost\n  A  ·  Mon  ·  2  ·  5\n  B  ·  Tue  ·  4  ·  8\n  A  ·  Tue  ·  6  ·  13\n  B  ·  Mon  ·  8  ·  16\n\nTap the table in Memory or enter `data_info measures`. You should see two text columns and two numeric columns. If a number imported as text, check for mixed units, currency symbols or stray spaces in your file."
+    },
+    "group": {
+      "title": "Compare cities",
+      "body": "To sum the numeric values for each city, run this line.\n\n    groupby measures city sum\n\nCity A has 8 units at a total cost of 18. City B has 12 units at a total cost of 24. The example is small enough to check by hand. The same command also works on longer tables with those columns.\n\nTry these next, one at a time.\n\n    filter_data measures cost > 6\n    pivot_table measures cost city day mean\n    correlation_matrix measures spearman\n\nThe filter keeps the three rows with costs of 8, 13 and 16. The pivot groups the cost by city and day. Spearman correlation compares the rankings of the numeric columns. Both rankings increase in the same order in this sample."
+    },
+    "plot": {
+      "title": "Plot a table",
+      "body": "plot_scatter measures units cost\n    plot_hist measures units 4\n    plot_heatmap measures\n\nThe scatter plot shows four points. Its fitted line is approximately `cost = 1.9 × units + 1`. The histogram uses four bins. The heatmap compares the numeric columns.\n\nTap the chart, drag to a point and choose Explore graph. Use the slider or arrows to move between samples. Inspect data lists the samples. You can copy a value or export them to CSV. A saved chart keeps the original samples if you later change the table.\n\nFor a graph without a file, try `plot 'x^2 - 4' -3 3`. To edit curves and trace their intersections, use the live graph workspace."
+    },
+    "matrix": {
+      "title": "Calculate with matrices",
+      "body": "A matrix starts with a row count, then a column count, then the entries in row order. This creates two rows, `[1, 2]` and `[3, 4]`, and saves them as `m`.\n\n    matrix 2 2 1 2 3 4 | set m\n    det $m\n\nThe determinant is −2, from `1 × 4 − 2 × 3`. Use `transpose $m` to exchange rows and columns. To supply a square matrix directly, `det 2 1 2 3 4` needs only one dimension.\n\nThe native calculator handles real matrices up to 256 rows and 256 columns. Some problems that require complex eigenvalues need a fuller scientific environment. Eigenvector directions and order can differ between tools."
+    },
+    "save": {
+      "title": "Save the underlying data",
+      "body": "Open tables stay in memory while the app is running. A notebook keeps its recorded results. To keep the underlying table too, save it to a fresh filename before closing the app.\n\n    save_data measures results.csv\n\nFind the file in Files → On My iPhone → Math Zen, or the equivalent folder on iPad. To bring a file back, use the picker in Library → Memory.\n\nThe iPhone and iPad apps accept UTF-8 CSV or JSON records up to 8 MiB, 64 columns, 10,000 rows and 100,000 cells. Split a larger table or work with it in the terminal."
+    }
+  },
+  "widgets": {
+    "add": {
+      "title": "Add your first widget",
+      "body": "Start with Keypad for a quick answer or Quick Tools to open a favorite part of the app. The widgets work on iPhone, iPhone Duo and iPad. The Home Screen decides which sizes fit. Open Math Zen once after installing the update.\n\n1. Touch and hold an empty part of your Home Screen. Tap Edit → Add Widget or the + button.\n2. Find Math Zen, pick a widget and swipe through the sizes.\n3. Tap Add Widget, drag it into place and tap Done.\n4. Touch and hold the widget, then choose Edit Widget to change a command, formula, favorite or scratch pad."
+    },
+    "sizes": {
+      "title": "Pick a size",
+      "body": "Widget  ·  Small  ·  Medium  ·  Large and extra large\n  Keypad  ·  Choose a bigger size  ·  Arithmetic, sign, percent and parentheses  ·  Also eight layers, degrees, radians and memory\n  Trace  ·  Move along a curve  ·  Also zoom and reset  ·  Larger graph and a table on extra large\n  Converter  ·  Adjust and flip  ·  Also scale by ten and reset  ·  Larger readouts and a library link\n  Command Cards  ·  Browse commands  ·  Also jump into the library  ·  Syntax and an example\n  Pinned Calculation  ·  A formula and result  ·  Also Calculator and Field Guide links  ·  More room for an expression\n  Quick Tools  ·  One favorite  ·  Eight tools  ·  Seventeen on large, all 34 on extra large\n\nUse Quick Tools for the Lock Screen. Choose a circular, rectangular or inline slot where available. Only a shortcut appears there. Open the app to work with notebook data, files, purchases or sharing."
+    },
+    "keypad": {
+      "title": "Work on a scratch pad",
+      "body": "Tap AC, enter 12 × 8, then tap =. Start with + 4 = to get 100. A digit after equals starts fresh. Tap a result to review the expression and choose Use expression, Use answer or Share. If the calculator already has a draft, you decide whether to replace it.\n\nOn large pads, tap the layer name to advance or the left arrow to go back. Tap RAD to switch to DEG, then try sin 3 0 =. The answer is 0.5. See all eight scientific layers.\n\nPick Mint, Coral, Sky or Lilac in Edit Widget. Widgets of the same kind using the same color share their controls. Use different colors for independent setups. AC clears the expression. Go to Mem and tap MC to clear stored memory.\n\nWidgets keep a local scratch space separate from your notebook and iCloud. Someone looking at your Home Screen can see the widget. Avoid sensitive formulas and clear a pad before sharing your screen."
+    },
+    "trace": {
+      "title": "Trace a function",
+      "body": "Edit Trace and enter `sin(x)`, `x^2 - 4` or `cos(2*x)` in the y = field. Use a single expression in x. Trigonometric functions use radians. The chart fits its vertical scale to the visible curve.\n\n- Tap the arrows to move the orange marker. A dash means the function has no value at that point.\n- Use + and − to change the horizontal scale. The target resets the view.\n- Tap the equation to review it in the graph editor. Choose whether to save it. The app keeps the same curve limits as your plan.\n\nFor multiple curves, parameters, roots, slopes, areas or a polar plot, use the full graph workspace. On an open Duo, the graph docks beside the keypad."
+    },
+    "convert": {
+      "title": "Convert or pin a result",
+      "body": "Pick Converter. Edit Units, choose miles → kilometers and set Starting amount to 10. The widget shows 16.09344 kilometers. Swap the units to see what *10 kilometers* is in miles. The input stays at 10. Use ÷10 or ×10 for bigger changes and the circular arrow to reset.\n\nPinned Calculation works well for a repeated estimate. Set the expression to `24 * 8 * 5` to see 960. Edit the formula to change the inputs. Both widgets let you tap the result to carry it into Math Zen. Use literal values instead of notebook variables or scripts."
+    },
+    "tools": {
+      "title": "Find any tool or command",
+      "body": "For a one-tap solver, set Quick Tools to Math Lab. The ten topics open in the app, ready for study or a quick answer.\n\nCommand Cards lets you pick any of the 384 commands. Try `mean`. Browse neighboring commands with the arrows and tap the pin to jump back. Tap the card to open that command in the library. A displayed example is never run automatically.\n\nQuick Tools opens a screen directly. Choose Field Guide for these pages, Speak a Calculation for voice, History for the tape, or LaTeX for typesetting. Pick Tables to work with data, iCloud Drive for sync, or a scientific layer like Counting and integers to start with those keys.\n\nThe voice tile waits for you to tap Start listening. For hands-free entry after a single press, assign Speak a Calculation to the Action button."
+    },
+    "help": {
+      "title": "If something looks wrong",
+      "body": "If a widget is missing, launch Math Zen and reopen the widget gallery. If an update is still pending, wait for the display to change before tapping again. Edit the widget to check its color and formula. Use the calculator in the app for fast, uninterrupted typing.\n\nIf a file picker or another editor is already open, finish that work first. Math Zen keeps the requested tool ready so you don’t lose an edit."
+    }
+  },
+  "shortcuts": {
+    "action-button": {
+      "title": "Use the Action button",
+      "body": "Speak a Calculation opens Math Zen, listens on the device and shows the expression and answer together. You don’t have to build a shortcut or pay for a voice service.\n\n1. Open Math Zen once. In Settings → Speak a Calculation, tap Start listening. Allow microphone and speech recognition when asked.\n2. Say “What’s eighteen percent of seventy-five?” Pause or tap Finish. The answer should be 13.5. Check the expression before using it.\n3. On an iPhone with an Action button, open the iPhone Settings → Action Button. Swipe to Shortcut and tap Choose a Shortcut. Find Math Zen and select Speak a Calculation.\n4. Press and hold the Action button. Unlock if prompted, wait for Listening and say “Square root of 144.” Math Zen displays 12.\n\nOn iPad or a phone without that button, use the action in Shortcuts. You can also set the Quick Tools widget to Speak a Calculation and tap Start listening when the screen opens."
+    },
+    "dictation": {
+      "title": "Speak into an equation",
+      "body": "Start with `2*` in the equation bar. Tap the microphone next to the keyboard and say “open parenthesis x squared plus three close parenthesis”. Check that the preview reads 2*(x²+3). Tap Insert to keep editing or Cancel to leave the draft alone. Select existing text first to replace just those characters.\n\nTry the microphone next to a graph curve, a Math Lab input, a matrix cell or a formula in a recipe. In a field that expects a number, say the number by itself. In the shortcut’s voice screen, say “x squared equals two” and tap Review in Math Lab to choose how to solve it.\n\n  Say  ·  Check for\n  One third plus one sixth  ·  `(1/3)+(1/6)`\n  Half plus a quarter  ·  `(1/2)+(1/4)`\n  Sine of x  ·  `sin(x)`\n  Sine squared x plus cosine squared x  ·  `sin(x)^2+cos(x)^2`\n  Solve x squared equals two  ·  `x^2=2`\n  One point oh five times twenty  ·  `1.05*20`\n  Point zero five divided by point one two five  ·  `0.05/0.125`\n\nThe microphone in Math Zen uses on-device US English recognition. If permission is off or the language is unavailable, type the phrase and inspect the same preview. Short phrases are easier to check. On Mac, try Shift-Command-M in the calculator. In the terminal, press Esc and then V on the tape."
+    },
+    "icon": {
+      "title": "Open a tool from the icon",
+      "body": "Touch and hold Math Zen on your iPhone or iPad Home Screen. Choose Speak to Calculate for a quick question, Enter Equation to focus the keyboard, Notebooks to change projects or Graph to open curves. You can also reach these tools inside the app."
+    },
+    "answer": {
+      "title": "Check the result",
+      "body": "Tap the transcript to fix a word. Use expression takes the math to your calculator, Use answer takes a single value and Share opens a preview. A command question such as “How do I use mean?” opens a link to the reference. Your notebook stays unchanged until you decide to use the result.\n\nSpeech uses Apple’s on-device US English recognizer. It stops after a pause, after 18 seconds, or when you leave the screen. If the device lacks a local recognizer, you can type instead. There’s no cloud fallback for this action. To change permissions, open the system Settings for Math Zen. Siri and keyboard dictation follow Apple’s own settings."
+    },
+    "voice": {
+      "title": "Ask Siri for an answer",
+      "body": "Launch Math Zen once. Ask Siri “Calculate with Math Zen.” When Siri asks what to calculate, say “Fifteen times eight.” You should hear or see 120.\n\nOpen Settings → Siri, Shortcuts and Spotlight in Math Zen. Tap Next example on the System actions screen to see how the app reads a spoken request. Here are a few English phrases to try.\n\n  Say  ·  Expect\n  Twelve point five percent of eighty  ·  10\n  Sine of thirty degrees  ·  0.5\n  Five factorial  ·  120\n  Three quarters of eighty  ·  60\n  Mean of 2, 4 and 9  ·  5\n  Convert 32 degrees Fahrenheit to Celsius  ·  0 °C\n\nYou can mix number words with digits. Keep calculations short, up to 256 bytes of text. If dictation mishears you, try the same question as a typed expression in Shortcuts."
+    },
+    "actions": {
+      "title": "Choose an action",
+      "body": "Search for Math Zen in the Shortcuts app on iPhone or iPad. Three actions return text you can use in another step. Four open tools in Math Zen.\n\n  Action  ·  What to try\n  Speak a Calculation  ·  Open the on-device voice calculator.\n  Calculate an Expression  ·  Give it `sqrt(144)` to return 12.\n  Look Up a Math Command  ·  Give it `mean` to see the inputs and an example.\n  Format an Equation  ·  Give it `pi * x^2` to typeset the expression without evaluating it.\n  Open Graphing Calculator  ·  Say “Open graphs in Math Zen” to return to your graph.\n  Open Math Lab  ·  Say “Open Math Lab in Math Zen” for the solvers and plots.\n  Open Scientific Calculator  ·  Say “Open scientific calculator in Math Zen” to bring up the extra keys.\n\nQuick calculations start with a blank workspace. They leave the tape unchanged. Use the app when a calculation needs a previous answer, notebook variable or file."
+    },
+    "build": {
+      "title": "Make a shortcut for equations",
+      "body": "1. Create a shortcut and add Ask for Input. Choose text as the input type and use “Which equation?” as the prompt.\n2. Add Math Zen’s Format an Equation. Set Equation to the result of the first action.\n3. Add Show Result and select the formatted text. Run the shortcut and type `x^2 + pi`. Look for the raised ² and π.\n4. To paste the result elsewhere, add Copy to Clipboard and choose the output of Format an Equation. Name the shortcut Typeset.\n\nAdd the shortcut to your Home Screen or assign it to a supported Action button. For a printable equation with stacked fractions or radicals, use the app’s LaTeX page."
+    },
+    "spotlight": {
+      "title": "Find a tool in Spotlight",
+      "body": "Search the device for Math Lab, Mean, Graphing calculator or Scientific calculator. Choose the Math Zen result. A command opens its reference. Tap Use example, check the expression and press equals to run it.\n\nThe local index covers 384 built-in commands and three calculator tools. Your calculations, history and notebooks stay out of it. Siri and Shortcuts handle the requests you choose to send under your system settings.\n\nIf you see no results, check that the system allows Math Zen to appear in Search. Open Settings → Siri, Shortcuts and Spotlight → Refresh command index in the app. Allow the system time to index the entries. The command reference also works in a browser."
+    },
+    "services": {
+      "title": "Work with selected text on Mac",
+      "body": "With the native Mac companion open, select `sqrt(144)` in an editable text document. Choose Services → Calculate with Math Zen in the application menu. It replaces the selection with 12. To change notation and keep the expression, use Format Equation with Math Zen. Availability depends on the app handling the selection."
+    }
+  },
+  "terminal": {
+    "install": {
+      "title": "Install the terminal calculator",
+      "body": "Run `math --version` to see the installed version. For a fresh installation, use `math guide terminal --url` to get the versioned instructions."
+    },
+    "lessons": {
+      "title": "Learn in the terminal",
+      "body": "Run `math learn` and choose 1 for Student, 2 for Grad Student, 3 for PhD or 4 for Math Whiz. The last choice turns coaching off and returns you to work. For a refresher, select L and enter the number beside a lesson. Q always leaves practice.\n\n    math learn --list\n    math learn graph\n    math learn fractions --plain\n\nTry the graph lesson. Use 1, 2 and 3 to move between x = −2, 0 and 3. The point on the curve moves as the result changes. Enter A, B or C to answer the question. Use N for next, P for previous, D for details, G for the matching guide section and M to change levels. Press Enter after each key.\n\nOn the tape, enter `/learn` or `/learn graph`. At the classic prompt type `learn`. When E is shown, use it to bring the example into the editor. Nothing runs until you press Enter on the formula. In a pipeline or with `--plain`, you get the examples and answers without a prompt or a change to progress."
+    },
+    "guide": {
+      "title": "Open the Field Guide",
+      "body": "Run `math guide` at the shell. Pass a chapter or command name to go straight to the relevant example.\n\nFor a text copy without a browser, run `math guide --offline`. Try `math guide --offline graphs#trace` to read a section or `math guide --find slope` to search the bundled chapters. On the tape use `/guide --offline graphs`.\n\n    math guide --list\n    math guide widgets\n    math guide voice\n    math guide mean\n    math guide graphs --url\n\nOn the tape or in classic mode, type `/guide` or `/guide mean`. In the full-screen calculator, press Esc then G to open the guide for the current command while keeping your draft. Use Tab to complete a chapter or command name.\n\nSSH, pipes, plain output and screen reader mode show a link by default. Add `--url` to print a link or `--open` to ask the local machine to open a browser. The guide receives a public page and section name. It never receives your calculation."
+    },
+    "shell": {
+      "title": "Get one answer",
+      "body": "Enter this in your shell. The single quotes protect the expression from the shell.\n\n    math 'sqrt(16) + 2^3'\n\nThe answer is 12. An ordinary one-off calculation leaves no tape entry. For a script that needs the value alone, use `--plain`. This sends the underlying result to standard output and errors to the error stream.\n\n    math --plain 'mean 4 8 12 | multiply 3'\n\nThat gives 24. The pipe passes the mean to the next calculation. To see the commands installed on your machine, use `math --list-plugins`. For an individual entry, try `math log --help`."
+    },
+    "tape": {
+      "title": "Work on the tape",
+      "body": "Start an interactive session from the shell.\n\n    math -i\n\nThe name at the top identifies the current notebook, called a session in the terminal. Type at the bottom. Simple expressions show a preview as you type. Press Enter to calculate and add a row.\n\nEnter the following lines one at a time inside the calculator. Skip the word `math` when you’re already on the tape.\n\n    /session new Kitchen\n    price = 84\n    tax = 0.075\n    price * (1 + tax)\n    ans / 3\n\nWith tax, the total comes to 90.3. Each share is 30.1. Press the up arrow to recall the last line, change 3 to 6 and press Enter. Now `ans` holds 30.1, so the result is about 5.0167. For six shares of the original total, use `price * (1 + tax) / 6` to get 15.05.\n\n> An expression from history runs with the current values of `ans` and your variables. Give a result a name when you need a stable reference."
+    },
+    "lab": {
+      "title": "Open Math Lab",
+      "body": "At a shell prompt, run `math lab` to browse the same ten topics as the Apple apps. Try `math lab matrices` or `math lab complex`. Each of the 102 examples uses the same inputs as Example on the phone. In a live tape, `/lab system` loads an example you can edit. Use `/level student`, `/level grad`, `/level phd` or `/level whiz` to choose how much help appears. One-shot shell output stays clean for pipes.\n\n    math solve 'x^2+1=0'\n    math inequality '(x-2)/(x+1) <= 0'\n    math guide lab\n\nRead the Math Lab walkthrough for calculus, complex roots, matrices and plots. Quote math expressions so the shell passes comparisons and semicolons through."
+    },
+    "spoken": {
+      "title": "Exact answers and spoken drafts",
+      "body": "Try these one at a time. The first returns 1/2. The second evaluates √2 to 60 significant digits.\n\n    math --exact '1/3+1/6'\n\n    math --digits 60 'sqrt(2)'\n\n    math speak --insert 'x squared equals two'\n\nThe last example prints the expression alone. A typed transcript works on any supported platform. For live input, install the updated Math Zen Mac companion in Applications, run `math speak`, press Start and review the result. Only the confirmed formula goes back to the terminal.\n\nTry the same vocabulary with fractions and trigonometry. The first line gives `3/4`. The second simplifies to `1`.\n\n    math speak 'half plus a quarter'\n    math speak 'sine squared x plus cosine squared x'\n\nInside `math -i`, press Esc then V to insert into your current draft. Use `/speak` to start a new one. Press Return when you are ready. Try `/lab algebra` for the exact tools and use `precision pi 50` for a one-off precision choice.\n\nIf a long script stops, look at the last completed step before retrying. Each script can contain up to 64 KiB of text. Nested scripts share 1,024 steps and 2 MB of output. Run larger jobs in parts. Only run a script if you trust its source."
+    },
+    "keys": {
+      "title": "Navigate with the keyboard",
+      "body": "Keys on the tape  ·  What happens\n  Up / Down  ·  Recall an input. Down past the newest one restores your draft.\n  Tab / Shift + Tab  ·  Complete a command or toggle argument hints.\n  Ctrl + F  ·  Search operations. Try `square root`. Enter inserts the name, Tab inserts its example.\n  Ctrl + R  ·  Search recent history across sessions by input or answer.\n  Ctrl + G  ·  Return to the editor from a panel.\n  Ctrl + C  ·  Clear the draft.\n  Esc then M  ·  Hide or show the sidebar. You can also enter `/focus`.\n  Ctrl + D  ·  Leave Math Zen. Typing `/quit` also works.\n\nEnter `/variables` to insert a stored value or function. For a quick graph, type `plot \"sin(x)\" -6.28 6.28`. If you resize the window, recall and run the plot again to use the new width."
+    },
+    "sessions": {
+      "title": "Reopen a project",
+      "body": "On the tape, type `/sessions` and press Enter on the notebook you want. Or enter `/session open Kitchen`. Each session has its own answer, variables, functions and history. Use a short ID if more than one session has the same name.\n\nFrom a regular shell, use `--notebook` to choose a saved session across separate commands. Run these two lines after leaving the interactive calculator.\n\n    math --notebook Garden 'width = 12'\n    math --notebook Garden 'width * 2'\n\nOpen Garden with `/session open Garden` to see 24. You can transfer a JSON file, sync with iCloud Drive on Mac, or export the tape as a receipt."
+    },
+    "settings": {
+      "title": "Pick a workspace",
+      "body": "Enter `/themes` to browse palettes. Choose one and press Enter to save it. The field guide takes its colors from Tide. Try `math -i --theme tide` for a single launch or use `/themes tide` on the tape to save it.\n\nOpen `/settings layout` to adjust the sidebar, spacing and hints. At widths below 76 columns, the sidebar becomes a separate panel. Return with Ctrl + G. The `/settings behavior` section includes history and export preferences.\n\nFor a simpler prompt, run `math --classic-interactive`. For accessibility, start with `math -i --screen-reader`, `math -i --high-contrast` or `math -i --no-color`."
+    },
+    "mac": {
+      "title": "Choose the Mac tool",
+      "body": "The terminal calculator keeps notebooks and runs the local MCP server. The native Mac companion is a separate private beta for macOS 15 or later. If you received the Mac build, install Math Zen in Applications. It has its own working area and supplies the microphone panel, Services and typeset PDF export.\n\nYou can use the terminal on its own. Try `math speak 'half plus a quarter'` to convert a typed phrase into a calculation or export LaTeX source for an editor.\n\nOpen Help → Learn Math Zen for guided practice or Help → Math Zen Field Guide to read offline in the Mac companion. Press ⌘ 1 for the keys, ⌘ 2 for curves, ⌘ 3 for commands, ⌘ 4 for Math Lab or ⇧ ⌘ E for LaTeX. Try the selection actions in a text editor.\n\nIf TestFlight offers the iPad app on your Apple silicon Mac, that version uses the iPad interface, including the notebook picker and App Store purchases."
+    }
+  },
+  "automation": {
+    "pipes": {
+      "title": "Chain a calculation",
+      "body": "The vertical bar, `|`, sends the answer on its left into the next step. Try this as one line on the terminal tape or in the iPhone text prompt.\n\n    add 7 2 | multiply 4 | subtract 6\n\nMath Zen adds 7 and 2 to get 9, multiplies by 4 to get 36, then takes away 6 to give 30. In a shell, quote the entire chain to keep the bars inside the calculator.\n\n    math --plain 'add 7 2 | multiply 4 | subtract 6'\n\nThe previous value normally goes first. A lone dollar sign chooses the position explicitly. Compare the order of division in these two examples.\n\n    add 4 2 | divide 48\n\nThat divides 6 by 48, giving 0.125. To divide 48 by 6 instead, put the previous value second.\n\n    add 4 2 | divide 48 $\n\nNow the answer is 8. Inside a command, `$price` refers to a named variable, while `$` by itself refers to the previous answer."
+    },
+    "typed": {
+      "title": "Pass a list or matrix",
+      "body": "A pipe also carries a whole list or matrix, so you can keep working without copying a formatted result. This series contains the numbers 1 through 5. Its mean is 3.\n\n    series 1 5 1 | mean\n\nTo make a two-by-two matrix and compute its determinant, run this line. You should get −2.\n\n    matrix 2 2 1 2 3 4 | det"
+    },
+    "scripts": {
+      "title": "Run a small script",
+      "body": "Create a plain UTF-8 text file named budget.mathcli containing the two lines below. Check that the editor didn’t append `.txt`.\n\n    price = 20\n    price * 1.08\n\nOn iPhone, save the file in Files → On My iPhone → Math Zen. In Terminal, start `math -i` in the same directory as the file. Then enter this at the calculator prompt.\n\n    run budget.mathcli\n\nYou should see 21.6. Try `run budget.mathcli true` to see each step. A script called by another script looks for files relative to the calling script’s folder. To run these lines without a file, enter the following.\n\n    eval 'price = 20; price * 1.08'\n\nOrdinary assignments inside a script disappear when it finishes, even after an error. A script can read notebook values. Explicit `persist` commands, function definitions and file writes can outlive a run. Read scripts before you use them. For a backup you can reopen without running commands, use a notebook archive."
+    },
+    "mcp": {
+      "title": "Connect a local assistant",
+      "body": "The optional Model Context Protocol (MCP) server lets a compatible assistant ask Math Zen for calculations. Start with the full terminal install. Run this in the shell to print a configuration for a private scratch calculation.\n\n    math mcp config\n\n1. Open the client’s MCP settings. If it accepts JSON, merge the generated `math-zen` entry into the existing `mcpServers` object. Preserve other entries.\n2. If it asks for a program and arguments separately, use the exact `command` and `args` from the printed entry. The full path helps apps find the right installation.\n3. Save the settings and reconnect the client. Ask it to use Math Zen’s `calculate` tool to evaluate `sqrt(144) + 2^3`. Check for 20.\n4. Ask it to describe `mean` or format `pi * x^2` in LaTeX. These work with the default permissions.\n\nThe client starts and stops the local process through standard input and output. A server you start yourself waits silently for a client. Press Ctrl + D to finish. Regenerate the configuration if you move the installation. Keep it private because it can include your computer’s user name and local paths."
+    },
+    "permissions": {
+      "title": "Decide how much to allow",
+      "body": "The default connection can search commands, explain syntax, format expressions and evaluate short numeric calculations in isolation. It has no access to your notebook values or data files.\n\n> Full access lets a trusted client read and change notebooks, work with files, run calculator scripts and sync changes, including deletions. A client may send inputs and results to its own provider. Review its permissions and privacy settings first.\n\nFor a trusted client that needs those features, replace the previous entry with the one printed by this command.\n\n    math mcp config --full-access\n\nThe compact connection lets the assistant call an operation by name with `run_operation`. Adding `--all-tools` to the command also lists each installed operation individually. Keep one entry per client. To reduce permissions, regenerate the default entry and reconnect. Remove the entry and disconnect the server to stop access.\n\nAfter updating Math Zen, reconnect your assistant to refresh its command list. Check the `note` field in an exact answer for conditions. For example, cancelling `(x^2-1)/(x-1)` gives `x + 1`, but x = 1 stays excluded. A `decimal` field is exact. An `approximation` is rounded. The `tex` field holds the formula for typesetting when available."
+    },
+    "sequence": {
+      "title": "Keep steps together",
+      "body": "Each request starts a fresh worker. For a temporary table, variable or symbolic domain restriction, send the steps together. Here is a full-access example for `calculate_sequence` with no named notebook.\n\n    {\"commands\":[\"radius = 4\",\"pi * radius^2\"]}\n\nThe area is about 50.2655. Add a `\"notebook\"` field with a project name to save the work. A new name creates a notebook. A request can contain up to 100 commands and stops at the first failure. Earlier changes can remain. See the tool and argument reference for more examples."
+    }
+  },
+  "pro": {
+    "compare": {
+      "title": "Compare Free and Pro",
+      "body": "Start calculating for free or take a guided lesson. Open the plan at the top of Settings whenever you want to try Pro, see your status or restore a purchase.\n\n  On iPhone and iPad  ·  Free  ·  Trial and lifetime Pro\n  Practice  ·  All 14 lessons, 42 examples and local progress  ·  Same\n  Math Lab  ·  All 102 forms, plots and four study levels  ·  Same\n  Expressions and scientific keys  ·  All eight key sets and 384 commands  ·  Same\n  Graph workspace  ·  Two Cartesian curves, trace, analysis and tables  ·  Up to six curves, including polar and parametric\n  Guided calculators  ·  Everyday pack with three calculators  ·  Also Geometry, Data analysis and Motion, for 13 in all\n  Personal recipes  ·  Create up to three  ·  No slot limit\n  Themes  ·  Eight, including Tide and High Contrast  ·  Also Graphite, Iris and Ochre\n  Notebooks and tools  ·  History, bookmarks, variables, functions, scripts and data tools  ·  Same\n  Sharing and sync  ·  All paper styles, LaTeX, images, PDF, text, backups and iCloud Drive  ·  Same\n  System features  ·  Siri, Shortcuts, Spotlight, Duo layouts and accessibility  ·  Same\n\nA personal recipe is a saved form with input fields. A function you write with `def`, a saved value and a bookmarked calculation never take up a recipe slot. You can type a formula yourself on either plan.\n\nThe terminal calculator and local Mac companion work independently of the iPhone and iPad purchase."
+    },
+    "trial": {
+      "title": "Try seven days",
+      "body": "1. In Settings, tap your plan and choose Start 7-day trial.\n2. Check the free offer in Apple’s confirmation sheet and approve it. Opening the app or signing in to sync leaves your trial unused.\n3. Return to Settings to check the end time. The seven days run from that first confirmed redemption, including time away from the app.\n\nThe trial ends automatically after 168 hours. There’s no subscription, automatic purchase or cancellation step. For a quick tour, try the polar rose, a Geometry calculator and the Iris theme."
+    },
+    "expiry": {
+      "title": "After the trial",
+      "body": "Your notebooks, history, bookmarks and functions stay available. You can still run, edit and remove saved personal recipes. If you have three or more, Free pauses creation until you have fewer than three.\n\nPremium graph definitions stay saved. You can copy or remove them. Editing or plotting those curves requires Pro. A Pro theme falls back to a free palette. To keep the look of a finished plot, save an image before the trial ends."
+    },
+    "lifetime": {
+      "title": "Keep Pro",
+      "body": "Choose Unlock Pro and review the one-time price shown by the App Store for your region. Confirm only if you’re ready to buy. Look for Lifetime access in Settings. You can buy directly without taking a trial first.\n\nThe separate Sign in with Apple button in iCloud Drive authorizes notebook sync. You can buy and restore Pro without enabling sync."
+    },
+    "restore": {
+      "title": "Restore on a device",
+      "body": "Use the same App Store account that obtained the trial or bought Pro. Open Settings → your plan → Restore Purchases. Complete any Apple prompt and check the plan again. A restored trial keeps its original end time.\n\nIf an offer doesn’t load, check your connection and tap Retry App Store or Trial unavailable · Retry. Offers can vary by storefront. If a purchase is waiting for approval or verification, check its status and try restoring before attempting another purchase."
+    },
+    "beta": {
+      "title": "Test in the beta",
+      "body": "If you installed through TestFlight, Apple uses a test environment for in-app purchases. A test transaction incurs no charge and does not buy the retail upgrade.\n\nTo check both paths with a fresh test account, start the trial first and note the displayed end time. Reopen the app and confirm the trial still appears. Try a polar curve. Then test the lifetime unlock and Restore Purchases. A lifetime unlock takes precedence over trial status."
+    }
+  },
+  "help": {
+    "beta": {
+      "title": "Install or update a beta",
+      "body": "If you have a private invitation, open it on your device and follow the steps in TestFlight. Choose Install, or Update if you already have the app. The listing is Math Zen Calculator. Look for Math Zen on your Home Screen.\n\nBefore updating, use Back up all notebooks and keep the file outside the app. After opening Math Zen, check Settings → About → Help and support for the version and build. If you can’t see a build, check the invitation, the Apple Account you used to accept it and TestFlight’s compatibility message. Keep the existing app installed while you check."
+    },
+    "answers": {
+      "title": "The answer looks wrong",
+      "body": "What you see  ·  Check this first\n  `sin(30)` doesn’t give 0.5  ·  Typed formulas and graphs use radians. Type `sin(pi/6)` or use DEG on the keypad.\n  `7 + 9 × 2` gives 25  ·  Multiplication comes first. Use `(7 + 9) × 2` for 32.\n  A rounded answer seems to change  ·  Tap the result to see the full value. `ans` uses the stored number. Use round to change the value itself.\n  A recalled line gives a new result  ·  Check which notebook is open, what `ans` holds now and whether a variable changed.\n  A variable is missing  ·  Open Library → Memory. Inside a formula use `price`. As a command argument use `$price`.\n  A decimal has fewer digits than expected  ·  Use Exact or a precision mode before evaluating the original expression. A rounded input has already lost its extra digits.\n  An answer drops a possible root  ·  Check the original equation. For example, canceling a factor of `x-1` can hide the fact that the denominator was zero at 1.\n  A calculation takes too long  ·  Start with smaller bounds, a lower order or a simpler formula. Use the last good result in the next step with `ans`.\n  A command fails  ·  Tap the error, check its arguments in the reference, then edit the line. The previous good answer is still available.\n\nIf the typed example works but the buttons give another result, check the angle setting, parentheses and the sign of the last number. The keypad percent key and `%` between two typed numbers have different meanings."
+    },
+    "graph": {
+      "title": "A graph seems empty",
+      "body": "Make sure the eye beside the equation is on. Select that equation. Try `sin(x)` and set a window that includes x from `-2*pi` to `2*pi` and y from `-2` to `2`. Open the table to check values. A gap can mean the function has no value there.\n\nFor a stretched circle, switch on Equal axis scale. For missing polar or parametric curves, check your plan. For a blank second pane, open Graph beside the notebook name. The Duo layout uses the full screen for the keypad when the graph is closed."
+    },
+    "recover": {
+      "title": "Find missing work",
+      "body": "1. Check the notebook name, the closed notebook list and History → Recent. Clear any search text.\n2. Look in Bookmarks and check your history limit. If you are syncing, look for a Recovered notebook.\n3. If another device still has the work, back it up before you change settings. Compare the iCloud Drive folders and tap Sync now.\n4. Import a saved archive and inspect the separate copy. For a missing table, reopen its original CSV or JSON. Open tables are temporary.\n\n> If Math Zen reports a temporary notebook after a storage error, keep the app open and export your work immediately. Save the file somewhere you can reach outside the app and check that it opens before closing the calculator.\n\nFor a failed import, keep the original. Try a local copy of the actual file, up to 32 MiB, and check for incomplete downloads, duplicate fields or an unsupported array type. Import a fresh export into a separate notebook. Avoid editing files in the sync folder directly."
+    },
+    "display": {
+      "title": "Adjust the display",
+      "body": "Open Settings → Appearance. Use the π preview to compare themes, number fonts, colors and decimal places. Try High Contrast for more separation between keys and labels.\n\nIn Settings → Workspace → Layout, start with Automatic. Choose Stacked to put the keypad below the work or Duo to prefer side-by-side panes where space allows. A reported fold can take priority.\n\nOn supported systems, the Liquid Glass controls switch changes the material on floating controls. High Contrast or Reduce Transparency keeps controls solid. Reduce Motion simplifies transitions. In Settings → Calculator, adjust Graph snap sound and Haptic feedback separately.\n\nFor the terminal, see screen reader and color options. For this guide, use the sun or moon in the header to change the theme. Press / to search, ↑ or ↓ to select, Enter to open and Esc to close."
+    },
+    "tools": {
+      "title": "Fix a missing feature",
+      "body": "- The microphone is unavailable. Check that Math Zen has both Microphone and Speech Recognition permission. Use an input device with a working microphone. If on-device US English is unavailable, type the phrase into the same review panel.\n- Dictation stopped. A call, a change of input device or leaving the app can stop listening. Return to the editor, review the draft and tap Start to try again. A short phrase like “one third plus one sixth” is a useful check.\n- No Spotlight results. Open Math Zen once, allow Search access and refresh the command index.\n- Pro disappeared. Check the account used for the App Store and restore purchases. An iCloud connection won’t restore a purchase.\n- A formula appears as text. Check parentheses and supported notation. Try one LaTeX example before formatting a selection.\n- The terminal has fewer commands. Check `math-zen --version` and `math-zen --list-plugins`. The full install includes the optional data and scientific packages.\n- A local assistant can’t see notebooks. The default MCP connection uses a blank scratch space. Keep it that way unless you trust the client with your files."
+    },
+    "feedback": {
+      "title": "Get help and share feedback",
+      "body": "Open Settings → About for the offline Privacy Policy, quick reference and Help and support. To report a beta issue, open Math Zen Calculator in TestFlight and choose Send Beta Feedback. Apple’s tester guide covers screenshots and crash reports.\n\nInclude the device, system version, app build, exact steps, expected result and what happened. For a calculation issue, use a short expression with made-up numbers. For a layout issue, mention orientation, screen size and whether the graph was open.\n\nIf a previous beta opens a GitHub sign-in page for support, go back to TestFlight and send feedback there. For the terminal, report a CLI issue on GitHub. Terminal issues are public. Leave out account information, receipts, notebook files and private screenshots. Check the whole screen before attaching an image."
+    }
+  }
+}

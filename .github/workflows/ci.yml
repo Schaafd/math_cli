@@ -64,6 +64,10 @@ jobs:
           python -m venv /tmp/math-cli-smoke
           /tmp/math-cli-smoke/bin/pip install dist/*.whl
           /tmp/math-cli-smoke/bin/math add 2 3
+          /tmp/math-cli-smoke/bin/math guide --offline learn | grep -F 'Learn Math Zen'
+          /tmp/math-cli-smoke/bin/math guide --find slope | grep -F 'graphs#trace'
+          /tmp/math-cli-smoke/bin/math learn graph --plain | grep -F 'Read a curve'
+          /tmp/math-cli-smoke/bin/math learn --list | grep -F 'Keep the missing point'
           /tmp/math-cli-smoke/bin/math-zen --version | grep -F "Math Zen "
           /tmp/math-cli-smoke/bin/math-zen-mcp --help | grep -F -- "--full-access"
           /tmp/math-cli-smoke/bin/math-cli "7 + 9 * 2"
